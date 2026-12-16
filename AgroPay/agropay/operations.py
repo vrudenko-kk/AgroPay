@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 
 from .budget import expense_details, extend, next_version, prepare_expense, publish
 from .domain import decimal, limits, require, uid
-from .policy import source
+from .policy import payment, source
 
 
 def task(s, c, kind, reason):
@@ -84,6 +84,23 @@ def delivery(s, c):
     return "CORRECTED" if correction else ("SHORT" if short else "MATCHED")
 
 
+def check_purchase(s, proposal, ref):
+    """Recheck the linked invoice under the proposed terms without posting it."""
+    t = s["tasks"].get(ref)
+    require(t and not t["resolved"] and t["type"] == "change", "TERMS_CHANGED")
+    doc = s["invoices"][t["invoice"]]
+    command = dict(
+        doc, invoice=t["invoice"], revision=doc["version"], version=proposal["version"]
+    )
+    try:
+        payment(dict(s, policy=proposal), command)
+    except ValueError as exc:
+        # Only PAY should open a new review task in the engine.
+        if str(exc) == "MANUAL_REVIEW":
+            raise ValueError("Сначала завершите проверку счёта в банке") from exc
+        raise
+
+
 def change(s, c):
     k, p = c["kind"], s["policy"]
     if k == "ASK_EXPENSE":
@@ -130,6 +147,13 @@ def change(s, c):
             c.get("replaces") == (previous["version"] if previous else None),
             "TERMS_CHANGED",
         )
+        ref = c.get("task") or s.get("proposal_task")
+        if c.get("task"):
+            # Check the displayed spending before recording a replacement version.
+            snapshot = [ref, p["version"], s.get("withdrawn_version", 0)]
+            snapshot.extend(s["spent"][k] for k in p["limits"])
+            require(c.get("ref") == "/".join(map(str, snapshot)), "TERMS_CHANGED")
+            require(not previous or ref == s.get("proposal_task"), "TERMS_CHANGED")
         shares = c["terms"]["shares"]
         require(set(shares) == set(p["shares"]))
         if previous:
@@ -162,6 +186,9 @@ def change(s, c):
                     and diff <= p["limits"][cat] - s["spent"][cat] - future,
                     "Недостаточно свободного лимита или не задана будущая потребность",
                 )
+        if ref and (c.get("task") or s["tasks"][ref]["type"] == "change"):
+            check_purchase(s, new, ref)
+            s["proposal_task"] = ref
         s["proposal"] = new
         s["proposal_needs"] = {
             k: c["needs"][k]
@@ -188,8 +215,12 @@ def change(s, c):
                 ),
                 "CATEGORY_LIMIT",
             )
+            ref = s.get("proposal_task")
+            if ref and s["tasks"][ref]["type"] == "change":
+                check_purchase(s, new, ref)
             publish(s, new)
     elif k == "REQUEST":
+        require(c.get("version", p["version"]) == p["version"], "TERMS_CHANGED")
         require(c["invoice"] in s["invoices"], "DOC_MISSING")
         require(c.get("note"))
         task(s, c, "change", c["note"])

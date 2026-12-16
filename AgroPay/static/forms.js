@@ -150,12 +150,8 @@ function eventDetails(e) {
         .filter((l) => l.n === e.n)
         .map((l) => note(l.id + ' · ' + l.sender + ' → ' + l.recipient + ' · ' + money(l.amount)))
         .join('') +
-      actions(
-        (e.original ? link('Исходное решение', 'event', e.original) : '') +
-          (free && farmer && e.code === 'CATEGORY_LIMIT'
-            ? link('Запросить изменение', 'request', e.invoice)
-            : ''),
-      ),
+      refusalPath(e) +
+      (e.original ? actions(link('Исходное решение', 'event', e.original)) : ''),
   )
 }
 function category(k) {
@@ -189,8 +185,14 @@ function request(v) {
   modal(
     'Изменение сметы',
     (canBudget() ? btn('Добавить категорию', 'expense', 'Plus', 'link') : '') +
-      form('REQUEST', grid(select('Приложить счёт', 'invoice', inv, v) + comment()), 'Направить в банк'),
+      form('REQUEST', hidden('version', p.version) +
+        grid(select('Приложить счёт', 'invoice', inv, v) + comment()), 'Направить в банк'),
   )
+  if (v && inv[v]) {
+    const input = $('#sheet [name=note]')
+    input.value = 'Прошу пересмотреть лимит по статье «' + cats[s.invoices[v].cat] + '»'
+    input.focus()
+  }
 }
 function newLine() {
   return `<div class="line"><div class="row"><b class="line-caption"></b><b class="line-cost"></b></div>${grid(field('Артикул', 'item', '', 'text', 'required list="items" placeholder="Из каталога или новый"') + field('Единица', 'unit', '', 'text', 'required list="unit-options" placeholder="Код единицы"') + field('Количество', 'qty', 1, 'number', 'required min="0.000001" step="0.000001"') + amount('Цена за единицу, ₽', 'price', ''))}</div>`
@@ -314,10 +316,63 @@ function resolve(v) {
         t.expense ? 'Отклонить заявку' : 'Зафиксировать решение',
       ) +
       (t.type === 'change'
-        ? note(
-            'Новая смета отдельно утверждается банком и фермером. ' +
-              link('Изменить смету', 'configure'),
-          )
+        ? changeAction(t)
         : ''),
   )
+}
+
+function purchaseBlock(i) {
+  if (!i) return 'Счёт не найден.'
+  if (s.status === 'FROZEN' || s.hold) return 'Банк приостановил операции.'
+  if (s.status !== 'ACTIVE') return 'Закупки закрыты. Проверьте срок аванса.'
+  if (s.audit?.errors?.length) return 'Сверка не пройдена. Обратитесь в банк.'
+  if (paid(i.id)) return 'Этот счёт уже оплачен.'
+  const seller = s.sellers[i.seller]
+  if (seller?.status !== 'ALLOWLISTED') return 'Поставщик не допущен к оплате.'
+  if (!seller.cats.includes(i.cat)) return 'Нет допуска к статье.'
+  if (seller.inn !== i.inn || seller.address !== i.address) return 'Сверьте реквизиты продавца.'
+  if (seller.stale || i.lines.some((l) => !s.catalog[l.item]) ||
+      Object.values(s.tasks).some((t) => t.invoice === i.id && t.type === 'review' && !t.resolved))
+    return 'Сначала нужна проверка банка.'
+  if (i.lines.some((l) => s.catalog[l.item].cat !== i.cat || s.catalog[l.item].unit !== l.unit))
+    return 'Сверьте статью и единицы измерения со строками счёта.'
+  if (i.amount > p.cap) return 'Сумма превышает разовый лимит.'
+  if (i.amount > s.balance) return 'В кошельке недостаточно средств.'
+  if (s.proposal) return 'Сначала завершите согласование текущей сметы.'
+  if (i.amount <= p.limits[i.cat] - s.spent[i.cat]) return 'Лимита уже достаточно.'
+  return ''
+}
+
+function invoiceGap(i) {
+  const left = p.limits[i.cat] - s.spent[i.cat]
+  return facts([
+    ['Счёт ' + esc(i.id), money(i.amount)],
+    ['Остаток кошелька', money(s.balance)],
+    ['Доступно · ' + esc(cats[i.cat]), money(left)],
+    ['Не хватает', '<b class="bad">' + money(i.amount - left) + '</b>'],
+  ])
+}
+
+function refusalPath(e) {
+  if (e.kind !== 'PAY' || e.code !== 'CATEGORY_LIMIT') return ''
+  const i = s.invoices[e.invoice]
+  const reason = purchaseBlock(i)
+  if (reason) return note(esc(reason))
+  return '<div class="advisor" data-copy-invoice="' + esc(i.id) + '">' + invoiceGap(i) +
+    (!free ? note('Для изменения сметы создайте свободную копию. Сценарий сохранится.') +
+      btn('Свободная копия', 'new', 'Copy', 'primary', 'copy')
+      : farmer ? btn('Запросить изменение', 'request', '', 'primary', i.id) : '') + '</div>'
+}
+
+function changeAction(t) {
+  const i = s.invoices[t.invoice]
+  const reason = purchaseBlock(i)
+  if (reason) return note(esc(reason))
+  return invoiceGap(i) + btn('Изменить смету', 'configure', 'SlidersHorizontal', 'primary', t.id)
+}
+
+function linkedInvoice() {
+  const t = s.tasks[s.proposal_task]
+  return t?.type === 'change' ? note('Счёт ' + esc(t.invoice) + ' · ' + money(s.invoices[t.invoice].amount) +
+      '. После подписи подтвердите платёж отдельно.') : ''
 }
