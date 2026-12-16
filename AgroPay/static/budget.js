@@ -427,6 +427,11 @@ function allocationShares(f) {
 }
 function refreshDistribution(el) {
   const f = $('#sheet form')
+  if (el?.name === 'source' && f.dataset.applied) {
+    // Switching donors discards a previously applied allocation.
+    for (const [k, share] of Object.entries(p.shares)) f.elements[k].value = share / 100
+    delete f.dataset.applied
+  }
   const totalAmount = f.elements.amount ? Number(fixedValue(f.elements.amount.value)) : p.amount
   const extra = f.elements.extra ? newAllocation(f, totalAmount, el) : null
   const shares = allocationShares(f)
@@ -438,6 +443,7 @@ function refreshDistribution(el) {
   for (const k of Object.keys(cats)) {
     const need = f.elements['need' + k]
     if (need) need.required = !!limits && limits[k] < p.limits[k]
+    if (need?.required && fixedValue(need.value) == null) ok = false
     const short =
       !!limits && limits[k] < s.spent[k] + (need?.required ? Number(fixedValue(need.value)) : 0)
     if (short) ok = false
@@ -470,12 +476,14 @@ function refreshDistribution(el) {
     $('#allocation-preview').innerHTML =
       `<div><span>Стоимость</span><b>${money(plan)}</b></div><div><span>Лимит категории</span><b>${money(limit)}</b></div>${donor ? '<div><span>' + esc(cats[donor]) + ' · остаток сверх потребности</span><b>' + money(after) + '</b></div>' : ''}${warning ? '<p class="bad">' + esc(warning) + '</p>' : ''}`
   }
+  if (f.elements.source) ok = showImpact(f, shares, limits) && ok
   $('#allocation-total').textContent =
     'Распределено ' + pct(total) + (total !== 10000 ? ' из 100 %' : ok ? '' : ' · проверьте остатки')
   $('#allocation-total').classList.toggle('bad', !ok)
   f.querySelector('[type=submit]').disabled = !ok
 }
-function configure() {
+function configure(taskId = '') {
+  const task = s.tasks[taskId]
   const base = s.proposal || p
   const locked = Object.entries(base.custom || {})
     .filter(([key]) => !(key in cats))
@@ -493,7 +501,7 @@ function configure() {
   const rows = Object.entries(cats)
     .map(
       ([k, t]) =>
-        `<div class="budget-row ${draft ? 'draft' : ''}"><div>${catLabel(k, t)}<b id="limit-${k}"></b></div>${amount('Доля, %', k, base.shares[k] / 100)}${draft ? '' : field('Потребность, ₽', 'need' + k, s.proposal_needs?.[k] == null ? '' : s.proposal_needs[k] / 100, 'number', 'min="0" step="0.01"')}</div>`,
+        `<div class="budget-row ${draft || task ? 'draft' : ''}"><div>${catLabel(k, t)}<b id="limit-${k}"></b></div>${amount('Доля, %', k, base.shares[k] / 100)}${draft || task ? '' : needField(k)}</div>`,
     )
     .join('')
   modal(
@@ -511,13 +519,15 @@ function configure() {
                 '. Фермеру потребуется принять все изменения.',
             )
           : '') +
+        (task ? advisorFields(task) : '') +
         fields +
         '<div class="row allocation-heading"><h3>Распределение аванса</h3><div id="add-category">' +
-        btn('Добавить категорию', 'addCategory', 'Plus', 'link') +
+        (task ? '' : btn('Добавить категорию', 'addCategory', 'Plus', 'link')) +
         '</div><span id="allocation-total" aria-live="polite"></span></div>' +
         rows +
         locked +
         '<div id="new-category"></div>' +
+        (task ? '<section id="impact" tabindex="-1" aria-live="polite"></section>' : '') +
         (draft
           ? ''
           : '<small>При снижении лимита укажите оставшуюся потребность до конца сезона, включая нулевую.</small>'),
@@ -525,4 +535,121 @@ function configure() {
     ),
   )
   refreshDistribution()
+}
+
+// Preserve canonical category order for ties in the largest-remainder allocation.
+function findTransfer(policy, spent, invoice, donor, needs) {
+  const target = invoice.cat
+  if (needs[donor] == null || donor === target) return null
+  const required = spent[target] + invoice.amount
+  const free = policy.limits[donor] - spent[donor] - needs[donor]
+  const gap = required - policy.limits[target]
+  if (gap <= 0) return null
+  // Even a rounded-up limit cannot cover the invoice below this bound.
+  const first = Number((BigInt(required - 1) * 10000n) / BigInt(policy.amount)) + 1
+  let short = Infinity
+  const blocked = new Set()
+  for (let bp = Math.max(1, first - policy.shares[target]); bp <= policy.shares[donor]; bp++) {
+    const shares = { ...policy.shares }
+    shares[donor] -= bp
+    shares[target] += bp
+    const limits = splitLimits(policy.amount, shares)
+    const shortage = spent[donor] + needs[donor] - limits[donor]
+    if (shortage > 0) {
+      if (limits[target] >= required) short = Math.min(short, shortage)
+      // A one-cent rounding change may still restore the donor's reserve.
+      if (shortage > 1) break
+      continue
+    }
+    if (limits[target] < required) continue
+    const unsafe = Object.keys(limits).filter((k) =>
+      limits[k] < policy.limits[k] && (needs[k] == null || limits[k] < spent[k] + needs[k]))
+    if (!unsafe.length) return { shares, limits, bp, free, donor }
+    unsafe.forEach((k) => blocked.add(k))
+  }
+  return { free, short: Number.isFinite(short) ? short : Math.max(0, gap - free), blocked: [...blocked] }
+}
+
+function needField(k, label = 'Потребность') {
+  const prior = s.proposal_needs?.[k]
+  return field(esc(label) + ', ₽', 'need' + k, prior == null ? '' : prior / 100,
+    'number', 'min="0" step="0.01" placeholder="Неизвестно" aria-label="Потребность до конца сезона · ' +
+      esc(cats[k]) + ', ₽"')
+}
+
+function advisorFields(task) {
+  const i = s.invoices[task.invoice]
+  const donors = Object.entries(cats).filter(([k]) => k !== i.cat)
+  return hidden('task', task.id) +
+    hidden('ref', [task.id, p.version, s.withdrawn_version || 0, ...Object.keys(cats).map((k) => s.spent[k])].join('/')) +
+    '<section class="advisor"><h3>Перенос на статью «' + esc(cats[i.cat]) + '»</h3>' +
+    invoiceGap(i) + select('Статья-донор', 'source', Object.fromEntries(donors), donors[0]?.[0]) +
+    '<strong>Потребность до конца сезона</strong>' +
+    '<small>Заполните статьи, лимит которых уменьшится. Пусто — неизвестно. Нет закупок — введите 0.</small>' +
+    grid(donors.map(([k, title]) => needField(k, title)).join('')) +
+    '<div id="variants" aria-live="polite"></div>' +
+    btn('Подобрать перенос', 'advise', 'SlidersHorizontal') +
+    '<small>Подбор заменит доли в форме. Вы сможете изменить их до отправки.</small></section>'
+}
+
+function applyTransfer() {
+  const f = $('#sheet form')
+  const option = transferOptions(f)
+  if (!option?.bp) return
+  f.dataset.applied = 'true'
+  for (const [k, share] of Object.entries(option.shares)) f.elements[k].value = share / 100
+  refreshDistribution()
+  $('#impact').focus()
+  $('#impact').scrollIntoView({ block: 'center' })
+}
+
+function transferOptions(f) {
+  const i = s.invoices[s.tasks[f.elements.task.value].invoice]
+  const needs = {}
+  for (const k of Object.keys(cats)) {
+    if (k === i.cat) continue
+    const raw = fixedValue(f.elements['need' + k].value)
+    needs[k] = raw == null ? null : Number(raw)
+  }
+  const donor = f.elements.source.value
+  const options = Object.keys(cats).filter((k) => k !== i.cat)
+    .map((k) => [k, findTransfer(p, s.spent, i, k, needs)])
+    .sort((a, b) => (a[1]?.bp ?? Infinity) - (b[1]?.bp ?? Infinity))
+  const selected = options.find(([k]) => k === donor)?.[1]
+  $('#variants').innerHTML = '<small>Сначала минимальные переносы в целых б.п. Выбор за банком.</small>' +
+    options.map(([k, x]) => {
+      const result = !x ? 'Потребность неизвестна' : x.bp
+        ? x.bp + ' б.п. · сверх резерва останется ' + money(x.limits[k] - s.spent[k] - needs[k])
+        : x.blocked.length ? 'Проверьте резерв · ' + x.blocked.map((key) => esc(cats[key])).join(', ')
+        : 'Не хватает ' + money(x.short)
+      return '<div class="variant"><span>' + esc(cats[k]) +
+        (x ? '<small>Свободно ' + money(Math.max(0, x.free)) + '</small>' : '') +
+        '</span><b>' + result + '</b></div>'
+    }).join('')
+  $('#sheet [data-act=advise]').disabled = !selected?.bp
+  return selected
+}
+
+function showImpact(f, shares, limits) {
+  transferOptions(f)
+  const i = s.invoices[s.tasks[f.elements.task.value].invoice]
+  const gap = limits ? s.spent[i.cat] + i.amount - limits[i.cat] : 0
+  let warning = !limits ? 'Сумма долей должна быть 100 %' :
+    gap > 0 ? 'Для покупки не хватает ' + money(gap) :
+    Number(fixedValue(f.elements.cap.value)) < i.amount ? 'Разовый лимит ниже суммы счёта' : ''
+  const rows = limits ? Object.keys(cats).map((k) => {
+    const need = fixedValue(f.elements['need' + k]?.value || '')
+    const after = limits[k] - s.spent[k] - (k === i.cat ? i.amount : 0)
+    if (limits[k] < p.limits[k] && (need == null || after < Number(need)))
+      warning = esc(cats[k]) + (need == null ? ' · укажите потребность' : ' · не хватает ' + money(Number(need) - after))
+    return '<div class="impact-row"><b>' + esc(cats[k]) + '</b><span>' +
+      pct(p.shares[k]) + ' → ' + pct(shares[k]) + '</span><span>' +
+      money(p.limits[k]) + ' → ' + money(limits[k]) + '</span>' +
+      '<span>После покупки <b>' + money(after) + '</b></span><span>Резерв ' +
+      (need == null ? 'не указан' : money(Number(need))) + '</span></div>'
+  }).join('') : ''
+  $('#impact').innerHTML = '<h3>До и после · доля и лимит</h3>' +
+    (warning ? note(warning, 'bad') : note('Счёт укладывается в смету. Прирост лимита ' +
+      money(limits[i.cat] - p.limits[i.cat]) + '. Оплата отдельно после подписи.', 'ok')) + rows
+  return !warning
 }

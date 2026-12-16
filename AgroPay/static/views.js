@@ -104,6 +104,9 @@ function home() {
       ['Разовый лимит', money(p.cap)],
       ['Последний день', date(+new Date(p.end) - 1000)],
     ]) +
+    (free && farmer && latest[0]?.code === 'CATEGORY_LIMIT' && !pending.some(
+      (t) => t.type === 'change' && t.invoice === latest[0].invoice
+    ) ? refusalPath(latest[0]) : '') +
     monitorSummary() +
     warnings
       .filter(Boolean)
@@ -520,6 +523,7 @@ function demo() {
   const nxt = state.next,
     e = s.step ? s.events.at(-1) : null,
     total = s.mode === 'MAIN' ? 36 : 6
+  const path = e && !free ? refusalPath(e) : ''
   return (
     title(
       'Демонстрация',
@@ -527,7 +531,7 @@ function demo() {
         ? `<a class="outline" target="_blank" rel="noopener" href="/export/defense.html">${icon('Play')}Показ для жюри</a><a class="outline" target="_blank" rel="noopener" href="/export/notebook.html">${icon('FileText')}Проверка расчётов</a>`
         : '') +
         (!free
-          ? btn('Свободная копия', 'new', 'Copy', 'outline', 'copy') +
+          ? (path && !purchaseBlock(s.invoices[e.invoice]) ? '' : btn('Свободная копия', 'new', 'Copy', 'outline', 'copy')) +
             download('Шаги JSON', 'comparison.json')
           : ''),
     ) +
@@ -551,7 +555,7 @@ function demo() {
             )
           : note('Прогон завершён · ' + states[s.status], 'ok')) +
         (e
-          ? decision(e) +
+          ? decision(e, path) +
             actions(
               btn('Подробнее', 'event', 'FileText', 'outline', e.n) +
                 nextLink('Весь журнал', 'go', 'journal'),
@@ -594,22 +598,20 @@ function runs() {
     )
   )
 }
-function decision(e) {
-  return (
-    note(
-      `<div class="row"><strong>${esc(e.id)} · ${kinds[e.kind] || 'Операция'}</strong>${verdict(e)}</div><p>${esc(e.text)}</p><small>${esc(e.code)}</small>`,
-      e.result === 'REJECTED' ? 'bad' : 'ok',
-    ) +
-    (e.after == null || !['PAY', 'REFUND', 'ISSUE', 'RETURN_TO_BANK'].includes(e.kind)
-      ? ''
-      : facts([
-          e.invoice && ['Документ', name(e.seller) + ' · ' + esc(e.invoice)],
-          ['Списано', money(Math.max(0, e.before - e.after))],
-          ['Зачислено', money(Math.max(0, e.after - e.before))],
-          ['Кошелёк', money(e.before) + ' → ' + money(e.after)],
-          cats[e.cat] && ['Расход статьи', money(e.spent_before[e.cat]) + ' → ' + money(e.spent[e.cat])],
-          e.postings.length && ['Проводка', e.postings.join(', ')],
-          e.receipt && ['Исходное решение', esc(e.receipt.text) + ' ' + e.receipt.postings.join(', ')],
-        ]))
+function decision(e, details = '') {
+  const message = note(
+    `<div class="row"><strong>${esc(e.id)} · ${kinds[e.kind] || 'Операция'}</strong>${verdict(e)}</div><p>${esc(e.text)}</p><small>${esc(e.code)}</small>`,
+    e.result === 'REJECTED' ? 'bad' : 'ok',
   )
+  if (details) return message + details
+  if (e.after == null || !['PAY', 'REFUND', 'ISSUE', 'RETURN_TO_BANK'].includes(e.kind)) return message
+  return message + facts([
+    e.invoice && ['Документ', name(e.seller) + ' · ' + esc(e.invoice)],
+    ['Списано', money(Math.max(0, e.before - e.after))],
+    ['Зачислено', money(Math.max(0, e.after - e.before))],
+    ['Кошелёк', money(e.before) + ' → ' + money(e.after)],
+    cats[e.cat] && ['Расход статьи', money(e.spent_before[e.cat]) + ' → ' + money(e.spent[e.cat])],
+    e.postings.length && ['Проводка', e.postings.join(', ')],
+    e.receipt && ['Исходное решение', esc(e.receipt.text) + ' ' + e.receipt.postings.join(', ')],
+  ])
 }

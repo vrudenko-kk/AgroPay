@@ -56,6 +56,11 @@ async function api(b = null, to = null) {
     const data = await r.json()
     if (!r.ok) throw Error(data.error === 'INVALID_REQUEST' ? 'Проверьте значения полей.' : data.error)
     if (b?.action === 'preview') return preview(data.event, b)
+    const copyRefusal = b?.action === 'new' && b.type === 'copy' && !free &&
+      (dialog.open ? $('#sheet [data-copy-invoice]')?.dataset.copyInvoice :
+        page === 'demo' && s.events.at(-1)?.code === 'CATEGORY_LIMIT' && s.events.at(-1).invoice)
+    const retryInvoice = b?.kind === 'SIGN' && data.event?.code === 'OK_SIGN'
+      ? s.tasks[s.proposal_task]?.invoice : ''
     if (s?.id !== data.s.id) resetCalendar()
     if (b?.action === 'execute' && ['PAY', 'REFUND'].includes(data.event?.kind)) focusPayment(data.event)
     state = data
@@ -80,6 +85,11 @@ async function api(b = null, to = null) {
       data.event.result === 'REJECTED' &&
       dialog.open
     ) {
+      if (b.kind === 'PROPOSE' && b.task) {
+        dialog.close()
+        go('tasks')
+        return error(data.event.text + ' Откройте обращение заново для пересчёта.')
+      }
       $('#sheet [name=key]').value = id()
       render()
       return error(data.event.text)
@@ -88,12 +98,17 @@ async function api(b = null, to = null) {
     if (b?.action === 'role') to = supplier ? 'invoices' : 'home'
     if (to) go(to)
     else render()
+    if (copyRefusal && farmer) {
+      if (!purchaseBlock(s.invoices[copyRefusal])) return request(copyRefusal)
+    }
     if (b?.action === 'execute') {
       if (!supplier && b.kind === 'PAY') eventDetails(data.event)
       else
         modal(
           'Результат операции',
-          decision(data.event) + '<footer>' + btn('Готово', 'close', '', 'primary') + '</footer>',
+          decision(data.event) + '<footer>' +
+            (retryInvoice ? btn('Новый платёж · ' + esc(retryInvoice), 'pay', '', 'outline', retryInvoice) : '') +
+            btn('Готово', 'close', '', 'primary') + '</footer>',
         )
     }
   } catch (err) {
@@ -220,7 +235,9 @@ function act(a, v) {
     case 'dropCategory':
       return toggleCategory(a === 'addCategory')
     case 'configure':
-      return configure()
+      return configure(v)
+    case 'advise':
+      return applyTransfer()
     case 'resolve':
       return resolve(v)
     case 'conditions':
@@ -229,7 +246,7 @@ function act(a, v) {
       return modal(
         'Принять условия',
         conditions(s.proposal || p) +
-          form('SIGN', hidden('version', (s.proposal || p).version), 'Принять условия'),
+          form('SIGN', hidden('version', (s.proposal || p).version) + linkedInvoice(), 'Принять условия'),
       )
     case 'issue':
       return modal('Выдача аванса', conditions(p) + form('ISSUE', '', 'Выдать аванс'))
@@ -370,7 +387,7 @@ document.addEventListener('submit', (e) => {
     b = Object.fromEntries(new FormData(f))
   b.action = f.dataset.action
   for (const k of ['start', 'end', 'date', 'value', 'until', 'arrived', 'settled'])
-    if (f.elements[k]?.type === 'datetime-local' && b[k]) b[k] += '+03:00'
+    if (f.elements[k]?.getAttribute('type') === 'datetime-local' && b[k]) b[k] += '+03:00'
   if (b.kind === 'PAY') b.key = b.keyField
   if (b.kind === 'INVOICE') {
     b.lines = Array.from(f.querySelectorAll('.line'), (line) =>
