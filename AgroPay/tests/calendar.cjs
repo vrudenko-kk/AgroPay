@@ -44,6 +44,7 @@ const engine = process.argv[4] === 'webkit' ? webkit : chromium
     await page.waitForTimeout(180)
     await fit()
     await page.screenshot({
+      animations: 'disabled',
       path: out + '/' + n + '.png',
       fullPage: !(await page.locator('dialog[open]').count()),
     })
@@ -55,7 +56,7 @@ const engine = process.argv[4] === 'webkit' ? webkit : chromium
   }
   const role = async (v) => {
     await click('aside [data-act=role]')
-    await page.locator('dialog [name=value]').selectOption(v)
+    await page.locator(`dialog input[name=value][value="${v}"]`).check()
     await click('dialog button[type=submit]')
   }
   try {

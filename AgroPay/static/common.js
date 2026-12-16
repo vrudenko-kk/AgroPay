@@ -51,18 +51,18 @@ const kinds = {
 }
 const units = { t: 'т', l: 'л', kg: 'кг', pcs: 'шт.', ha: 'га', m3: 'м³', service: 'усл.' }
 const pages = {
-  home: ['House', 'Обзор'],
-  invoices: ['CreditCard', 'Счета'],
-  delivery: ['Truck', 'Поставки'],
-  registry: ['Store', 'Реестр'],
-  monitor: ['Monitor', 'Мониторинг'],
-  terms: ['SlidersHorizontal', 'Смета'],
-  tasks: ['Inbox', 'Обращения'],
-  journal: ['List', 'Журнал'],
-  analytics: ['ChartNoAxesColumn', 'Аналитика'],
-  report: ['FileText', 'Отчёт'],
-  demo: ['Play', 'Демонстрация'],
-  runs: ['Rocket', 'Запуски'],
+  home: ['Overview', 'Обзор'],
+  invoices: ['Invoice', 'Счета'],
+  delivery: ['Parcel', 'Поставки'],
+  registry: ['Directory', 'Реестр'],
+  monitor: ['Watch', 'Мониторинг'],
+  terms: ['Budget', 'Смета'],
+  tasks: ['Requests', 'Обращения'],
+  journal: ['Journal', 'Журнал'],
+  analytics: ['Insights', 'Аналитика'],
+  report: ['Report', 'Отчёт'],
+  demo: ['Demo', 'Демонстрация'],
+  runs: ['Runs', 'Запуски'],
 }
 let state,
   s,
@@ -72,7 +72,7 @@ let state,
   bank,
   farmer,
   supplier,
-  page = 'analytics',
+  page = new URLSearchParams(location.search).get('view') === 'home' ? 'home' : 'analytics',
   filters = {},
   last,
   booking
@@ -103,6 +103,13 @@ const nextLink = (t, a, v) => link(t + icon('ArrowRight'), a, v)
 const download = (t, f) =>
   `<a class="outline" href="/export/${f}" download="AgroPay-${s.id}-${f}">${icon('Download')}${t}</a>`
 const actions = (t) => `<div class="actions">${t}</div>`
+const panel = (content, cl = '') => `<section class="panel ${cl}">${content}</section>`
+const badgeIcon = (symbol) => `<span class="badge-icon">${icon(symbol)}</span>`
+function filterTabs(action, label, selected, items) {
+  return `<div class="filter-tabs" role="group" aria-label="${label}">${items.map(([value, text, count]) =>
+    `<button type="button" data-act="${action}" data-value="${value}" aria-pressed="${selected === value}">${text}${count == null ? '' : `<span>${count}</span>`}</button>`,
+  ).join('')}</div>`
+}
 const title = (t, a = '') =>
   `<div class="row title"><div class="flex"><h1>${t}</h1></div>${actions(a)}</div>`
 const section = (t, a = '') => `<div class="row section"><h2>${t}</h2>${actions(a)}</div>`
@@ -113,7 +120,8 @@ const phase = (v) => status(states[v], v === 'ACTIVE' ? '' : v === 'FROZEN' ? 'b
 const verdict = (e) =>
   status(
     e.kind === 'PAY' && e.result === 'ACCEPTED' ? 'Оплачено' : results[e.result],
-    e.result === 'REJECTED' ? 'bad' : e.result === 'ACCEPTED' ? '' : 'wait',
+    e.result === 'REJECTED' ? 'bad' : e.result !== 'ACCEPTED' ? 'wait'
+      : ['ACCEPT', 'DELIVERY_ACCEPTED', 'SUBMIT'].includes(e.kind) ? 'document' : '',
   )
 const summary = (items) =>
   `<div class="summary">${items.map(([label, v]) => `<div class="stat"><small>${label}</small><b>${v}</b></div>`).join('')}</div>`
@@ -179,32 +187,34 @@ const allowedPages = () =>
         'runs',
       ]
 function layout(content) {
-  const records = ['invoices', 'journal', 'delivery', 'terms', 'tasks', 'registry', 'runs'].includes(
+  const records = ['invoices', 'journal', 'delivery', 'terms', 'tasks', 'registry', 'report'].includes(
     page,
   )
   const nav = allowedPages()
-    .map((k) =>
-      btn(
-        k === 'monitor' ? monitorLabel() : k === 'demo' ? 'Демо' : pages[k][1],
-        'go',
-        pages[k][0],
-        page === k ? 'active' : '',
-        k,
-      ),
-    )
+    .map((k) => {
+      const label = k === 'monitor' ? monitorLabel() : k === 'demo' ? 'Демо' : pages[k][1]
+      const active = page === k ? 'class="active" aria-current="page"' : ''
+      return `<button type="button" data-act="go" data-value="${k}" ${active}>${icon(pages[k][0])}${label}</button>`
+    })
     .join('')
   const who = roles[role] + (supplier ? ' · ' + state.actor : '')
+  const company = badgeIcon('Sprout') +
+    `<span class="farm-name">${esc(s.farm)}<small>Учебный симулятор</small></span>`
   const farm = supplier
-    ? `<span class="org inline">${icon('Landmark')}${esc(s.farm)}</span>`
-    : btn(esc(s.farm) + icon('ChevronDown'), 'conditions', 'Landmark', 'org')
-  return `<aside class="${bank ? 'bank-nav' : ''}"><button class="brand" aria-label="AgroPay" title="AgroPay" data-act="go" data-value="${supplier ? 'invoices' : 'analytics'}">${icon('Sprout')}</button><nav>${nav}</nav>
- <div class="rail">${btn(who, 'role', 'UserRound', '')}</div></aside>
- <main data-page="${page}" class="${records ? 'mobile-records' : ''}"><header>${btn('AgroPay', 'menu', 'Menu', 'mobile')}${farm}
- <span class="sim inline">${icon('GraduationCap')}Учебный симулятор</span>
- ${btn('<small>Учебный симулятор</small>' + who + icon('ChevronDown'), 'role', '', 'mobile role')}
+    ? `<span class="org inline">${company}</span>`
+    : btn(company + icon('ChevronDown'), 'conditions', '', 'org')
+  const shortDate = date(s.time, { day: '2-digit', month: '2-digit', year: 'numeric' })
+  const clock = icon('Calendar') +
+    `<span><span class="clock-full">${date(s.time)}</span><span class="clock-short">${shortDate}</span><span class="clock-time">${hm(s.time)} МСК</span></span>`
+  const mode = icon('Play') + modes[s.mode]
+  const logo = '<img class="app-icon" src="/static/favicon.svg" alt=""><span class="wordmark">Agro<span>Pay</span></span>'
+  return `<aside class="${bank ? 'bank-nav' : ''}"><button class="brand" aria-label="AgroPay" title="AgroPay" data-act="go" data-value="${supplier ? 'invoices' : 'analytics'}">${logo}</button><nav aria-label="Разделы">${nav}</nav>
+ <div class="rail">${btn(who, 'role', 'Person', '')}</div></aside>
+ <main data-page="${page}" class="${records ? 'mobile-records' : ''}"><header class="topbar"><button type="button" class="mobile" aria-label="Открыть меню AgroPay" data-act="menu">${icon('Menu')}${logo}</button>${farm}
+ ${btn('<span>' + esc(who) + '<small>Учебный симулятор</small></span>' + icon('ChevronDown'), 'role', '', 'mobile role')}
  ${supplier ? '' : monitorShortcut()}
- ${supplier ? inline('Clock', stamp(s.time) + ' МСК') : btn(date(s.time) + ', ' + hm(s.time) + ' МСК', 'clock', 'Clock', 'clock')}
- ${supplier ? modes[s.mode] : btn(modes[s.mode] + icon('ChevronDown'), 'go', 'Play', 'mode', 'runs')}</header>
+ ${supplier ? `<span class="clock inline">${clock}</span>` : btn(clock, 'clock', '', 'clock')}
+ ${supplier ? `<span class="mode inline">${mode}</span>` : btn(mode + icon('ChevronDown'), 'go', '', 'mode', 'runs')}</header>
  ${!free && !supplier && page !== 'demo' && page !== 'runs' ? note('Просмотр сценария · шаг ' + s.step + ' ' + link('К шагам', 'go', 'demo') + link('Свободная копия', 'new', 'copy')) : ''}
  ${s.audit?.errors.length ? note('Сверка остановлена. ' + esc(s.audit.errors.join(' · ')), 'bad') : ''}
  ${content}</main>`

@@ -15,9 +15,15 @@ const calCount = (n, one, few, many) =>
   ' ' +
   (n % 100 >= 11 && n % 100 <= 14 ? many : n % 10 === 1 ? one : n % 10 >= 2 && n % 10 <= 4 ? few : many)
 const periods = { season: 'С начала сезона', month: 'С начала месяца', week: 'Последние 7 дней' }
+const periodTabs = (action, selected) => filterTabs(action, 'Период графика', selected, [
+  ['season', 'Сезон'], ['month', 'Месяц'], ['week', '7 дней'],
+])
+const periodStart = (period, end) =>
+  period === 'month' ? monthStart(end) : period === 'week' ? end - 6 * DAY_MS : -Infinity
 let cal
 function resetCalendar() {
   cal = { period: 'season', day: null, entry: null }
+  flowPeriod = 'season'
 }
 function focusPayment(e) {
   cal.day = localDay(e.time)
@@ -33,7 +39,7 @@ function mapMenu(label, cl, choices, action, value, caption) {
   const items = Object.entries(choices)
     .map(
       ([v, t]) =>
-        `<button data-act="${action}" data-value="${v}" aria-pressed="${value === v}">${t}${value === v ? icon('Check') : ''}</button>`,
+        `<button data-act="${action}" data-value="${v}" aria-pressed="${value === v}">${action === 'insight' ? icon(insightIcons[v]) : ''}${t}${value === v ? icon('Check') : ''}</button>`,
     )
     .join('')
   return `<details name="map-menu" class="map-menu ${cl}"><summary title="${caption}" aria-label="${caption}">${label}${icon('ChevronDown')}</summary><div>${items}</div></details>`
@@ -65,10 +71,7 @@ function calendarModel() {
   const end = localDay(s.time)
   const events = s.events.filter((e) => e.kind === 'PAY' || e.kind === 'REFUND')
   const first = Math.min(localDay(p.start), end, events.length ? localDay(events[0].time) : end)
-  const start = Math.max(
-    first,
-    cal.period === 'month' ? monthStart(end) : cal.period === 'week' ? end - 6 * DAY_MS : first,
-  )
+  const start = Math.max(first, periodStart(cal.period, end))
   const days = new Map(),
     rows = []
   for (const e of events) {
@@ -99,10 +102,10 @@ function calendarModel() {
 }
 function selectCalendar(action, v) {
   let focus
-  if (action === 'calPeriod') {
+  if (action === 'calPeriod' || action === 'mapPeriod') {
     cal.period = v
     cal.day = null
-    focus = '.map-period summary'
+    focus = action === 'mapPeriod' ? '[data-act=mapPeriod][aria-pressed=true]' : '.map-period summary'
   } else if (action === 'calEntry') {
     focusPayment(s.events[Number(v) - 1])
     focus = '.cal-entry[aria-pressed=true]'
@@ -139,7 +142,7 @@ function expenseRing(model) {
     .map((k) => {
       const length = percentOf(amounts[k], paid)
       const gap = slices.length > 1 ? Math.min(0.34, length / 4) : 0
-      const sector = `<circle class="cat-${k}" cx="120" cy="120" r="104" pathLength="100" stroke-dasharray="${length - gap} ${100 - length + gap}" stroke-dashoffset="${-offset}"><title>${cats[k]} · ${money(amounts[k])}</title></circle>`
+      const sector = `<circle class="cat-${k}" data-slice="${k}" cx="120" cy="120" r="104" pathLength="100" style="--start:${offset};--share:${length}" stroke-dasharray="${length - gap} ${100 - length + gap}" stroke-dashoffset="${-offset}"/>`
       offset += length
       return sector
     })
@@ -156,11 +159,51 @@ function expenseRing(model) {
     )
     .join('')
   return `<section class="cal-structure"><div class="cal-head"><h2>Структура расхода</h2><span>${calCount(count, 'оплата', 'оплаты', 'оплат')}</span></div>
+  ${periodTabs('mapPeriod', cal.period)}
   <div class="cal-donut"><svg viewBox="0 0 240 240" aria-hidden="true">${ring || '<circle cx="120" cy="120" r="104" stroke="var(--line)"/>'}</svg>
   <div><span>${refund ? 'Сумма оплат' : !count ? 'Нет оплат' : cal.period === 'season' ? 'За сезон' : 'За период'}</span><strong>${money(paid)}</strong></div></div>
-  <div>${legend}</div>
+  <div class="cal-legend">${legend}</div>
   ${refund ? `<div class="cal-refund">Возвраты ${money(refund)} · Чистый расход ${money(paid - refund)}</div>` : ''}</section>`
 }
+// Each interactive sector has a matching keyboard-accessible button in the legend.
+function highlightCategory(key) {
+  const ring = $('.cal-donut')
+  if (!ring) return
+  const legend = [...document.querySelectorAll('.cal-category')].find((el) => el.dataset.value === key)
+  for (const circle of ring.querySelectorAll('[data-slice]')) {
+    circle.classList.toggle('dimmed', !!legend && circle.dataset.slice !== key)
+  }
+  ring.querySelector('.slice-tip')?.remove()
+  if (legend) {
+    const amount = legend.querySelector('b').textContent
+    ring.insertAdjacentHTML('beforeend',
+      `<div class="slice-tip"><span>${esc(cats[key])}</span><strong>${esc(amount)}</strong></div>`)
+  }
+}
+function showWeekTip(panel, week) {
+  panel.append(week.querySelector('template').content.cloneNode(true))
+  const tip = panel.querySelector('.week-tip')
+  const box = panel.getBoundingClientRect()
+  const bar = week.getBoundingClientRect()
+  const amount = week.querySelector('.week-stack b').getBoundingClientRect()
+  const left = bar.left - box.left + (bar.width - tip.offsetWidth) / 2
+  const above = amount.top - tip.offsetHeight - 10
+  const top = above < 5 ? bar.bottom + 8 : above
+  tip.style.left = Math.max(8, Math.min(left, box.width - tip.offsetWidth - 10)) + 'px'
+  tip.style.top = top - box.top + 'px'
+}
+function chartHint(event) {
+  const target = event.target.closest('[data-slice], .cal-category, .cal-week')
+  if (!target || target.contains(event.relatedTarget)) return
+  const show = event.type === 'pointerover' || event.type === 'focusin'
+  if (target.matches('.cal-week')) {
+    const panel = target.closest('.cal-weekly')
+    panel.querySelector('.week-tip')?.remove()
+    if (show) showWeekTip(panel, target)
+  } else highlightCategory(show ? target.dataset.slice || target.dataset.value : null)
+}
+for (const type of ['pointerover', 'pointerout', 'focusin', 'focusout'])
+  document.addEventListener(type, chartHint)
 function mapCategory(k) {
   const entries = calendarModel().rows.filter((e) => e.cat === k && charge(e))
   const { paid, refund, net } = breakdown(entries)
@@ -271,17 +314,23 @@ function weeklyPlot({ start, end, rows }) {
   }
   const peak = Math.max(...weeks.map((w) => w.paid), 1)
   const bars = weeks
-    .map((w) => {
+    .map((w, index) => {
       const parts = Object.keys(cats).filter((k) => w.amounts[k])
       const detail = parts.map((k) => cats[k] + ' ' + money(w.amounts[k])).join(', ')
+      const amounts = parts.map((k) =>
+        `<span><i class="cat-${k}"></i>${esc(cats[k])}<b>${money(w.amounts[k])}</b></span>`
+      ).join('')
       const stack = parts
         .map(
           (k) =>
             `<i class="cat-${k}" style="--length:${percentOf(w.amounts[k], peak)}%;height:var(--length)"></i>`,
         )
         .join('')
-      return `<button class="cal-week" data-act="calWeek" data-value="${dayKey(w.target)}" title="${detail || 'Нет оплат'}" aria-label="${w.range}, ${money(w.paid)}. ${detail}" aria-pressed="${w.selected}">
-       <span class="week-stack">${stack}<b>${money(w.paid)}</b></span><span class="week-label">${w.range}</span></button>`
+      return `<button class="cal-week" data-act="calWeek" data-value="${dayKey(w.target)}" aria-label="${esc(w.range + ', ' + money(w.paid) + '. ' + (detail || 'Нет оплат'))}" aria-pressed="${w.selected}">
+       <span class="week-stack" style="--index:${index}">${stack}<b>${money(w.paid)}</b></span>
+       <span class="week-label">${w.range}</span>
+       <template><span class="week-tip" role="tooltip"><strong>${w.range} · ${money(w.paid)}</strong>${amounts || 'Нет оплат'}</span></template>
+      </button>`
     })
     .join('')
   const prev =

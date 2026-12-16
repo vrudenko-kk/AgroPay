@@ -5,11 +5,15 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>AgroPay · Целевой аванс</title>
     <link rel="icon" href="/static/favicon.svg" />
+    <link rel="preload" href="/static/farm.svg" as="image" />
     <link rel="stylesheet" href="/static/style.css" />
     <link rel="stylesheet" href="/static/analytics.css" />
     <link rel="stylesheet" href="/static/calendar.css" />
     <link rel="stylesheet" href="/static/workspace.css" />
     <link rel="stylesheet" href="/static/monitor.css" />
+    <link rel="stylesheet" href="/static/panels.css" />
+    <link rel="stylesheet" href="/static/motion.css" />
+    <link rel="stylesheet" href="/static/rshb.css" />
     <script src="/static/common.js" defer></script>
     <script src="/static/views.js" defer></script>
     <script src="/static/forms.js" defer></script>
@@ -21,7 +25,19 @@
     <script src="/static/app.js" defer></script>
   </head>
   <body>
-    <div id="app"><div class="notice">Загружаем данные аванса…</div></div>
+    <div id="splash" role="status">
+      <div class="sunrise" aria-hidden="true"></div>
+      <img class="splash-farm" src="/static/farm.svg" alt="" />
+      <div class="splash-center">
+        <div class="splash-brand">
+          <img class="app-icon" src="/static/favicon.svg" alt="" />
+          <strong class="wordmark">Agro<span>Pay</span></strong>
+        </div>
+        <div class="splash-track" aria-hidden="true"><span></span></div>
+        <div class="splash-message">Загружаем данные аванса<span aria-hidden="true">…</span></div>
+      </div>
+    </div>
+    <div id="app"></div>
     <dialog aria-labelledby="sheet-title"><div id="sheet"></div></dialog>
     <div id="toast" role="status" hidden></div>
   </body>

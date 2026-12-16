@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 168" fill="none">
+  <defs>
+    <linearGradient id="haze">
+      <stop stop-color="white" stop-opacity="0"/>
+      <stop offset=".46" stop-color="white"/>
+    </linearGradient>
+    <mask id="edge"><path fill="url(#haze)" d="M0 0h480v168H0z"/></mask>
+    <radialGradient id="light">
+      <stop stop-color="#f4e674" stop-opacity=".43"/>
+      <stop offset="1" stop-color="#c9da57" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#ffec92"/><stop offset="1" stop-color="#ffba00"/>
+    </linearGradient>
+    <linearGradient id="grain" x2=".28" y2="1">
+      <stop stop-color="#ffe257"/><stop offset=".85" stop-color="#fcb500"/>
+    </linearGradient>
+    <linearGradient id="grass" x2=".4" y2="1">
+      <stop stop-color="#cce337"/><stop offset="1" stop-color="#68aa23"/>
+    </linearGradient>
+    <g id="poplar">
+      <path d="M0 1v-20" stroke="#173f26" stroke-width="2"/>
+      <path fill="#174b2e" d="M0-5c-15 0-5-49 0-49s15 49 0 49"/>
+      <path fill="#488037" d="M0-5c-15 0-5-49 0-49-4 23 2 34 0 49"/>
+    </g>
+    <g id="silo">
+      <path fill="#d7dfb2" d="M0 0v-36h20V0z"/>
+      <path fill="#85a176" d="M9 0v-36h11V0z"/>
+      <path fill="#ffe79d" d="M0 0v-36h4V0z"/>
+      <path fill="#235135" d="M-2-36l12-9 12 9z"/>
+      <path stroke="#537857" stroke-width=".8" d="M0-29h20M0-22h20M0-15h20M0-8h20"/>
+    </g>
+  </defs>
+  <g mask="url(#edge)">
+    <ellipse cx="265" cy="92" rx="214" ry="97" fill="url(#light)"/>
+    <circle cx="266" cy="75" r="43" fill="url(#sun)"/>
+    <g stroke="#f1f9cb" stroke-linecap="round" stroke-width="1.7">
+      <path d="M189 51q6 0 9 5 1-6 7-7m-2-11q4 0 7 4 1-5 6-6m103-5q5 0 6 4 3-5 8-5"/>
+    </g>
+    <path fill="#91b848" d="M64 124Q149 69 234 85T375 81Q438 60 480 63v105H64z"/>
+    <path fill="#5b953c" d="M0 90Q135 68 251 101T480 77v91H0z"/>
+    <path fill="#327633" d="M130 122Q238 70 345 94T480 95v73H130z"/>
+    <use href="#poplar" transform="translate(303 102) scale(.53)"/>
+    <use href="#poplar" transform="translate(315 101) scale(.76)"/>
+    <use href="#poplar" transform="translate(424 99) scale(.94)"/>
+    <use href="#poplar" transform="translate(444 100) scale(1.27)"/>
+    <use href="#poplar" transform="translate(459 97) scale(.74)"/>
+    <use href="#silo" transform="translate(394 102)"/>
+    <use href="#silo" transform="translate(367 102) scale(1.24)"/>
+    <path fill="#fff5c3" d="M325 107V83l18-16 18 16v24z"/>
+    <path fill="#bfd6a2" d="M361 83h40v24h-40z"/>
+    <path fill="#183f2a" d="M319 85l23-21h42l23 21h-48l-16-15-17 15z"/>
+    <path fill="#2d6635" d="M334 106V88h18v18zm34-17h7v7h-7zm13 0h7v7h-7z"/>
+    <path stroke="#fff5c3" stroke-width="1.4" d="M334 88l18 17m0-17-18 17"/>
+    <circle cx="343" cy="81" r="3" fill="#2d6635"/>
+    <path fill="url(#grass)" d="M0 131q202-52 364-28t116 65H0z"/>
+    <path fill="#488c26" d="M0 158q74-53 268-60Q158 110 91 168H0zm133 10q49-52 152-69-76 19-116 69zm74 0q38-51 93-67-49 21-70 67z"/>
+    <path fill="url(#grain)" d="M176 168q93-74 304-72v72z"/>
+    <path fill="#ffe677" d="M214 168q80-61 248-70-153 13-221 70zm76 0q44-44 159-65-98 23-136 65z"/>
+    <path fill="#206332" d="M258 168q81-59 222-66v66z"/>
+    <path fill="#589e2a" d="M277 168q86-56 203-64-105 11-173 64zm67 0q53-41 136-55-74 19-106 55zm74 0q28-25 62-34v10q-26 10-37 24z"/>
+    <path fill="#184e2d" d="M0 114q170-13 295 54H0z"/>
+    <path fill="#367e31" d="M0 118q156-13 276 50h-47Q149 118 0 118m0 7q118 5 179 43h-54Q75 139 0 135z"/>
+  </g>
+</svg>

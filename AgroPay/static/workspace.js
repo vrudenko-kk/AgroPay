@@ -101,6 +101,3 @@ function receipt(e) {
     ])
   )
 }
-function currentRun(r) {
-  return r.id === s.id ? status('Текущий') : nextLink('Открыть', 'open', r.id)
-}
