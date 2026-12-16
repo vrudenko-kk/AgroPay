@@ -221,9 +221,24 @@ def change(s, c):
             publish(s, new)
     elif k == "REQUEST":
         require(c.get("version", p["version"]) == p["version"], "TERMS_CHANGED")
-        require(c["invoice"] in s["invoices"], "DOC_MISSING")
-        require(c.get("note"))
-        task(s, c, "change", c["note"])
+        require(c.get("note") and c["note"].strip())
+        if c.get("ref"):
+            paid = s["paid"].get(c["ref"])
+            require(paid, "PAYMENT_NOT_FOUND")
+            invoice = paid["invoice"]
+            require(c.get("invoice", invoice) == invoice, "INVOICE_MISMATCH")
+            require(
+                not any(
+                    t["type"] == "delivery" and t["invoice"] == invoice and not t["resolved"]
+                    for t in s["tasks"].values()
+                ),
+                "Обращение по этой поставке уже рассматривается",
+            )
+            c["invoice"] = invoice
+            task(s, c, "delivery", "Проблема с поставкой · " + c["note"])
+        else:
+            require(c["invoice"] in s["invoices"], "DOC_MISSING")
+            task(s, c, "change", c["note"])
     elif k == "RESOLVE":
         t = s["tasks"][c["task"]]
         require(

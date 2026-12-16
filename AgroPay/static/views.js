@@ -32,7 +32,7 @@ function advanceAction() {
         (draft && !s.signed) || s.proposal
           ? btn('Принять условия', 'sign', 'Check', 'primary')
           : active
-            ? btn('Новый платёж', 'pay', 'Plus', 'primary')
+            ? btn('Оплатить счёт', 'pay', 'CreditCard', 'primary')
             : btn('Условия', 'conditions', 'FileText')
     if (bank)
       cta = draft
@@ -47,18 +47,75 @@ function advanceAction() {
   } else cta = btn('К сценарию', 'go', 'Play', 'primary', 'demo')
   return cta
 }
-function walletCard() {
+function walletCard(side = monitorSummary()) {
   return `<div class="home-top">
     <section class="wallet-card">
       <span class="wallet-total">
-        <span>Остаток кошелька<strong>${money(s.balance)}</strong></span>
+        <span>${farmer ? 'Цифровые рубли · остаток' : 'Остаток кошелька'}<strong>${money(s.balance)}</strong></span>
       </span>
       <div><span>${s.status === 'DRAFT' ? 'Сумма аванса' : 'Выдано'}<b>${money(p.amount)}</b></span>
       <span>Лимит платежа<b>${money(p.cap)}</b></span>
       <span>Последний день<b>${date(Date.parse(p.end) - 1000)}</b></span></div>
-    </section>${monitorSummary()}</div>`
+    </section>${side}</div>`
+}
+function farmerHome() {
+  const items = Object.values(s.invoices).map(purchase)
+  const count = (stage) => items.filter((m) => m.group === stage).length
+  const queue = []
+  function taskRow(label, total, action, value) {
+    if (total) queue.push(btn('<span>' + label + '</span><b>' + total + '</b>' + chevron, action, '', 'wallet-task', value))
+  }
+  if (s.proposal) taskRow('Смета на подпись', 1, 'go', 'terms')
+  taskRow('Подтвердить получение', count('accept'), 'purchases', 'accept')
+  const over = items.filter((m) => m.label === 'Превышен лимит')
+  if (free && over.length === 1) {
+    const i = over[0].i
+    const gap = i.amount - (p.limits[i.cat] - s.spent[i.cat])
+    queue.push(btn('<span>' + esc(cats[i.cat]) + ' · не хватает ' + money(gap) + '</span><b>Изменить смету</b>' + chevron,
+      'request', '', 'wallet-task', i.id))
+  } else taskRow('Не хватает лимита', over.length, 'purchases', 'limit')
+  taskRow('Открытые обращения', Object.values(s.tasks).filter((t) => !t.resolved).length, 'go', 'tasks')
+  taskRow('Проверки поставок', priorityChecks(controlRows()).length, 'go', 'monitor')
+  taskRow('Готовы к оплате', count('pay'), 'purchases', 'pay')
+  const side = panel(section('Следующие действия') + (queue.join('') || empty('Нет срочных действий.')), 'wallet-queue')
+  const inactive = s.status !== 'ACTIVE' || s.hold
+  const message = {
+    DRAFT: s.signed ? 'Банк готовит выдачу аванса.' : 'Для выдачи аванса примите условия.',
+    ISSUED: 'Закупки откроются ' + stamp(p.start) + ' МСК.',
+    CLOSED: 'Закупки закрыты. Возвращено банку ' + money(s.returned) + '.',
+    FROZEN: 'Банк приостановил оплату. Срок аванса продолжает идти.',
+  }[s.status]
+  const recent = Object.values(s.paid).sort((a,b) => Date.parse(b.time) - Date.parse(a.time)).slice(0,4)
+  return title('Цифровой кошелёк', btn('Мои закупки', 'go', 'Invoice', 'outline', 'invoices') + advanceAction()) +
+    (inactive ? note(message || (s.hold ? 'Оплата приостановлена.' : states[s.status])) :
+      Date.parse(p.end) - Date.parse(s.time) <= 7 * 86400000 ? note('До конца срока меньше недели. Остаток к возврату ' + money(s.balance)) : '') +
+    walletCard(side) +
+    panel(section('Остаток по статьям', nextLink('Вся смета', 'go', 'terms')) +
+      Object.entries(cats).map(([k,t]) => {
+        const limit = p.limits[k], left = limit - s.spent[k]
+        return btn(catLabel(k,t) + '<span class="bar"><i class="cat-' + esc(k) + '" style="width:' +
+          (limit ? 100 * left / limit : 0) + '%"></i></span><b>' + money(left) + '</b>' + chevron,
+          'category', '', 'wallet-limit', k)
+      }).join(''), 'wallet-limits') +
+    panel(section('Последние закупки', nextLink('Все закупки', 'go', 'invoices')) +
+      (recent.map((x) => {
+        const m = purchase(s.invoices[x.invoice])
+        return btn('<span>' + name(m.i.seller) + '<small>' + esc(cats[m.i.cat]) + ' · ' + stamp(x.time) +
+          '</small></span>' + status(m.label, m.tone) + '<b>' + money(x.amount) + '</b>' + chevron,
+          'invoice', '', 'wallet-purchase', x.invoice)
+      }).join('') || empty('После оплаты здесь появятся поставки и документы.')), 'wallet-history')
+}
+function fundingMonitor() {
+  const payments = Object.values(s.paid)
+  const gross = sum(payments.map((x) => x.amount))
+  const received = sum(Object.values(s.docs).filter((d) => d.kind === 'DELIVERY_ACCEPTED').map((d) => d.amount))
+  const returned = sum(payments.flatMap((x) => x.refunds.map((r) => r.amount)))
+  return section('Движение цифровых рублей', nextLink('Поставки без полной приёмки', 'purchases', 'unreceived')) +
+    summary([['Перечислено поставщикам', money(gross)], ['Принято до возвратов', money(received)],
+      ['Ожидает приёмки', money(gross - received)], ['Возвращено за товар', money(returned)]])
 }
 function home() {
+  if (farmer) return farmerHome()
   const cta = advanceAction()
   const active = s.status === 'ACTIVE',
     draft = s.status === 'DRAFT'
@@ -92,13 +149,13 @@ function home() {
       ? 'До конца срока меньше недели. Текущий остаток к возврату ' + money(s.balance) + '.'
       : null,
     due.length
-      ? 'Больше 30 дней без полной приёмки · ' + due.length + link('К поставкам', 'go', 'delivery')
+      ? 'Больше 30 дней без полной приёмки · ' + due.length + link('К закупкам', 'purchases', 'transit')
       : null,
     pending.length
-      ? 'Открытых обращений · ' + pending.length + link('Посмотреть', 'go', bank ? 'tasks' : 'report')
+      ? 'Открытых обращений · ' + pending.length + link('Посмотреть', 'go', 'tasks')
       : null,
     Object.keys(s.pending).length
-      ? 'Ожидают приёмки · ' + Object.keys(s.pending).length + link('К поставкам', 'go', 'delivery')
+      ? 'Ожидают приёмки · ' + Object.keys(s.pending).length + link('К приёмке', 'purchases', 'accept')
       : null,
     s.proposal
       ? 'На согласовании смета версии ' +
@@ -110,6 +167,7 @@ function home() {
   return (
     `<div class="row title">${heading()}${cta}</div>` +
     walletCard() +
+    fundingMonitor() +
     (free && farmer && latest[0]?.code === 'CATEGORY_LIMIT' && !pending.some(
       (t) => t.type === 'change' && t.invoice === latest[0].invoice
     ) ? refusalPath(latest[0]) : '') +
@@ -143,150 +201,120 @@ function home() {
     )
   )
 }
+// Derive the purchase stage from the same invoice, payment and documents in every role.
+function purchase(i) {
+  const x = paid(i.id)
+  const events = (s.events || []).filter((e) => e.invoice === i.id)
+  const pending = x ? Object.values(s.pending).filter((d) => d.payment === x.id) : []
+  const documents = x ? docs(x.id) : []
+  const accepted = sum(documents.filter((d) => d.kind === 'DELIVERY_ACCEPTED').map((d) => d.amount))
+  const returned = x ? sum(x.refunds.map((r) => r.amount)) : 0
+  const issue = Object.values(s.tasks || {}).find(
+    (t) => t.type === 'delivery' && t.invoice === i.id && !t.resolved,
+  )
+  const last = events.filter((e) => e.kind === 'PAY' && e.result === 'REJECTED').at(-1)
+  const check = !x && s.invoice_checks?.[i.id]
+  const result = { i, x, check, events, pending, documents, accepted, returned, issue, last }
+  const stage = (group, label, tone, action, text, value) => ({
+    ...result, group, label, tone, action, text, value,
+  })
+  if (!x) {
+    if (supplier) return stage('pay', 'Ожидает оплаты', 'wait')
+    const task = Object.values(s.tasks).find((t) => t.invoice === i.id && !t.resolved)
+    if (s.status !== 'ACTIVE' || s.hold)
+      return stage('issue', states[s.status], 'wait')
+    if (s.payable?.includes(i.id))
+      return stage('pay', 'Счёт проверен', 'ok', farmer && free && 'pay', 'Оплатить', i.id)
+    if (task && s.proposal_task === task.id)
+      return stage('issue', 'На согласовании', 'wait', 'go', 'К смете', 'terms')
+    if (task) return stage('issue', 'В банке', 'wait', 'go', 'К обращениям', 'tasks')
+    if ((check?.code || last?.code) === 'CATEGORY_LIMIT' && !purchaseBlock(i))
+      return stage('issue', 'Превышен лимит', 'bad', farmer && free && 'request', 'Изменить смету', i.id)
+    return stage('issue', check?.code === 'MANUAL_REVIEW' ? 'Нужна проверка банка' : check ? 'Условия не выполнены' : last ? 'Отказ в оплате' : 'Нужна проверка', 'bad')
+  }
+  if (pending.length)
+    return stage('accept', 'К приёмке', 'wait', farmer && free && s.status !== 'CLOSED' && pending.length === 1 && 'accept',
+      'Принять', pending[0].id)
+  const correction = documents.find((d) => d.kind === 'DELIVERY_CORRECTION' && !d.used)
+  if (correction)
+    return stage('issue', 'Ожидается возврат', 'wait',
+      free && (s.status === 'CLOSED' ? bank : supplier) && 'refund', 'Вернуть деньги', correction.id)
+  if (issue) return stage('issue', 'Проблема с поставкой', 'bad', 'go', 'К обращениям', 'tasks')
+  if (accepted === x.amount)
+    return stage('done', returned === x.amount ? 'Возвращено' : returned ? 'Частичный возврат' : 'Получено', 'ok')
+  const overdue = Date.parse(s.time) - Date.parse(x.time) > 30 * 86400000
+  return stage('transit', accepted ? 'Принято частично' : overdue ? 'Более 30 дней' : 'Ожидается поставка',
+    overdue ? 'bad' : 'wait', free && supplier && s.status !== 'CLOSED' && 'submitDoc', 'Передать УПД', x.id)
+}
+
+function purchaseAction(item, detail = false) {
+  if (item.action)
+    return btn(item.text, item.action, '', detail ? 'primary' : 'link', item.value)
+  return detail ? '' : link('Подробнее', 'invoice', item.i.id)
+}
+
 function invoices() {
-  const matching = Object.values(s.invoices)
-    .reverse()
-    .filter(
-      (i) =>
-        (!filters.seller || i.seller === filters.seller) &&
-        (!filters.cat || i.cat === filters.cat) &&
-        matchesQuery(i.id, name(i.seller), ...i.lines.flatMap((l) => [l.item, s.catalog[l.item]?.name])),
-    )
-  const paidCount = matching.filter((i) => paid(i.id)).length
-  const tabs = filterTabs('invoiceFilter', 'Статус счёта', filters.paid || '', [
-    ['', 'Все счета', matching.length], ['no', 'Без оплаты', matching.length - paidCount],
-    ['yes', 'Оплачены', paidCount],
-  ])
-  const list = matching.filter((i) => !filters.paid || !!paid(i.id) === (filters.paid === 'yes'))
-  const total = sum(list.map((i) => i.amount)),
-    paidAmount = sum(list.filter((i) => paid(i.id)).map((i) => i.amount))
+  const matching = Object.values(s.invoices).reverse()
+    .filter((i) => (!filters.seller || i.seller === filters.seller) && (!filters.cat || i.cat === filters.cat))
+    .map(purchase)
+    .filter(({ i, x, documents, pending }) =>
+      matchesQuery(i.id, name(i.seller), x?.id || '', ...i.lines.flatMap((l) => [l.item, s.catalog[l.item]?.name]),
+        ...[...documents, ...pending].flatMap((d) => [d.id, d.batch])))
+  const groups = [
+    ['', 'Все'], ['pay', supplier ? 'Ждут оплаты' : 'К оплате'], ['transit', supplier ? 'К отгрузке' : 'В пути'], ['accept', supplier ? 'У фермера' : 'К приёмке'],
+    ['done', 'Завершены'], ['issue', 'Требуют внимания'],
+  ]
+  if (supplier) groups.push(['refund', 'Возвраты'])
+  const stage = filters.stage || ''
+  if (bank) groups.push(['unreceived', 'Без полной приёмки'])
+  if (stage === 'limit') groups.push(['limit', 'Не хватает лимита'])
+  const inGroup = (m, key) => {
+    if (key === 'unreceived') return m.x && m.accepted < m.x.amount
+    if (key === 'refund') return m.returned > 0 || m.documents.some((d) => d.kind === 'DELIVERY_CORRECTION')
+    if (key === 'limit') return m.label === 'Превышен лимит'
+    return !key || m.group === key
+  }
+  const tabs = filterTabs('invoiceFilter', 'Этап закупки', stage, groups.map(([key, label]) =>
+    [key, label, matching.filter((m) => inGroup(m, key)).length]))
+  const priority = { accept: 0, pay: 1, issue: 2, transit: 3, done: 4 }
+  const list = matching.filter((m) => inGroup(m, stage))
+    .sort((a, b) => priority[a.group] - priority[b.group])
   const canCreate = free && s.status !== 'CLOSED' && (supplier || farmer)
-  return (
-    title(
-      'Счета',
-      canCreate
-        ? btn(
-            supplier ? 'Выставить счёт' : 'Новый платёж',
-            supplier ? 'invoiceNew' : 'pay',
-            'Plus',
-            'primary',
-          )
-        : '',
-    ) +
-    panel(
+  return title(supplier ? 'Заказы и отгрузки' : 'Закупки', canCreate
+    ? btn(supplier ? 'Выставить счёт' : 'Оплатить счёт', supplier ? 'invoiceNew' : 'pay', 'Plus', 'primary')
+    : '') + panel(
       tabs +
-      `<div class="filters invoice-filters">${searchFilter('Номер, товар, поставщик')}${supplier ? '' : select('Поставщик', 'seller', { '': 'Все поставщики', ...sellers() }, filters.seller)}${select('Статья', 'cat', { '': 'Все статьи', ...cats, OTHER: 'Прочее' }, filters.cat)}${resetFilters()}</div>` +
+      `<div class="filters invoice-filters">${searchFilter('Счёт, товар, поставщик, УПД')}${supplier ? '' : select('Поставщик', 'seller', { '': 'Все поставщики', ...sellers() }, filters.seller)}${select('Статья', 'cat', { '': 'Все статьи', ...cats, OTHER: 'Прочее' }, filters.cat)}${resetFilters()}</div>` +
       registerInfo([
-        ['Счетов', list.length],
-        ['Общая сумма', money(total)],
-        ['Оплачено', money(paidAmount)],
-        ['Без оплаты', money(total - paidAmount)],
+        ['Закупок', list.length],
+        ['По счетам', money(sum(list.map(({ i }) => i.amount)))],
+        ['Оплачено', money(sum(list.map(({ x }) => x?.amount || 0)))],
+        ['Возвращено', money(sum(list.map(({ returned }) => returned)))],
       ]) +
-      table(
-        'Счёт|Поставщик|Статья|Статус|>Сумма|*',
-        list.map((i) =>
-          row(
-            [
-              '<b>' + esc(i.id) + '</b>',
-              name(i.seller),
-              catLabel(i.cat),
-              paid(i.id) ? status('Оплачен') : status('Без оплаты', 'wait'),
-              '<b>' + money(i.amount) + '</b>',
-              chevron,
-            ],
-            'invoice',
-            i.id,
-          ),
-        ),
-        'invoices',
-        'Счета не найдены. Измените запрос или сбросьте фильтры.',
-      ),
+      table('Товар и счёт|Поставщик|Статус|Действие|>Сумма|*', list.map((item) => {
+        const { i, label, tone } = item
+        const first = i.lines[0]
+        const product = s.catalog[first?.item]?.name || first?.item || cats[i.cat] || 'Без позиции'
+        return row([
+          wrap('<b>' + esc(product) + (i.lines.length > 1 ? ' +' + (i.lines.length - 1) : '') +
+            '</b><small>' + esc(i.id) + ' · ' + esc(cats[i.cat] || 'Прочее') + '</small>'),
+          name(i.seller), status(label, tone), purchaseAction(item), '<b>' + money(i.amount) + '</b>', chevron,
+        ], 'invoice', i.id)
+      }), 'invoices', 'Закупки не найдены. Проверьте поиск и фильтры.'),
       'register',
     )
-  )
 }
-function deliveryPath(accepted, pending, complete) {
+
+function deliveryPath(item) {
+  const { x, accepted, pending, i } = item
   const steps = [
-    ['CreditCard', 'Оплачено', true],
-    ['FileText', 'УПД передан', pending || accepted],
-    ['Check', 'Принято', complete],
+    ['Invoice', 'Счёт', true], ['Check', 'Проверка', !!x || (!supplier && item.group === 'pay')], ['CreditCard', 'Оплата', !!x],
+    ['FileText', 'УПД', !!(pending.length || accepted)], ['Check', 'Приёмка', accepted === i.amount && !!x],
   ]
-  const progress = steps.filter(([, , done]) => done).length
-  return `<span class="delivery-path" role="img" aria-label="Этап ${progress} из 3 · ${steps[progress - 1][1]}">${steps.map(([symbol, label, done]) =>
-    `<span class="${done ? 'done' : ''}">${icon(symbol)}${label}</span>`).join('')}</span>`
+  return `<div class="delivery-path" role="img" aria-label="Закупка · ${esc(item.label)}">${steps.map(([symbol, label, done]) =>
+    `<span class="${done ? 'done' : ''}">${icon(symbol)}${label}</span>`).join('')}</div>`
 }
-function delivery() {
-  const wait = Object.values(s.pending)
-  const all = Object.values(s.paid)
-  const delivered = (x) =>
-    sum(
-      docs(x.id)
-        .filter((d) => d.kind === 'DELIVERY_ACCEPTED')
-        .map((d) => d.amount),
-    )
-  const complete = all.filter((x) => delivered(x) === x.amount).length
-  const awaiting = new Set(wait.map((d) => d.invoice))
-  return (
-    title('Поставки') +
-    panel(
-      registerInfo([
-        ['Оплаченных счетов', all.length],
-        ['Принято полностью', complete],
-        ['Ожидают поставки', all.length - complete - awaiting.size],
-        ['На приёмке', awaiting.size],
-      ]) +
-      (wait.length
-        ? section('Ожидают приёмки') +
-          table(
-            'УПД|Счёт|Партия|>Сумма|',
-            wait.map((d) =>
-              row([
-                esc(d.id),
-                esc(d.invoice),
-                esc(d.batch),
-                money(d.amount),
-                farmer && free ? link('Проверить', 'accept', d.id) : 'У фермера',
-              ]),
-            ),
-          )
-        : '') +
-      table(
-        'Платёж|Поставщик|Счёт|Документы|Этапы поставки|Приёмка|>Оплачено|*',
-        all
-          .slice()
-          .reverse()
-          .map((x) => {
-            const ds = docs(x.id)
-            const done = delivered(x)
-            const pending = wait.filter((d) => d.invoice === x.invoice)
-            const overdue = Date.parse(s.time) - Date.parse(x.time) > 30 * 86400000
-            return row(
-              [
-                x.id,
-                name(x.seller),
-                esc(x.invoice),
-                [...ds, ...pending].map((d) => esc(d.id)).join(', ') || '—',
-                deliveryPath(done > 0, pending.length > 0, done === x.amount),
-                done === x.amount
-                  ? status('Принято')
-                  : status(
-                      pending.length ? 'На приёмке' : done ? 'Недопоставка' : overdue ? 'Более 30 дней' : 'Ожидается',
-                      overdue ? 'bad' : 'wait',
-                    ),
-                money(x.amount),
-                chevron,
-              ],
-              'shipment',
-              x.id,
-            )
-          }),
-        'shipments',
-        'После оплаты поставщик сможет передать УПД.',
-      ),
-      'deliveries',
-    )
-  )
-}
+
 function registry() {
   const reg = { ALLOWLISTED: 'Допущен', PENDING: 'На рассмотрении', REVOKED: 'Допуск отозван' }
   return (
@@ -401,7 +429,7 @@ function journal() {
     Object.entries(logTabs).map(([key, tab]) => [key, tab.label, matching.filter((e) => matches(e, tab.query)).length]),
   )
   return (
-    title('Журнал', download('Выгрузить CSV', 'journal.csv')) +
+    (farmer ? title('Журнал') : title('Журнал', download('Выгрузить CSV', 'journal.csv'))) +
     (filters.fromAnalytics
       ? note((filters.group ? esc(filters.group) + ' · ' : '') +
           (filters.kind === 'PAY' ? 'Заявки на оплату · ' : 'События · ') +
@@ -409,7 +437,8 @@ function journal() {
       : '') +
     panel(
       tabs +
-      `<div class="filters log-filters">${searchFilter('Событие, счёт, код')}${select('Решение', 'result', { '': 'Все решения', ...results }, filters.result)}${select('Причина', 'code', { '': 'Все коды', ...Object.fromEntries(log.map((e) => [e.code, e.code])) }, filters.code)}${field('Дата', 'day', filters.day || '', 'date', '')}${select('Поставщик', 'seller', { '': 'Все поставщики', ...sellers() }, filters.seller)}${btn('Сбросить', 'reset', 'RotateCcw', 'quiet')}</div>` +
+      (farmer ? `<div class="filters">${searchFilter('Счёт, операция, поставщик')}${field('Дата', 'day', filters.day || '', 'date', '')}${resetFilters()}</div>` :
+      `<div class="filters log-filters">${searchFilter('Событие, счёт, код')}${select('Решение', 'result', { '': 'Все решения', ...results }, filters.result)}${select('Причина', 'code', { '': 'Все коды', ...Object.fromEntries(log.map((e) => [e.code, e.code])) }, filters.code)}${field('Дата', 'day', filters.day || '', 'date', '')}${select('Поставщик', 'seller', { '': 'Все поставщики', ...sellers() }, filters.seller)}${btn('Сбросить', 'reset', 'RotateCcw', 'quiet')}</div>`) +
       registerInfo([
         ['Событий', filtered.length],
         [
@@ -424,7 +453,10 @@ function journal() {
           ),
         ],
       ]) +
-      table(
+      (farmer ? table('Дата, МСК|Операция|Результат|>Изменение|>Остаток|*', filtered.map((e) =>
+        row([stamp(e.time), wrap('<b>' + (kinds[e.kind] || 'Операция') + '</b><small>' +
+          [e.seller && name(e.seller), esc(e.invoice)].filter(Boolean).join(' · ') + '</small>'),
+          verdict(e), walletChange(e), money(e.after), chevron], 'event', e.n)), 'recent', 'Операций нет.') : table(
         'Дата, МСК|Событие|Поставщик|Решение|Комментарий|>Сумма документа|>Списание / приход|>Баланс после|*',
         filtered.map((e) =>
           row(
@@ -451,7 +483,7 @@ function journal() {
         ),
         'entries',
         'Записи не найдены. Проверьте фильтры или выполните операцию.',
-      ),
+      )),
       'register',
     )
   )
@@ -494,7 +526,7 @@ function report() {
     ) +
     section('Статьи расходов') +
     limits() +
-    section('Платежи и документы', nextLink('Поставки', 'go', 'delivery')) +
+    section('Платежи и документы', nextLink('Закупки', 'go', 'invoices')) +
     table(
       'Оплата|Счёт|Поставщик|Документы|>Сумма|*',
       Object.values(s.paid).map((x) =>
@@ -596,6 +628,21 @@ function scenarioCards() {
         ${stepBar(done, total)}`}</span>`, checks ? 'controlDemo' : 'scenario', '', 'scenario-card', checks ? '' : i)
   }).join('')}</div>`
 }
+function demoResult(e, path) {
+  const paid = e.kind === 'PAY' && e.result === 'ACCEPTED'
+  const rejected = e.result === 'REJECTED'
+  const heading = paid ? 'Оплачено ' + money(e.amount)
+    : rejected && e.kind === 'PAY' ? 'Платёж отклонён' : kinds[e.kind] || 'Операция'
+  const info = paid
+    ? name(e.seller) + (cats[e.cat] ? ' · ' + esc(cats[e.cat]) : '') + ' · Осталось в кошельке ' + money(e.after)
+    : e.code === 'CATEGORY_LIMIT' && path && !purchaseBlock(s.invoices[e.invoice])
+      ? 'Превышен лимит статьи. Деньги не списаны.' : esc(e.text)
+  return `<div class="demo-result">
+    <div class="row"><div role="status"><strong class="${rejected ? 'bad' : ''}">${heading}</strong>
+      <div>${info}</div></div>
+      ${actions(link(paid ? 'Квитанция' : 'Подробнее', 'event', e.n) + nextLink('Весь журнал', 'go', 'journal'))}
+    </div>${path}</div>`
+}
 function demo() {
   const nxt = state.next,
     e = s.step ? s.events.at(-1) : null,
@@ -619,28 +666,13 @@ function demo() {
             ? btn('До конца', 'finish') + btn('Следующий шаг', 'step', 'Play', 'primary')
             : btn('Открыть отчёт', 'go', 'FileText', 'primary', 'report'),
         ) +
-        (nxt
-          ? note(
-              'Далее · ' +
-                stamp(nxt.time) +
-                ' · ' +
-                nxt.id +
-                ' · ' +
-                kinds[nxt.kind] +
-                (nxt.invoice ? ' · ' + name(nxt.seller) + ' · ' + esc(nxt.invoice) : '') +
-                (nxt.amount ? ' · ' + money(nxt.amount) : ''),
-            )
-          : note('Прогон завершён · ' + states[s.status], 'ok')) +
-        (e
-          ? decision(e, path) +
-            actions(
-              btn('Подробнее', 'event', 'FileText', 'outline', e.n) +
-                nextLink('Весь журнал', 'go', 'journal'),
-            )
-          : '')
-      : '') +
-    (!free
-      ? stepBar(s.step, total)
+        stepBar(s.step, total) +
+        (e ? demoResult(e, path) : '') +
+        '<div class="demo-next">' + (nxt
+          ? 'Следующий шаг · ' + (kinds[nxt.kind] || 'Операция') +
+            (nxt.seller ? ' · ' + name(nxt.seller) : '') +
+            (nxt.amount ? ' · ' + money(nxt.amount) : '')
+          : 'Прогон завершён · ' + states[s.status]) + '</div>'
       : '') +
     section('Выбрать сценарий') +
     scenarioCards()
@@ -673,6 +705,7 @@ function runs() {
   )
 }
 function decision(e, details = '') {
+  if (farmer) return note(esc(e.text), e.result === 'REJECTED' ? 'bad' : e.result === 'ACCEPTED' ? 'ok' : '') + details
   const message = note(
     `<div class="row"><strong>${esc(e.id)} · ${kinds[e.kind] || 'Операция'}</strong>${verdict(e)}</div><p>${esc(e.text)}</p><small>${esc(e.code)}</small>`,
     e.result === 'REJECTED' ? 'bad' : 'ok',

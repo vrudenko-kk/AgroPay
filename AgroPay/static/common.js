@@ -51,9 +51,8 @@ const kinds = {
 }
 const units = { t: 'т', l: 'л', kg: 'кг', pcs: 'шт.', ha: 'га', m3: 'м³', service: 'усл.' }
 const pages = {
-  home: ['Overview', 'Обзор'],
-  invoices: ['Invoice', 'Счета'],
-  delivery: ['Parcel', 'Поставки'],
+  home: ['Overview', 'Главная'],
+  invoices: ['Invoice', 'Закупки'],
   registry: ['Directory', 'Реестр'],
   monitor: ['Watch', 'Мониторинг'],
   terms: ['Budget', 'Смета'],
@@ -72,7 +71,7 @@ let state,
   bank,
   farmer,
   supplier,
-  page = new URLSearchParams(location.search).get('view') === 'home' ? 'home' : 'analytics',
+  page = ['invoices', 'analytics'].find((key) => key === new URLSearchParams(location.search).get('view')) || 'home',
   filters = {},
   last,
   booking
@@ -171,32 +170,42 @@ const lines = (ls) =>
       ]),
     ),
   )
-const allowedPages = () =>
-  supplier
-    ? ['invoices', 'delivery']
-    : [
-        'home',
-        'invoices',
-        'delivery',
-        ...(bank ? ['registry', 'terms', 'tasks'] : ['terms']),
-        'monitor',
-        'journal',
-        'analytics',
-        'report',
-        'demo',
-        'runs',
-      ]
+function navigationGroups() {
+  const purchases = ['Закупки', ['invoices']]
+  if (supplier) return [['Заказы', ['invoices']]]
+  if (farmer) return [
+    ['Главная', ['home']], purchases, ['Смета', ['terms', 'tasks']],
+    ['Мониторинг', ['monitor']],
+    ['Журнал', ['journal', 'analytics', 'report']], ['Демо', ['demo', 'runs']],
+  ]
+  return [
+    ['Финансирование', ['home']],
+    purchases,
+    ['Согласования', ['tasks', 'terms']],
+    ['Мониторинг', bank ? ['monitor', 'journal', 'registry'] : ['monitor', 'journal']],
+    ['Аналитика', ['analytics', 'report']],
+    ['Демо', ['demo', 'runs']],
+  ]
+}
+const allowedPages = () => navigationGroups().flatMap(([, keys]) => keys)
+const navigationRoot = (key) => navigationGroups().find(([, keys]) => keys.includes(key))?.[1][0]
+
 function layout(content) {
-  const records = ['invoices', 'journal', 'delivery', 'terms', 'tasks', 'registry', 'report'].includes(
+  const records = ['invoices', 'journal', 'terms', 'tasks', 'registry', 'report'].includes(
     page,
   )
-  const nav = allowedPages()
-    .map((k) => {
-      const label = k === 'monitor' ? monitorLabel() : k === 'demo' ? 'Демо' : pages[k][1]
-      const active = page === k ? 'class="active" aria-current="page"' : ''
-      return `<button type="button" data-act="go" data-value="${k}" ${active}>${icon(pages[k][0])}${label}</button>`
-    })
-    .join('')
+  const groups = navigationGroups()
+  const alert = supplier ? null : monitorStatus()
+  const nav = groups.map(([label, keys]) => {
+    const k = keys[0]
+    const active = keys.includes(page) ? 'class="active" aria-current="page"' : ''
+    const text = k === 'monitor' ? monitorLabel(label, alert) : label
+    return `<button type="button" data-act="go" data-value="${k}" ${active}>${icon(pages[k][0])}${text}</button>`
+  }).join('')
+  const [group, keys] = groups.find(([, items]) => items.includes(page))
+  const tabs = keys.length > 1
+    ? filterTabs('go', group, page, keys.map((k) => [k, pages[k][1]]))
+    : ''
   const who = roles[role] + (supplier ? ' · ' + state.actor : '')
   const company = badgeIcon('Sprout') +
     `<span class="farm-name">${esc(s.farm)}<small>Учебный симулятор</small></span>`
@@ -208,14 +217,14 @@ function layout(content) {
     `<span><span class="clock-full">${date(s.time)}</span><span class="clock-short">${shortDate}</span><span class="clock-time">${hm(s.time)} МСК</span></span>`
   const mode = icon('Play') + modes[s.mode]
   const logo = '<img class="app-icon" src="/static/favicon.svg" alt=""><span class="wordmark">Agro<span>Pay</span></span>'
-  return `<aside class="${bank ? 'bank-nav' : ''}"><button class="brand" aria-label="AgroPay" title="AgroPay" data-act="go" data-value="${supplier ? 'invoices' : 'analytics'}">${logo}</button><nav aria-label="Разделы">${nav}</nav>
+  return `<aside class="${bank ? 'bank-nav' : ''}"><button class="brand" aria-label="AgroPay" title="AgroPay" data-act="go" data-value="${supplier ? 'invoices' : 'home'}">${logo}</button><nav aria-label="Разделы">${nav}</nav>
  <div class="rail">${btn(who, 'role', 'Person', '')}</div></aside>
  <main data-page="${page}" class="${records ? 'mobile-records' : ''}"><header class="topbar"><button type="button" class="mobile" aria-label="Открыть меню AgroPay" data-act="menu">${icon('Menu')}${logo}</button>${farm}
  ${btn('<span>' + esc(who) + '<small>Учебный симулятор</small></span>' + icon('ChevronDown'), 'role', '', 'mobile role')}
- ${supplier ? '' : monitorShortcut()}
+ ${supplier ? '' : monitorShortcut(alert)}
  ${supplier ? `<span class="clock inline">${clock}</span>` : btn(clock, 'clock', '', 'clock')}
  ${supplier ? `<span class="mode inline">${mode}</span>` : btn(mode + icon('ChevronDown'), 'go', '', 'mode', 'runs')}</header>
  ${!free && !supplier && page !== 'demo' && page !== 'runs' ? note('Просмотр сценария · шаг ' + s.step + ' ' + link('К шагам', 'go', 'demo') + link('Свободная копия', 'new', 'copy')) : ''}
  ${s.audit?.errors.length ? note('Сверка остановлена. ' + esc(s.audit.errors.join(' · ')), 'bad') : ''}
- ${content}</main>`
+ ${tabs}${content}</main>`
 }

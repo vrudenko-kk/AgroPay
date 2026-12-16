@@ -1,7 +1,6 @@
 const views = {
   home,
   invoices,
-  delivery,
   registry,
   terms,
   monitor: monitorPage,
@@ -40,7 +39,7 @@ function animateView(previous) {
   const tabChanged = previous?.dataset.tab !== tab
   if (pageChanged) {
     main.classList.add('enter-page')
-    const from = previous && $(`nav [data-value="${previous.dataset.page}"]`)
+    const from = previous && $(`nav [data-value="${navigationRoot(previous.dataset.page)}"]`)
     const active = $('nav .active')
     if (from && active) {
       active.style.setProperty('--travel', from.offsetTop - active.offsetTop + 'px')
@@ -69,10 +68,10 @@ function animateView(previous) {
     else chartObserver.observe(chart)
   })
 }
-function go(key) {
+function go(key, initialFilters = {}) {
   dialog.close()
   page = key
-  filters = {}
+  filters = initialFilters
   render()
   window.scrollTo(0, 0)
 }
@@ -189,6 +188,8 @@ async function api(b = null, to = null) {
 function act(a, v) {
   document.body.classList.remove('menu')
   switch (a) {
+    case 'downloadInvoice':
+      return downloadInvoice(v)
     case 'controlDemo':
       return api({ action: 'monitor_demo' }, 'monitor')
     case 'aboutChecks':
@@ -201,9 +202,11 @@ function act(a, v) {
       filters.status = v
       render()
       return $(`[data-act="showChecks"][data-value="${v}"]`)?.focus({ preventScroll: true })
+    case 'purchases':
+      return go('invoices', { stage: v })
     case 'invoiceFilter':
     case 'logFilter':
-      if (a === 'invoiceFilter') filters.paid = v
+      if (a === 'invoiceFilter') filters.stage = v
       else {
         delete filters.fromAnalytics
         delete filters.group
@@ -214,11 +217,7 @@ function act(a, v) {
       render()
       return $(`[data-act="${a}"][data-value="${v}"]`).focus({ preventScroll: true })
     case 'openMonitor':
-      dialog.close()
-      page = 'monitor'
-      filters = {}
-      render()
-      return window.scrollTo(0, 0)
+      return go('monitor', v ? { status: v } : {})
     case 'menu':
       return document.body.classList.add('menu')
     case 'close':
@@ -283,6 +282,8 @@ function act(a, v) {
       return
     case 'pay':
       return pay(v)
+    case 'manualPay':
+      return manualPay(v)
     case 'editPay':
       return pay(booking.invoice, { ...booking, date: iso(booking.date), keyField: booking.key })
     case 'confirm':
@@ -296,7 +297,9 @@ function act(a, v) {
     case 'event':
       return eventDetails(s.events[+v - 1])
     case 'shipment':
-      return shipment(v)
+      return invoice(s.paid[v].invoice)
+    case 'deliveryIssue':
+      return deliveryIssue(v)
     case 'request':
       return request(v)
     case 'expense':
@@ -356,7 +359,7 @@ function act(a, v) {
       )
     }
     case 'new':
-      return api({ action: 'new', type: v }, 'home')
+      return api({ action: 'new', type: v }, v === 'copy' && page === 'invoices' ? 'invoices' : 'home')
     case 'open':
       return api({ action: 'open', value: v }, 'home')
     case 'scenario':
@@ -383,6 +386,7 @@ function act(a, v) {
       const d = s.pending[v]
       return modal(
         'Приёмка партии',
+        note('При отправке УПД система сверила товар, объём и сумму с оплатой. Подтвердите только фактически полученную партию.', 'ok') +
         facts([
           ['УПД', esc(v)],
           ['Партия', esc(d.batch)],
@@ -391,7 +395,8 @@ function act(a, v) {
           ['Сумма', money(d.amount)],
         ]) +
           (checkByKey('food:' + v) ? shipmentChecks(d.payment) : '') +
-          form('ACCEPT', hidden('ref', v), 'Подтвердить приёмку'),
+          form('ACCEPT', hidden('ref', v), 'Товар получен',
+            'execute', link('Сообщить о проблеме', 'deliveryIssue', d.payment)),
       )
     }
   }
@@ -434,7 +439,10 @@ document.addEventListener('change', (e) => {
   if (n === 'outcome' || n === 'receipt_type') syncCheckDate()
   if (k === 'INVOICE' && n === 'cat') chooseInvoiceCategory(x)
   if (n === 'value' && el.form.dataset.action === 'role') showSeller()
-  if (n === 'invoice' && k === 'PAY') pay(x, { invoice: x })
+  if (n === 'invoice' && k === 'PAY') {
+    if (f.fromInvoice) pay(x)
+    else manualPay(x, { invoice: x })
+  }
   if (n === 'seller' && k === 'PAY' && s.sellers[x]) {
     f.inn.value = s.sellers[x].inn
     f.address.value = s.sellers[x].address
@@ -447,7 +455,7 @@ document.addEventListener('change', (e) => {
   }
   if ((n === 'item' || n === 'qty') && ['SUBMIT', 'DELIVERY_CORRECTION'].includes(k)) {
     const d = s.docs[f.ref.value],
-      l = d || s.paid[f.ref.value].lines.find((l) => l.item === f.item.value)
+      l = d || outstandingLines(s.paid[f.ref.value]).find((line) => line.item === f.namedItem('item').value)
     f.unit.value = l.unit
     if ($('#doc-info'))
       $('#doc-info').innerHTML =
@@ -471,7 +479,7 @@ document.addEventListener('submit', (e) => {
     b = Object.fromEntries(new FormData(f))
   b.action = f.dataset.action
   for (const k of ['start', 'end', 'date', 'value', 'until', 'arrived', 'settled'])
-    if (f.elements[k]?.type === 'datetime-local' && b[k]) b[k] += '+03:00'
+    if (f.querySelector(`input[type="datetime-local"][name="${k}"]`) && b[k]) b[k] += '+03:00'
   if (b.kind === 'PAY') b.key = b.keyField
   if (b.kind === 'INVOICE') {
     b.lines = Array.from(f.querySelectorAll('.line'), (line) =>

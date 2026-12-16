@@ -14,7 +14,7 @@ from .domain import BANK, categories, cents, decimal, require, utc
 from .engine import ROLES, Engine
 from .import_csv import Fixture
 from .monitor import export_checks, monitor
-from .policy import payment
+from .policy import explain, payment
 from .reports import html, journal, signals
 from .storage import Store, encode
 from .verify import actual
@@ -78,6 +78,14 @@ def command(b, s, role, actor):
         require(c.get("date"))
         c["amount"] = cents(b["amount"])
         c["revision"] = int(b.get("revision", 1))
+        if b.get("fromInvoice") == "yes":
+            require(role == "farmer" and actor == s["owner"], "Нет доступа к оплате")
+            doc = s["invoices"].get(c.get("invoice"))
+            require(doc and doc["owner"] == actor, "Выберите счёт своего хозяйства")
+            require("version" in c and "revision" in b)
+            require(c["date"] <= s["time"], "Обновите дату платежа")
+            # Preserve the reviewed amount and versions for the engine's mismatch checks.
+            c.update({key: doc[key] for key in ("seller", "inn", "address", "cat")})
     inline = k in ("CONFIG", "PROPOSE") and b.get("extra") == "yes"
     if k in ("ASK_EXPENSE", "ADD_EXPENSE") or inline:
         c.update(
@@ -151,8 +159,10 @@ def command(b, s, role, actor):
 
 def visible(s, role, actor):
     s["categories"] = categories(s["policy"])
-    if role == "farmer" and s["status"] == "ACTIVE":
-        # Suggest an unpaid document using the same read-only policy as confirmation.
+    if role in ("farmer", "bank") and s["status"] == "ACTIVE":
+        # Rank unpaid invoices using the same read-only policy as confirmation.
+        s["payable"] = []
+        s["invoice_checks"] = {}
         for i in sorted(s["invoices"].values(), key=lambda x: x["amount"]):
             try:
                 payment(
@@ -164,10 +174,15 @@ def visible(s, role, actor):
                         revision=i["version"],
                     ),
                 )
-            except ValueError:
+            except ValueError as exc:
+                code = str(exc)
+                if code != "DOC_ALREADY_PAID":
+                    s["invoice_checks"][i["id"]] = dict(code=code, reason=explain(code, s, i))
                 continue
-            s["suggested"] = i["id"]
-            break
+            if not s.get("hold") and not s["audit"]["errors"]:
+                s["payable"].append(i["id"])
+        if role == "farmer" and s["payable"]:
+            s["suggested"] = s["payable"][0]
     if role != "supplier":
         s["monitor"] = monitor(s, role)
     s.pop("checks", None)
