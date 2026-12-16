@@ -47,7 +47,7 @@ const url = 'http://127.0.0.1:' + (process.argv[3] || 8025) + '/'
       assert.equal(await page.locator(area + ' .app-icon').getAttribute('src'), favicon)
     }
     await page.waitForSelector('#splash', { state: 'detached' })
-    await choose('calDay', '2027-04-15')
+    await page.locator('button.cal-day:not([aria-pressed=true])').first().click()
     assert.equal(await page.locator('.enter-page, .cal-donut.revealed').count(), 0)
     await page.locator('.map-period summary').click()
     await choose('calPeriod', 'week')

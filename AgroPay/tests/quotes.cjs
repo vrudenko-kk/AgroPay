@@ -36,10 +36,10 @@ const url = 'http://127.0.0.1:' + port + '/'
         const rows = structuredClone(state.basket.example.rows)
         state.basket.quotes = { rows }
         const missing = quotePanel()
-        rows.forEach(q => Object.assign(q, { checked: true, source: 'KP-X-' + q.line }))
+        rows.forEach(q => Object.assign(q, { start: '2000-01-01', end: '2099-06-01', checked: true, source: 'KP-X-' + q.line }))
         rows[0].vat = '10%'
         const mixed = quotePanel()
-        rows[0].start = '2027-05-01'
+        rows[0].start = '2099-05-01'
         const future = quotePanel()
         return { missing, mixed, future }
       } finally {
@@ -66,10 +66,10 @@ const url = 'http://127.0.0.1:' + port + '/'
       cell.scrollHeight <= cell.clientHeight + 1 && cell.scrollWidth <= cell.clientWidth + 1)))
     await panel.screenshot({ path: out + '/mobile.png' })
     await page.setViewportSize({ width: 1366, height: 900 })
-    await act('clock')
-    await page.locator('dialog [name=value]').fill('2027-04-16T00:00')
-    await page.locator('dialog button[type=submit]').click()
-    await idle()
+    // Use expired offer input instead of changing the system clock.
+    await mode.selectOption('quotes')
+    await page.evaluate(() => { state.basket.example.rows[1].end = '2027-04-14' })
+    await mode.selectOption('example')
     await panel.getByText(/Истекло/).first().waitFor()
     assert.match(await content(), /Подходит только А/)
     await panel.screenshot({ path: out + '/expired.png' })

@@ -62,6 +62,10 @@ const errors = [],
     await close()
   }
   async function download(f, content) {
+    if (f === 'report') {
+      await click('.report-menu summary')
+      f = 'report.html'
+    }
     const trigger = page.waitForEvent('download')
     await click('a[href*="' + f + '"]')
     const file = await trigger
@@ -199,10 +203,8 @@ const errors = [],
     await act('issue')
     await submit()
     await done('OK_ISSUE')
-    await act('clock')
-    await fill('value', '2027-03-15T10:00')
-    await shot('18-clock')
-    await submit()
+    assert.equal(await page.locator('[data-act=clock]').count(), 0)
+    await shot('18-automatic-start')
     await has('Активен')
     await shot('19-bank')
     await act('hold')
@@ -292,10 +294,11 @@ const errors = [],
     await has('1 660')
     await download('report', 'TEST-FUEL')
     await shot('32-bank-report')
-    await act('clock')
-    await act('end')
-    await submit()
     await has('1 693 360')
+    // Replay expiration on the fixture timeline. A live expiry is tested with an injected clock.
+    await go('demo')
+    await act('scenario', '4')
+    await act('finish')
     await go('home')
     await has('Закрыт')
     await shot('33-closed')

@@ -3,6 +3,7 @@ import json
 from copy import deepcopy
 from datetime import UTC, datetime
 
+from .clock import display_history, live_target
 from .domain import decimal, require, uid, utc
 from .ledger import movements, reconcile
 from .monitor import record as record_check
@@ -134,6 +135,7 @@ class Run:
         self.db, self.rid = db, rid
         self.s = store.state(db, rid)
         self.events, self.ledger = store.read(db, rid)
+        display_history(self.s, self.events)
 
     def audit(self):
         return reconcile(self.s, self.events, self.ledger)
@@ -300,14 +302,14 @@ class Engine:
                 db.rollback()
             return output
 
-    def execute(self, rid, cmd, role, actor=None, target=None, preview=False):
+    def execute(self, rid, cmd, role, actor=None, target=None, preview=False, *, clock=None):
         def perform(r):
             require(r.s["mode"] == "FREE", "Для ручного ввода откройте свободную копию")
             # Signed instructions may be retransmitted after the model clock moved.
             # Never let a foreign role move time as a side effect of its request.
-            now = r.s["time"]
+            now = live_target(r.s, r.events, clock) if clock else r.s["time"]
             if (
-                target
+                not clock and target
                 and role == "farmer"
                 and actor == r.s["owner"]
                 and cmd["kind"] == "PAY"
@@ -329,10 +331,11 @@ class Engine:
 
         self.run(rid, update)
 
-    def read(self, rid):
+    def read(self, rid, *, clock=None):
         def view(r):
             if r.s["mode"] == "FREE":
-                r.advance(r.s["time"])
+                now = live_target(r.s, r.events, clock) if clock else r.s["time"]
+                r.advance(now)
             audit = r.audit()
             return dict(
                 r.s,
@@ -353,12 +356,13 @@ class Engine:
 
         return self.run(rid, view)
 
-    def create(self, mode="FREE", parent=None, active=False):
+    def create(self, mode="FREE", parent=None, active=False, *, clock=None):
         start = dict(self.data.initial, signed=mode != "FREE" or active)
         rid = self.store.create(start, parent, mode)
         if active:
-            self.execute(rid, {"kind": "ISSUE"}, "bank")
-            self.tick(rid, start["policy"]["start"])
+            self.execute(rid, {"kind": "ISSUE"}, "bank", clock=clock)
+            if not clock:
+                self.tick(rid, start["policy"]["start"])
         return rid
 
     def step(self, rid, until=None, through=None):

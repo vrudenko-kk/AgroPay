@@ -456,13 +456,25 @@ function journal() {
     )
   )
 }
+function reportDownloads() {
+  const formats = [
+    ['report.pdf', 'PDF', 'Для печати'],
+    ['report.xlsx', 'XLSX', 'Таблицы Excel'],
+    ['report.csv', 'CSV', 'Данные отчёта'],
+    ['report.html', 'HTML', 'Для браузера'],
+    ['journal.csv', 'CSV', 'Журнал операций'],
+  ]
+  return `<details class="map-menu report-menu">
+    <summary>${icon('Download')}Скачать отчёт${icon('ChevronDown')}</summary>
+    <div>${formats.map(([file, format, label]) =>
+      `<a href="/export/${file}" download="AgroPay-${s.id}-${file}"><b>${format}</b>${label}</a>`,
+    ).join('')}</div>
+  </details>`
+}
 function report() {
   const a = s.audit
   return (
-    title(
-      bank ? 'Отчёт банка' : 'Отчёт хозяйства',
-      download('Отчёт HTML', 'report.html') + download('Журнал CSV', 'journal.csv'),
-    ) +
+    title(bank ? 'Отчёт банка' : 'Отчёт хозяйства', reportDownloads()) +
     summary([
       ['Чистый расход', money(a.net)],
       ['Выдано', money(a.issued)],

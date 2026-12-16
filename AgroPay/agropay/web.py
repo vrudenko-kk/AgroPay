@@ -9,17 +9,28 @@ from threading import RLock
 from urllib.parse import urlsplit
 
 from .analytics import basket
+from .clock import system_time
 from .defense import browser_page
 from .domain import BANK, categories, cents, decimal, require, utc
 from .engine import ROLES, Engine
+from .export_report import report_csv, report_xlsx
 from .import_csv import Fixture
 from .monitor import export_checks, monitor
+from .pdf_report import report_pdf
 from .policy import payment
 from .reports import html, journal, signals
 from .storage import Store, encode
 from .verify import actual
 
 STATIC = Path(__file__).resolve().parents[1] / "static"
+REPORTS = {
+    "/export/report.pdf": ("application/pdf", report_pdf),
+    "/export/report.xlsx": (
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        report_xlsx,
+    ),
+    "/export/report.csv": ("text/csv; charset=utf-8", report_csv),
+}
 
 
 def command(b, s, role, actor):
@@ -50,8 +61,6 @@ def command(b, s, role, actor):
     require(c.get("key"))
     if "version" in b:
         c["version"] = int(b["version"])
-    if "date" in b:
-        c["date"] = utc(b["date"])
     if k in ("FARM_CHECK", "BANK_CHECK"):
         c.update(
             outcome=b["outcome"], revision=int(b["revision"]), until=b.get("until", "")
@@ -75,7 +84,6 @@ def command(b, s, role, actor):
                 basis=b["basis"],
             )
     if k == "PAY":
-        require(c.get("date"))
         c["amount"] = cents(b["amount"])
         c["revision"] = int(b.get("revision", 1))
     inline = k in ("CONFIG", "PROPOSE") and b.get("extra") == "yes"
@@ -233,19 +241,22 @@ def visible(s, role, actor):
 
 
 class App:
-    def __init__(self, engine, defense=None):
+    def __init__(self, engine, defense=None, *, clock=system_time):
         self.defense = defense
+        self.clock = clock
         self.engine = engine
         self.basket = basket(engine.data)
         self.sessions = {}
         self.lock = RLock()
         runs = engine.store.runs()
         self.start = runs[0]["id"] if runs else engine.scenario(8)
+        if not runs:
+            engine.read(self.start, clock=self.clock)
 
     def handle(self, session, path, b):
         e = self.engine
         rid, role, actor = session
-        s = e.read(rid)
+        s = e.read(rid, clock=self.clock)
         event = None
         if path.startswith("/export/"):
             require(role != "supplier", "Нет доступа")
@@ -262,6 +273,9 @@ class App:
                 return export_checks(s, role)
             if path == "/export/report.html":
                 return html(s, role == "bank")
+            if path in REPORTS:
+                _, export = REPORTS[path]
+                return export(s, role)
             if path == "/export/journal.csv":
                 return journal(s)
             require(path == "/export/comparison.json")
@@ -296,6 +310,7 @@ class App:
                 rid = e.create(
                     parent=rid if b["type"] == "copy" else None,
                     active=b["type"] == "active",
+                    clock=self.clock,
                 )
                 if b["type"] == "draft":
                     role, actor = "bank", BANK
@@ -304,13 +319,10 @@ class App:
             elif action == "step":
                 require(int(b["step"]) == s["step"], "Шаг уже обработан")
                 event = e.step(rid, 999 if b.get("all") else None)
-            elif action == "clock":
-                e.tick(rid, b["value"])
             elif action in ("execute", "preview"):
                 cmd = command(b, s, role, actor)
-                target = cmd.get("date") if cmd["kind"] == "PAY" else None
                 event = e.execute(
-                    rid, cmd, role, actor, target, preview=action == "preview"
+                    rid, cmd, role, actor, preview=action == "preview", clock=self.clock
                 )
                 if role == "supplier":
                     event = {
@@ -319,7 +331,8 @@ class App:
                     }
             else:
                 raise ValueError("Неизвестное действие")
-        s = e.read(rid)
+        if action:
+            s = e.read(rid, clock=self.clock)
         session[:] = rid, role, actor
         runs, nxt = [], None
         if role != "supplier":
@@ -349,7 +362,8 @@ class App:
 
 class Handler(BaseHTTPRequestHandler):
     def reply(
-        self, body, status=200, mime="application/json; charset=utf-8", cookie=None
+        self, body, status=200, mime="application/json; charset=utf-8", cookie=None,
+        attachment=None,
     ):
         if isinstance(body, str):
             body = body.encode()
@@ -364,6 +378,8 @@ class Handler(BaseHTTPRequestHandler):
             "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'",
         )
         self.send_header("Content-Type", mime)
+        if attachment:
+            self.send_header("Content-Disposition", f'attachment; filename="{attachment}"')
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -417,6 +433,12 @@ class Handler(BaseHTTPRequestHandler):
                         app.engine.data.initial["owner"],
                     ]
                 data = app.handle(app.sessions[sid], path, body)
+                run = app.sessions[sid][0]
+            if path in REPORTS:
+                return self.reply(
+                    data, mime=REPORTS[path][0], cookie=sid,
+                    attachment=f"AgroPay-{run}-{Path(path).name}",
+                )
             mime = (
                 mimetypes.guess_type(path)[0]
                 if path.startswith("/export/")

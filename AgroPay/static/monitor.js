@@ -101,7 +101,7 @@ function deadlineList() {
     .filter((r) => r.until)
     .sort((a, b) => Date.parse(a.until) - Date.parse(b.until))
   if (!dates.length) return ''
-  return `<section class="control-dates"><div><h2>Ближайшие сроки</h2><small>${stamp(s.time)} МСК</small></div>${dates
+  return `<section class="control-dates"><div><h2>Ближайшие сроки</h2></div>${dates
     .slice(0, 3)
     .map((r) =>
       btn(
@@ -292,7 +292,7 @@ const sourceLink = (text, url) =>
 function aboutChecks() {
   modal(
     'Как считаются статусы',
-    `<p>Время берётся из часов модели в МСК. Показатели пересчитываются при каждом действии и обновлении. Нажмите на число, чтобы отобрать строки.</p>
+    `<p>В свободном режиме сроки проверяются по системному времени, в демо — по шагам сценария. Сроки указаны по Москве. Нажмите на число, чтобы отобрать строки.</p>
  ${facts([
    ['Просрочено', 'Наступил момент окончания действия или пропущен срок ответа.'],
    ['Расхождение', 'Найдено отклонение или участник отметил несоответствие.'],

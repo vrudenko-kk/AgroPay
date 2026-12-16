@@ -66,6 +66,10 @@ const engine = process.argv[4] === 'webkit' ? webkit : chromium
     await has('.cal-donut', '1 360 500')
     await has('.map-balance', '339 500')
     await has('.cal-structure', '6 оплат')
+    // Only the reference scenario has a fixed month, weekday and number of weeks.
+    await act('go', 'demo')
+    await act('scenario', '6')
+    await map()
     await has('.month-meta', '828 500')
     await has('.month-meta', '3 отказа')
     await has('.cal-reference', '10:00 МСК')
@@ -180,7 +184,12 @@ const engine = process.argv[4] === 'webkit' ? webkit : chromium
     await act('close')
     await has('.map-balance', '307 500')
     await has('.cal-donut', '1 392 500')
-    await has('.month-meta', '860 500')
+    const total = await page.evaluate(() => {
+      const start = monthStart(localDay(s.time))
+      return s.events.filter(e => e.kind === 'PAY' && e.result === 'ACCEPTED' && localDay(e.time) >= start)
+        .reduce((acc, e) => acc + e.amount, 0) / 100
+    })
+    await has('.month-meta', total.toLocaleString('ru-RU').replace(/\s/g,' '))
     await has('.cal-reference', 'INV-P008')
     await has('.cal-day[aria-pressed=true]', '198 000')
     assert.equal(await page.locator('.cal-entry').count(), 2)

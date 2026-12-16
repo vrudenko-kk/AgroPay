@@ -494,6 +494,27 @@ select {
 #sheet .grid {
   gap: 13px 16px;
 }
+#sheet .payment-category {
+  min-width: 0;
+}
+#sheet .payment-category .link {
+  gap: 4px;
+  padding-block: 4px;
+  margin-block: -4px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+#sheet .payment-category .link svg {
+  width: 15px;
+  height: 15px;
+}
+#payment-cat-hint {
+  margin-top: 5px;
+  overflow-wrap: anywhere;
+}
+#payment-cat-hint:empty {
+  display: none;
+}
 #sheet label:has([name='keyField']) {
   display: flex;
   align-items: center;
@@ -583,7 +604,8 @@ select {
 #payment-available .bad b {
   color: var(--red);
 }
-.payment-lines {
+.payment-lines,
+dialog[data-view='PAY'] form > label:has([name='amount']) {
   margin-top: 14px;
 }
 #sheet :is(input[name='amount'], input[name='price'], input[name='cap']) {

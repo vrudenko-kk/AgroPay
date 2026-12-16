@@ -203,9 +203,6 @@ function layout(content) {
   const farm = supplier
     ? `<span class="org inline">${company}</span>`
     : btn(company + icon('ChevronDown'), 'conditions', '', 'org')
-  const shortDate = date(s.time, { day: '2-digit', month: '2-digit', year: 'numeric' })
-  const clock = icon('Calendar') +
-    `<span><span class="clock-full">${date(s.time)}</span><span class="clock-short">${shortDate}</span><span class="clock-time">${hm(s.time)} МСК</span></span>`
   const mode = icon('Play') + modes[s.mode]
   const logo = '<img class="app-icon" src="/static/favicon.svg" alt=""><span class="wordmark">Agro<span>Pay</span></span>'
   return `<aside class="${bank ? 'bank-nav' : ''}"><button class="brand" aria-label="AgroPay" title="AgroPay" data-act="go" data-value="${supplier ? 'invoices' : 'analytics'}">${logo}</button><nav aria-label="Разделы">${nav}</nav>
@@ -213,7 +210,6 @@ function layout(content) {
  <main data-page="${page}" class="${records ? 'mobile-records' : ''}"><header class="topbar"><button type="button" class="mobile" aria-label="Открыть меню AgroPay" data-act="menu">${icon('Menu')}${logo}</button>${farm}
  ${btn('<span>' + esc(who) + '<small>Учебный симулятор</small></span>' + icon('ChevronDown'), 'role', '', 'mobile role')}
  ${supplier ? '' : monitorShortcut()}
- ${supplier ? `<span class="clock inline">${clock}</span>` : btn(clock, 'clock', '', 'clock')}
  ${supplier ? `<span class="mode inline">${mode}</span>` : btn(mode + icon('ChevronDown'), 'go', '', 'mode', 'runs')}</header>
  ${!free && !supplier && page !== 'demo' && page !== 'runs' ? note('Просмотр сценария · шаг ' + s.step + ' ' + link('К шагам', 'go', 'demo') + link('Свободная копия', 'new', 'copy')) : ''}
  ${s.audit?.errors.length ? note('Сверка остановлена. ' + esc(s.audit.errors.join(' · ')), 'bad') : ''}

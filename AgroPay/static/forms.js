@@ -62,6 +62,34 @@ function invoice(id) {
       `<footer>${x ? btn('Открыть поставку', 'shipment', 'Truck', 'outline', x.id) : farmer && free && s.status !== 'CLOSED' ? btn('К оплате', 'pay', 'CreditCard', 'primary', id) : status('Без оплаты', 'wait')}</footer>`,
   )
 }
+function paymentCategory(selected) {
+  const add = farmer && canBudget()
+    ? btn('Добавить статью', 'paymentExpense', 'Plus', 'link')
+    : ''
+  return `<div class="payment-category">
+    <div class="row"><label for="payment-cat">Статья</label>${add}</div>
+    <select id="payment-cat" name="cat" aria-describedby="payment-cat-hint">${options({ ...cats, OTHER: 'Прочее' }, selected)}</select>
+    <small id="payment-cat-hint" aria-live="polite"></small>
+  </div>`
+}
+function paymentCategoryHint() {
+  const { cat, invoice } = $('#sheet form').elements
+  const item = p.custom?.[cat.value]
+  const hint = $('#payment-cat-hint')
+  if (item && s.invoices[invoice.value]?.cat !== cat.value) {
+    const matching = Object.values(s.invoices).filter((i) => i.cat === cat.value && !paid(i.id))
+    hint.innerHTML = matching.length === 1
+      ? btn('Выбрать счёт ' + esc(matching[0].id), 'pay', '', 'link', matching[0].id)
+      : matching.length
+        ? 'Выберите счёт по этой статье в поле «Счёт поставщика».'
+        : 'Запросите счёт по этой статье у поставщика «' + name(item.seller) + '».'
+    return
+  }
+  const pending = Object.values(s.tasks).filter((t) => t.expense && !t.resolved)
+  hint.textContent = s.proposal
+    ? 'Новую статью можно добавить после согласования сметы.'
+    : pending.length ? 'Заявки на новые статьи в разделе «Смета» · ' + pending.length : ''
+}
 function pay(k = '', old = null) {
   const list = Object.values(s.invoices).sort((a, b) => Number(!!paid(a.id)) - Number(!!paid(b.id)))
   const choices = Object.fromEntries(
@@ -79,14 +107,11 @@ function pay(k = '', old = null) {
       'PAY',
       select('Счёт поставщика', 'invoice', { '': 'Без документа', ...choices }, k) +
         (i ? '<div class="payment-lines">' + lines(i.lines) + '</div>' : '') +
-        grid(
-          amount('Сумма платежа, ₽', 'amount', i ? i.amount / 100 : '') +
-            when('Дата платежа, МСК', 'date', s.time),
-        ) +
+        amount('Сумма платежа, ₽', 'amount', i ? i.amount / 100 : '') +
         '<div id="payment-available" class="order-summary" aria-live="polite"></div>' +
         '<h3>Реквизиты получателя</h3>' +
         grid(
-          select('Статья', 'cat', { ...cats, OTHER: 'Прочее' }, i?.cat) +
+          paymentCategory(i?.cat) +
             field('Код поставщика', 'seller', i?.seller) +
             field('ИНН', 'inn', i?.inn) +
             field('Адрес получателя', 'address', v?.address || ''),
@@ -94,7 +119,7 @@ function pay(k = '', old = null) {
         hidden('revision', i?.version || 1) +
         hidden('version', p.version) +
         field('Ключ операции', 'keyField', id()) +
-        '<small>Проверка не резервирует деньги. Будущая дата при подтверждении переведёт часы запуска.</small>',
+        '<small>Проверка не резервирует деньги. Списание произойдёт после подтверждения.</small>',
       'Проверить',
       'preview',
     ),
@@ -105,6 +130,7 @@ function pay(k = '', old = null) {
       if (el) el.value = x
     }
   paymentBalance()
+  paymentCategoryHint()
 }
 function preview(e, b) {
   booking = b
@@ -113,7 +139,7 @@ function preview(e, b) {
     facts([
       ['Счёт', esc(b.invoice || 'Без документа')],
       ['Поставщик', name(b.seller)],
-      ['Статья', cats[b.cat] || 'Прочее'],
+      ['Статья', esc(cats[b.cat] || 'Прочее')],
       ['Сумма', money(e.amount)],
       ['Версия', b.version],
     ]) +

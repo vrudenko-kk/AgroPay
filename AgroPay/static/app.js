@@ -156,6 +156,7 @@ async function api(b = null, to = null) {
       render()
       return error(data.event.text)
     }
+    const resumePayment = b?.kind === 'ASK_EXPENSE' && $('#sheet [data-act=resumePayment]')
     dialog.close()
     if (b?.action === 'role') to = supplier ? 'invoices' : 'home'
     if (to) go(to)
@@ -169,6 +170,7 @@ async function api(b = null, to = null) {
         modal(
           'Результат операции',
           decision(data.event) + '<footer>' +
+            (resumePayment ? btn('К платежу', 'resumePayment') : '') +
             (retryInvoice ? btn('Новый платёж · ' + esc(retryInvoice), 'pay', '', 'outline', retryInvoice) : '') +
             btn('Готово', 'close', '', 'primary') + '</footer>',
         )
@@ -222,6 +224,8 @@ function act(a, v) {
     case 'menu':
       return document.body.classList.add('menu')
     case 'close':
+      if (dialog.dataset.view === 'ASK_EXPENSE' && $('#sheet [data-act=resumePayment]'))
+        return act('resumePayment')
       return dialog.close()
     case 'retry':
       return api()
@@ -262,29 +266,16 @@ function act(a, v) {
       return go(page)
     case 'role':
       return chooseRole()
-    case 'clock':
-      return modal(
-        'Время модели',
-        free
-          ? form(
-              '',
-              when('Дата и время, МСК', 'value', s.time) +
-                btn('К концу срока', 'end', 'Calendar', 'link') +
-                note(
-                  'Часы движутся только вперёд. При переходе через конец срока система рассчитает остаток и закроет аванс.',
-                ),
-              'Перевести часы',
-              'clock',
-            )
-          : note('Время меняется при выполнении шагов. ' + link('К сценарию', 'go', 'demo')),
-      )
-    case 'end':
-      $('#sheet [name=value]').value = iso(p.end)
-      return
     case 'pay':
       return pay(v)
+    case 'paymentExpense':
+      booking = Object.fromEntries(new FormData($('#sheet form')))
+      return expenseForm('', true)
+    case 'resumePayment':
+      pay(booking.invoice, booking)
+      return $('#payment-cat').focus()
     case 'editPay':
-      return pay(booking.invoice, { ...booking, date: iso(booking.date), keyField: booking.key })
+      return pay(booking.invoice, { ...booking, keyField: booking.key })
     case 'confirm':
       return api({ ...booking, action: 'execute' })
     case 'calCategory':
@@ -396,8 +387,15 @@ function act(a, v) {
     }
   }
 }
+dialog.addEventListener('cancel', (e) => {
+  if (dialog.dataset.view === 'ASK_EXPENSE') {
+    e.preventDefault()
+    act('close')
+  }
+})
 document.addEventListener('click', (e) => {
-  if (!e.target.closest('.map-menu')) closeMapMenus()
+  if (e.target.closest('.report-menu a')) closeMapMenus(true)
+  else if (!e.target.closest('.map-menu')) closeMapMenus()
   if (e.target.dataset.slice) return mapCategory(e.target.dataset.slice)
   const el = e.target.closest('[data-act]')
   if (el) act(el.dataset.act, el.dataset.value)
@@ -433,6 +431,7 @@ document.addEventListener('change', (e) => {
   if (n === 'op') updateMetric(x)
   if (n === 'outcome' || n === 'receipt_type') syncCheckDate()
   if (k === 'INVOICE' && n === 'cat') chooseInvoiceCategory(x)
+  if (k === 'PAY' && n === 'cat') paymentCategoryHint()
   if (n === 'value' && el.form.dataset.action === 'role') showSeller()
   if (n === 'invoice' && k === 'PAY') pay(x, { invoice: x })
   if (n === 'seller' && k === 'PAY' && s.sellers[x]) {
@@ -470,7 +469,7 @@ document.addEventListener('submit', (e) => {
   const f = e.target,
     b = Object.fromEntries(new FormData(f))
   b.action = f.dataset.action
-  for (const k of ['start', 'end', 'date', 'value', 'until', 'arrived', 'settled'])
+  for (const k of ['start', 'end', 'until', 'arrived', 'settled'])
     if (f.elements[k]?.type === 'datetime-local' && b[k]) b[k] += '+03:00'
   if (b.kind === 'PAY') b.key = b.keyField
   if (b.kind === 'INVOICE') {
