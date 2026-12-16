@@ -1,14 +1,27 @@
+@font-face {
+  font-family: Inter;
+  src: url(/static/latin.woff2);
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Inter;
+  src: url(/static/cyrillic.woff2);
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0400-052F;
+}
 * {
   box-sizing: border-box;
 }
 body {
-  --green: #005934;
-  --muted: #546569;
-  --line: #d9e0e0;
-  color: #172224;
+  --green: #0f7464;
+  --muted: #506976;
+  --line: #d6e3e8;
+  color: #112e3b;
   margin: 0;
   font:
-    clamp(17px, 1.55vw, 23px)/1.42 -apple-system,
+    clamp(17px, 1.55vw, 23px)/1.42 Inter, -apple-system,
     BlinkMacSystemFont,
     Arial,
     sans-serif;
@@ -48,7 +61,7 @@ header strong {
 }
 #elapsed {
   font-size: 22px;
-  color: #172224;
+  color: #112e3b;
   font-weight: 650;
 }
 #elapsed.late {
@@ -142,7 +155,7 @@ h1 {
   background: #237b56;
 }
 .bar b,
-.log summary span:last-child {
+.log summary span:nth-last-child(-n+2) {
   text-align: right;
 }
 p {
@@ -179,7 +192,7 @@ summary {
 .log summary {
   display: grid;
   align-items: center;
-  grid-template-columns: 8em 1fr 9em;
+  grid-template-columns: 9em minmax(0, 1fr) 8em 9em;
   gap: 14px;
   font-size: 0.95em;
 }
@@ -265,6 +278,7 @@ summary {
     align-items: center;
   }
   .numbers b {
+    text-align: right;
     font-size: 1.15em;
   }
   .bar {
@@ -286,6 +300,17 @@ summary {
   .log summary {
     grid-template-columns: 1fr auto;
     gap: 6px;
+  }
+  .log summary span:last-child {
+    grid-area: 1 / 2;
+  }
+  .log summary span:nth-child(3) {
+    grid-column: 1/-1;
+    text-align: left;
+  }
+  .log summary span:nth-child(3) small {
+    display: inline;
+    margin-right: 6px;
   }
   .log summary span:nth-child(2) {
     grid-column: 1/-1;
@@ -319,5 +344,42 @@ summary {
 @media (prefers-reduced-motion: reduce) {
   .progress div {
     transition: none;
+  }
+}
+
+:focus-visible {
+  outline: 3px solid #0f7464;
+  outline-offset: 3px;
+}
+body {
+  overflow-wrap: anywhere;
+}
+#status {
+  color: #963621;
+  font-size: 16px;
+}
+.log summary span:nth-child(3) {
+  font-weight: 600;
+}
+.log summary span:first-child::before {
+  content: "+ ";
+}
+.log details[open] summary span:first-child::before {
+  content: "− ";
+}
+.log details[open] {
+  background: #f3f8f9;
+}
+.log p {
+  margin-top: 6px;
+}
+.numbers {
+  column-gap: 16px;
+}
+@media (min-width: 741px) and (max-width: 1050px) {
+  .log summary {
+    font-size: 16px;
+    grid-template-columns: 8em minmax(0, 1fr) 7em 8em;
+    gap: 8px;
   }
 }
