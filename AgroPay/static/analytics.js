@@ -196,6 +196,7 @@ function pricing() {
     ])
   })
   return (
+    quotePanel() +
     section(
       'Рост цен к смете',
       switcher(
@@ -261,4 +262,91 @@ function analytics() {
     switcher({ ...insightNames, map: 'Карта' }, 'insight', insight) +
     (insight === 'flow' ? flow() : insight === 'decisions' ? decisionAnalysis() : pricing())
   )
+}
+
+let quoteRun, quoteDemo = false
+document.addEventListener('change', (event) => {
+  if (!event.target.matches('#quote-mode')) return
+  quoteDemo = event.target.value === 'example'
+  document.querySelector('.quote-panel').outerHTML = quotePanel()
+  document.querySelector('#quote-mode').focus({ preventScroll: true })
+})
+
+function quotePanel() {
+  if (quoteRun !== s.id) {
+    quoteRun = s.id
+    quoteDemo = false
+  }
+  const basket = state.basket
+  const data = quoteDemo ? basket.example : basket.quotes
+  const today = iso(s.time).slice(0, 10)
+  const groups = [], errors = []
+  for (const q of data.rows) {
+    if (q.error) errors.push('Строка ' + q.line + ' · условия несопоставимы — ' + esc(q.error))
+  }
+  let covered = 0
+  basket.rows.forEach(({ item }, i) => {
+    const offers = data.rows.filter((q) => !q.error && q.item === item)
+    if (!offers.length) return
+    const active = (q) => today >= q.start && today <= q.end
+    const eligible = offers.filter((q) => active(q) && (quoteDemo || q.checked))
+    const mixed = new Set(eligible.map((q) => q.vat)).size > 1
+    const valid = mixed ? [] : eligible.sort((a, b) => a.total - b.total)
+    if (valid.length) covered++
+    const product = s.catalog[item], cat = product.cat
+    const base = basket.estimates['0'], plan = base.lines[i].cost
+    const [best, next] = valid
+    let verdict = 'Нет подходящих предложений'
+    if (mixed) verdict = 'Условия несопоставимы — разные ставки НДС'
+    else if (best) {
+      verdict = (quoteDemo ? 'Учебный расчёт' : 'По проверенным документам') + ' · '
+      verdict += next?.total === best.total ? 'Равная стоимость' :
+        (next ? 'Выгоднее ' : 'Подходит только ') + esc(best.alias)
+      verdict += ' · ' + money(best.total)
+      if (next && next.total > best.total)
+        verdict += ' · экономия относительно ' + esc(next.alias) + ' с доставкой ' + money(next.total - best.total)
+    }
+    const available = s.hold ? 0 : s.available[cat]
+    const shortage = best ? best.total - available : 0
+    const warning = shortage > 0
+      ? '<p class="shortfall">Для всей партии сейчас не хватает ' + money(shortage) + '</p>'
+      : ''
+    const lines = offers.map((q) => {
+      const delta = q.total - plan
+      const room = p.limits[cat] - base.amounts[cat] - delta
+      const status = today < q.start ? 'Ещё не действует' : today > q.end ? 'Истекло' : 'Действует'
+      const proof = quoteDemo ? 'Учебный пример' : !q.source ? 'Нет документа' :
+        q.checked ? 'Проверено человеком' : 'Ждёт проверки'
+      return row([
+        '<b>' + esc(q.alias) + '</b><small>' + status + ' до ' + esc(q.end) + '</small>' + '<span>' + esc(proof) + '</span>',
+        money(q.price), money(q.delivery), '<b>' + money(q.total) + '</b>',
+        money(q.unitCost), (delta > 0 ? '+' : '') + money(delta),
+        '<span class="' + (room < 0 ? 'shortfall' : '') + '">' +
+          (room < 0 ? 'Дефицит ' : 'Запас ') + money(Math.abs(room)) + '</span>',
+      ])
+    })
+    const details = offers.map((q) =>
+      '<p><b>' + esc(q.alias) + '</b> · строка ' + q.line + ' · ' +
+      esc(q.source || 'нет документа') + ' · ' + esc(q.start) + ' — ' + esc(q.end) +
+      ' · минимум ' + esc(q.minimum) + ' ' + esc(units[product.unit]) +
+      ' · НДС ' + esc(q.vat) + ' включён<br>' + money(q.price) + ' × ' + esc(product.plan) +
+      ' + ' + money(q.delivery) + ' = <b>' + money(q.total) + '</b></p>').join('')
+    groups.push(`<h3>${esc(product.name)} · ${esc(product.plan)} ${esc(units[product.unit])}</h3>
+      <p>План ${money(product.price)} за ед. · ${money(plan)} за партию · ${catLabel(cat)} · остаток статьи ${money(p.limits[cat] - s.spent[cat])} · доступно сейчас ${money(available)}</p>
+      <strong>${verdict}</strong>${warning}
+      ${table('Вариант|>За ед.|>Доставка|>Вся партия|>С доставкой / ед.|>К плану|>Статья за сезон', lines)}
+      <details><summary>Расчёт и источники</summary>
+      Татарстан, Лаишевский район, до хозяйства. Срок включительно. ${details}
+      Лимит ${money(p.limits[cat])} минус остальные позиции статьи по плану
+      (${money(base.amounts[cat] - plan)}) и стоимость партии. Рост цен ниже сюда не входит.</details>`)
+  })
+  return `<section class="quote-panel">
+    ${section('Предложения с доставкой', '<select aria-label="Источник предложений" id="quote-mode">' +
+      options({ quotes: 'Реальные данные', example: 'Учебный пример' }, quoteDemo ? 'example' : 'quotes') + '</select>')}
+    <div aria-live="polite">${today} МСК · ${quoteDemo ? 'Учебные данные без подтверждения' : 'Реальные данные'} ·
+    покрытие ${covered} из ${basket.rows.length} позиций. Сравнение не меняет договор и не запускает оплату.
+    ${data.error ? '<p class="shortfall">' + esc(data.error) + '</p>' : ''}
+    ${errors.map((message) => '<p class="shortfall">' + message + '</p>').join('')}
+    ${groups.join('') || '<p>Нет подтверждённых предложений. Заполните шаблон CSV по инструкции «Цены и смета» и перезапустите сервер.</p>'}
+    </div></section>`
 }

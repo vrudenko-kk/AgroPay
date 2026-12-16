@@ -3,6 +3,7 @@
 from decimal import ROUND_HALF_UP, Decimal
 
 from .domain import categories, cents, decimal
+from .quotes import ROOT, load
 
 REFERENCES = {
     "SEED-01": ("PRICE-SEED", "Своё Фермерство"),
@@ -59,4 +60,8 @@ def basket(data, state=None):
             "total": sum(amounts.values()),
             "lines": lines,
         }
-    return {"rows": rows, "estimates": estimates}
+    return {
+        "rows": rows, "estimates": estimates,
+        "quotes": load(ROOT / "docs/quotes.csv", current["catalog"]),
+        "example": load(ROOT / "tests/fixtures/quotes_demo.csv", current["catalog"], demo=True),
+    }
