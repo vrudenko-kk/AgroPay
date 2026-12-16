@@ -12,10 +12,51 @@ const views = {
   demo,
   runs,
 }
+const mobileMenu = matchMedia('(max-width: 980px)')
+let compactMenu = false
+try {
+  compactMenu = JSON.parse(localStorage.getItem('agropay.sidebar'))?.compact === true
+} catch {
+  // Keep the menu usable when browser storage is blocked or corrupt.
+}
+function updateMenu() {
+  const compact = !mobileMenu.matches && compactMenu
+  document.body.classList.toggle('rail-compact', compact)
+  const toggle = $('.rail-toggle')
+  if (!toggle) return
+  toggle.title = mobileMenu.matches ? 'Закрыть меню' : compact ? 'Развернуть меню' : 'Свернуть меню'
+  toggle.setAttribute('aria-label', toggle.title)
+  toggle.setAttribute('aria-expanded', String(!compact))
+  // Keep the selected section in view on short displays, including after a re-render.
+  $('nav .active')?.scrollIntoView({ block: 'nearest' })
+}
+function toggleRail() {
+  if (mobileMenu.matches) return
+  compactMenu = !compactMenu
+  updateMenu()
+  try {
+    localStorage.setItem('agropay.sidebar', JSON.stringify({ compact: compactMenu }))
+  } catch {
+    // The choice still applies to this session.
+  }
+}
+function setDrawer(open) {
+  if (document.body.classList.contains('menu') === open) return
+  document.body.classList.toggle('menu', open)
+  const opener = $('header [data-act=menu]')
+  opener.setAttribute('aria-expanded', String(open))
+  $('main').inert = open
+  if (mobileMenu.matches) (open ? $('.rail-toggle') : opener).focus({ preventScroll: true })
+}
+mobileMenu.addEventListener('change', () => {
+  setDrawer(false)
+  updateMenu()
+})
 function render() {
   if (!allowedPages().includes(page)) page = allowedPages()[0]
   const previous = $('main')
   $('#app').innerHTML = layout(views[page]())
+  updateMenu()
   animateView(previous)
   document.title = 'AgroPay · ' + (page === 'analytics' ? insightNames[insight] : pages[page][1])
 }
@@ -187,7 +228,7 @@ async function api(b = null, to = null) {
   }
 }
 function act(a, v) {
-  document.body.classList.remove('menu')
+  setDrawer(false)
   switch (a) {
     case 'controlDemo':
       return api({ action: 'monitor_demo' }, 'monitor')
@@ -220,7 +261,9 @@ function act(a, v) {
       render()
       return window.scrollTo(0, 0)
     case 'menu':
-      return document.body.classList.add('menu')
+      return setDrawer(true)
+    case 'toggleRail':
+      return toggleRail()
     case 'close':
       return dialog.close()
     case 'retry':
@@ -401,11 +444,11 @@ document.addEventListener('click', (e) => {
   if (e.target.dataset.slice) return mapCategory(e.target.dataset.slice)
   const el = e.target.closest('[data-act]')
   if (el) act(el.dataset.act, el.dataset.value)
-  else if (!e.target.closest('aside')) document.body.classList.remove('menu')
+  else if (!e.target.closest('aside')) setDrawer(false)
 })
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
-    document.body.classList.remove('menu')
+    setDrawer(false)
     closeMapMenus(true)
   }
   if (e.target.matches('tr[data-act]') && ['Enter', ' '].includes(e.key)) {

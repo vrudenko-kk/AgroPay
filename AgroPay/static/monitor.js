@@ -3,11 +3,9 @@ const controlRows = () => s.monitor.rows
 const countChecks = (k) => controlRows().filter((r) => !k || r.state === k).length
 const flagClass = () =>
   countChecks('late') || countChecks('issue') ? 'issue' : countChecks('soon') ? 'soon' : ''
-function monitorLabel() {
-  return (
-    'Мониторинг' +
-    (flagClass() ? `<i aria-hidden="true" class="control-dot ${flagClass()}"></i>` : '')
-  )
+function monitorDot() {
+  const flag = flagClass()
+  return flag ? `<i aria-hidden="true" class="control-dot ${flag}"></i>` : ''
 }
 function monitorShortcut() {
   const late = countChecks('late'),

@@ -1,7 +1,4 @@
 /* Operational screens share the expense map's type, colour and navigation. */
-aside:not(.bank-nav) {
-  --slot: clamp(54px, 7.6vh, 80px);
-}
 nav .active {
   font-weight: 620;
 }
