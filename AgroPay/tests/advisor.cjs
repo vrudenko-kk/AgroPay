@@ -23,7 +23,7 @@ async function run() {
   const field = (k) => at('dialog [name="' + k + '"]')
   const role = async (value) => {
     await click('aside [data-act=role]')
-    await field('value').selectOption(value)
+    await page.locator(`dialog input[name=value][value="${value}"]`).check()
     await submit()
   }
   const has = async (sel, ...words) => {

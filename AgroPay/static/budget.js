@@ -40,48 +40,42 @@ function budgetStrip(h) {
     )
     .join('')}</div>`
 }
-function budgetBreakdown(h, compare = false) {
-  const labels = budgetLabels(h)
-  return (
-    budgetStrip(h) +
-    table(
-      compare
-        ? 'Статья|>Доля|>Сейчас|>После согласия|>Изменение'
-        : 'Статья|>Доля|>План|>Лимит|>Расход|>Остаток|*',
-      Object.entries(labels).map(([k, t]) => {
-        const x = h.custom?.[k],
-          change = h.limits[k] - (p.limits[k] || 0)
-        const label =
-          catLabel(k, t) +
-          (x
-            ? `<small>${esc(x.product)} · ${esc(x.qty)} ${units[x.unit]} × ${money(x.price)} · ${name(x.seller)}</small>`
-            : '')
-        return compare
-          ? row([
-              label,
-              pct(h.shares[k]),
-              money(p.limits[k]),
-              '<b>' + money(h.limits[k]) + '</b>',
-              change
-                ? `<b class="${change > 0 ? 'credit' : 'muted'}">${change > 0 ? '+' : ''}${money(change)}</b>`
-                : '—',
-            ])
-          : row(
-              [
-                label,
-                pct(h.shares[k]),
-                money(s.plans[k]),
-                money(h.limits[k]),
-                money(s.spent[k]),
-                '<b>' + money(h.limits[k] - s.spent[k]) + '</b>',
-                chevron,
-              ],
-              'category',
-              k,
-            )
-      }),
-      compare ? 'budget-table comparison' : 'budget-table',
+function budgetCards(h) {
+  const symbols = { SEEDS: 'Wheat', FERT: 'FlaskConical', CPP: 'Leaf', FUEL: 'Fuel' }
+  const cards = Object.entries(budgetLabels(h)).map(([k, label]) => {
+    const cap = h.limits[k], spent = s.spent[k], item = h.custom?.[k]
+    const detail = item
+      ? `<small>${esc(item.product)} · ${esc(item.qty)} ${units[item.unit]} × ${money(item.price)} · ${name(item.seller)}</small>`
+      : ''
+    return btn(
+      `<span class="card-heading">${badgeIcon(symbols[k] || 'Package')}<b>${esc(label)}</b>${chevron}</span>
+       <span class="budget-remaining">Остаток лимита<strong>${money(cap - spent)}</strong></span>
+       <span class="budget-pair">Использовано <b>${ratio(spent, cap)}</b></span>
+       <span class="bar"><i style="width:${percentOf(spent, cap)}%"></i></span>
+       <span class="budget-pair">Расход <b>${money(spent)}</b></span>
+       <span class="budget-pair">Лимит · ${pct(h.shares[k])} <b>${money(cap)}</b></span>
+       <span class="budget-pair">План <b>${money(s.plans[k])}</b></span>${detail}`,
+      'category', '', 'cat-' + k + ' budget-card', k,
     )
+  })
+  return budgetStrip(h) + `<div class="budget-table card-grid">${cards.join('')}</div>`
+}
+function budgetComparison(h) {
+  return budgetStrip(h) + table(
+    'Статья|>Доля|>Сейчас|>После согласия|>Изменение',
+    Object.entries(budgetLabels(h)).map(([k, t]) => {
+      const x = h.custom?.[k], change = h.limits[k] - (p.limits[k] || 0)
+      const label = catLabel(k, t) + (x
+        ? `<small>${esc(x.product)} · ${esc(x.qty)} ${units[x.unit]} × ${money(x.price)} · ${name(x.seller)}</small>`
+        : '')
+      return row([
+        label, pct(h.shares[k]), money(p.limits[k]), '<b>' + money(h.limits[k]) + '</b>',
+        change
+          ? `<b class="${change > 0 ? 'credit' : 'muted'}">${change > 0 ? '+' : ''}${money(change)}</b>`
+          : '—',
+      ])
+    }),
+    'budget-table comparison',
   )
 }
 function terms() {
@@ -100,7 +94,7 @@ function terms() {
       : ''
   const review = next
     ? `<section class="proposal">${section('Смета на согласовании · версия ' + next.version, free && s.status === 'ACTIVE' ? (bank ? btn('Отозвать предложение', 'withdraw') : btn('Принять условия', 'sign', 'Check', 'primary')) : '')}
- <small>Разовый лимит ${money(next.cap)}. Изменения вступят в силу после согласия фермера.</small>${budgetBreakdown(next, true)}</section>`
+ <small>Разовый лимит ${money(next.cap)}. Изменения вступят в силу после согласия фермера.</small>${budgetComparison(next)}</section>`
     : ''
   const tasksForFarmer =
     farmer && Object.values(s.tasks).some((t) => t.type === 'expense')
@@ -121,7 +115,7 @@ function terms() {
     ]) +
     review +
     section('Распределение аванса', phase(s.status) + '<small>Версия ' + p.version + '</small>') +
-    budgetBreakdown(p) +
+    budgetCards(p) +
     tasksForFarmer +
     section('История версий', btn('Договор ' + esc(s.contract), 'conditions', 'FileText', 'link')) +
     table(
@@ -151,7 +145,7 @@ function conditions(h) {
       ['Разовый предел', money(h.cap)],
     ]) +
     (h === s.proposal
-      ? budgetBreakdown(h, true)
+      ? budgetComparison(h)
       : budgetStrip(h) +
         facts(
           Object.keys(h.shares).map((k) => [

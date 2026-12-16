@@ -26,11 +26,12 @@
   padding-bottom: 0;
 }
 .gridlines {
+  --plot-height: clamp(160px, 26vh, 284px);
   position: relative;
-  height: clamp(160px, 26vh, 284px);
+  height: var(--plot-height);
 }
 .mini .gridlines {
-  height: 99px;
+  --plot-height: 116px;
 }
 .gridlines svg {
   position: absolute;
@@ -38,13 +39,14 @@
   height: 100%;
   overflow: visible;
   stroke: var(--green);
-  stroke-width: 2.5;
+  stroke-width: 2.8;
 }
 .tick {
   position: absolute;
   width: 100%;
-  border-top: 1px dashed #dce2e3;
+  border-top: 1px dashed #d7e5e2;
 }
+.tick:last-of-type { border-top-style: solid; }
 .tick span {
   position: absolute;
   right: calc(100% + 15px);
@@ -58,6 +60,8 @@
 }
 .mark {
   position: absolute;
+  top: calc(var(--y) * 1%);
+  left: calc(var(--x) * 1%);
   width: 26px;
   height: 26px;
   display: grid;
@@ -68,12 +72,27 @@
 }
 .mark:before {
   content: '';
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border: 2px solid var(--green);
   border-radius: 50%;
   background: white;
-  transition: background 0.15s;
+  transition: background .18s, box-shadow .18s;
+}
+.mark:last-child:before {
+  width: 10px;
+  height: 10px;
+  background: var(--green);
+  border-color: white;
+  box-shadow: 0 0 0 5px #179b7629;
+}
+.mark:is(:hover, :focus-visible)::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  top: calc(50% + 7px);
+  height: calc(var(--plot-height) * (100 - var(--y)) / 100 - 7px);
+  border-left: 1px dashed #518f7c;
 }
 .mark:hover,
 .mark:focus-visible {
@@ -83,25 +102,34 @@
   background: var(--green);
   border-color: white;
   outline: 1px solid var(--green);
+  box-shadow: 0 0 0 6px #149b762b;
 }
 .mark span {
   display: none;
   position: absolute;
-  bottom: 30px;
+  bottom: calc(50% + 18px);
   left: 50%;
-  transform: translateX(var(--offset));
-  white-space: nowrap;
+  transform: translateX(calc(-1% * var(--x)));
   pointer-events: none;
-  color: white;
-  background: #1a3027;
-  padding: 9px 12px;
-  border-radius: 5px;
+  color: #ceede3;
+  background: #113d3e;
+  padding: 10px 14px;
+  box-shadow: 0 6px 20px #102d3420;
+  border-radius: 11px;
   text-align: left;
+  font-size: 12px;
+  font-weight: 450;
+  line-height: 1.35;
+  max-width: 175px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  width: max-content;
 }
 .mark span b {
   display: block;
-  font-size: 15px;
-  margin-top: 3px;
+  font-size: 17px;
+  margin: 3px 0;
+  color: white;
 }
 .mark:is(:hover, :focus-visible) span {
   display: block;
@@ -161,14 +189,14 @@
   display: flex;
   align-items: stretch;
   gap: 3px;
-  background: var(--light);
-  border-radius: 6px;
-  padding: 3px;
+  background: #edf4f4;
+  border-radius: 12px;
+  padding: 4px;
   font-size: 14px;
 }
 .switcher button {
   padding: 7px 12px;
-  border-radius: 4px;
+  border-radius: 9px;
   justify-content: center;
   font-weight: 540;
   color: var(--muted);
@@ -179,25 +207,27 @@
   box-shadow: 0 0 0 1px var(--line);
 }
 .switcher.insight {
-  gap: 26px;
-  background: none;
-  padding: 0;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
-  font-size: 15px;
+  width: fit-content;
+  max-width: 100%;
 }
 .insight button {
-  padding: 0 0 12px;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
+  gap: 8px;
+  padding: 10px 16px;
+  font-size: 14px;
+}
+.insight svg {
+  width: 18px;
+  height: 18px;
 }
 .insight button[aria-pressed='true'] {
-  border-color: var(--green);
-  box-shadow: none;
-  font-weight: 630;
+  color: white;
+  background: var(--green);
+  box-shadow: 0 2px 5px #064b3b26;
+  font-weight: 610;
 }
-.switcher button:hover {
+.switcher button[aria-pressed='false']:hover {
   color: var(--green);
+  background: #ffffffa6;
 }
 .ranking {
   grid-template-columns: 1fr auto;
@@ -323,9 +353,14 @@
     font-size: 13px;
   }
   .switcher.insight {
-    gap: 17px;
-    justify-content: space-between;
-    font-size: 13px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  .insight button {
+    padding: 8px 2px;
+    font-size: 12px;
+    gap: 5px;
   }
   .switcher:not(.insight) button {
     padding: 7px 9px;
@@ -376,9 +411,9 @@
   .twin span:nth-child(3) {
     text-align: left;
   }
-  .insight.switcher {
-    gap: 10px;
-  }
+}
+@media (max-width: 345px) {
+  .insight button svg { display: none; }
 }
 
 .quote-panel {

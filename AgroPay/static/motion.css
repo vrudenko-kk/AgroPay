@@ -1,0 +1,224 @@
+:root {
+  --ease-out: cubic-bezier(.2, .75, .25, 1);
+}
+#splash {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  overflow: hidden;
+  background: linear-gradient(#e8f5f1, #fcfcf2 38%, #ffedbe 64%, #f6d475);
+  --landscape: 64vh;
+  --sun-x: 26%;
+}
+.sunrise {
+  position: absolute;
+  left: var(--sun-x);
+  bottom: calc(var(--landscape) * .43);
+  width: calc(var(--landscape) * .29);
+  aspect-ratio: 1;
+  margin-left: calc(var(--landscape) * -.145);
+  border-radius: 50%;
+  background: linear-gradient(#ffdc57, #ffb51d);
+  box-shadow: 0 0 0 2.3vh #ffed9338, 0 0 0 5.8vh #fff2aa36, 0 0 12vh 7vh #ffe58e59;
+  animation: sunrise 1.05s var(--ease-out) both;
+}
+.splash-farm {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: max(100%, 4 * var(--landscape));
+  height: var(--landscape);
+  transform: translateX(-50%);
+}
+.splash-center {
+  position: absolute;
+  top: 32%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  color: var(--text);
+}
+.splash-brand {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: .32em;
+  font-size: clamp(32px, min(11vw, 6.5vh), 64px);
+  line-height: 1;
+  animation: rise .56s var(--ease-out) both;
+}
+.splash-brand .app-icon {
+  width: 1.46em;
+  padding: .18em;
+  box-shadow: 0 .11em .35em #1e562921;
+}
+.splash-track {
+  width: 72%;
+  margin: clamp(22px, 4.2vh, 40px) auto 14px;
+  overflow: hidden;
+  background: #dfe8d7;
+  border-radius: 5px;
+  height: 4px;
+}
+.splash-track span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold) 18%, var(--leaf) 18% 49%, var(--green) 49%);
+  animation: reveal-track 1.05s cubic-bezier(.35,.08,.26,1) both;
+}
+.splash-message {
+  color: #526353;
+  font-size: clamp(13px, 1.7vh, 16px);
+  font-weight: 480;
+}
+.splash-message span {
+  position: absolute;
+  animation: loading 1.2s steps(4) infinite;
+}
+@media (max-aspect-ratio: 1/1) {
+  #splash { --landscape: 57vh; --sun-x: 21%; }
+  .splash-farm { transform: translateX(-52%); }
+}
+@media (max-aspect-ratio: 7/10) {
+  #splash { --landscape: 51vh; --sun-x: 19%; }
+  .splash-farm { transform: translateX(-58%); }
+  .splash-center { top: 34%; }
+  .splash-track { width: 66%; }
+}
+@media (max-height: 480px) {
+  .splash-center { top: 29%; }
+  .splash-track { margin-block: 15px 8px; }
+}
+#splash.leaving {
+  pointer-events: none;
+  animation: dissolve .32s ease-out both;
+}
+@keyframes sunrise {
+  from { transform: translateY(7vh); }
+}
+@keyframes reveal-track {
+  from { clip-path: inset(0 100% 0 0 round 5px); }
+  to { clip-path: inset(0 0 0 0 round 5px); }
+}
+@keyframes rise {
+  from { opacity: 0; transform: translateY(9px); }
+}
+@keyframes loading {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
+}
+@keyframes dissolve {
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .enter-tab > :not(header, .title, .insight) {
+    animation: enter-content .28s var(--ease-out);
+  }
+  .enter-tab .insight button[aria-pressed='true'],
+  nav .enter-nav {
+    animation: select-tab .26s var(--ease-out);
+  }
+  nav .enter-nav::after {
+    animation: move-indicator .32s var(--ease-out);
+  }
+  nav svg, .rail svg {
+    transition: transform .2s var(--ease-out), color .2s;
+  }
+  nav button:hover svg, .rail button:hover svg {
+    transform: translateY(-2px) scale(1.08);
+  }
+  .map-menu[open] > div {
+    animation: open-list .18s var(--ease-out);
+    transform-origin: top left;
+  }
+  body.menu aside {
+    animation: open-rail .24s var(--ease-out);
+  }
+  .cal-donut.revealed circle[class] {
+    animation: draw-sector max(90ms, var(--share) * 7ms) linear calc(var(--start) * 7ms) backwards;
+  }
+  .cal-donut.revealed > div {
+    animation: rise .42s var(--ease-out) .1s backwards;
+  }
+  .week-bars.revealed .week-stack {
+    animation: reveal-week .55s var(--ease-out) calc(var(--index) * 55ms) backwards;
+  }
+  .week-bars.revealed .week-stack b {
+    animation: rise .28s var(--ease-out) calc(220ms + var(--index) * 55ms) backwards;
+  }
+  .gridlines.revealed svg {
+    animation: draw-line .65s linear;
+  }
+  .gridlines.revealed .mark::before {
+    animation: show-point .22s var(--ease-out) calc(var(--x) * 6.5ms) backwards;
+  }
+  .gridlines.revealed .mark:is(:hover, :focus-visible)::before {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .composition.revealed, .cal-compare.revealed, .ranking-track.revealed i,
+  .twin-track.revealed i, .limits.revealed .bar i, .budget-card.revealed .bar i {
+    transform-origin: left;
+    animation: extend-bar .55s var(--ease-out);
+  }
+  .twin-track .resize-bar {
+    animation: resize-bar .32s var(--ease-out);
+  }
+  .enter-page > :nth-child(3),
+  .enter-page .expense-map > section:nth-child(2) { --delay: 35ms; }
+  .enter-page > :nth-child(4),
+  .enter-page .expense-map > section:nth-child(3) { --delay: 70ms; }
+  .enter-page > :nth-child(n + 5),
+  .enter-page .expense-map > section:nth-child(n + 4) { --delay: 105ms; }
+  .enter-page > :not(header), .enter-page .expense-map > section {
+    animation: enter-content .28s var(--ease-out) var(--delay, 0ms) backwards;
+  }
+  .enter-page .card-grid > :nth-child(-n + 9) {
+    animation: rise .32s var(--ease-out) calc(40ms * var(--order, 0)) backwards;
+  }
+}
+@media (max-width: 690px) and (prefers-reduced-motion: no-preference) {
+  .week-bars.revealed .week-stack {
+    animation-name: draw-line;
+  }
+}
+@keyframes enter-content {
+  from {
+    opacity: 0;
+    transform: translate(var(--shift, 0), var(--lift, 8px));
+  }
+}
+.enter-tab { --lift: 0px; }
+@keyframes select-tab {
+  from { opacity: .55; transform: scale(.96); }
+}
+@keyframes move-indicator {
+  from { transform: translateY(var(--travel)); }
+}
+@keyframes open-list {
+  from { opacity: 0; transform: translateY(-5px) scale(.98); }
+}
+@keyframes open-rail {
+  from { transform: translateX(-100%); }
+}
+@keyframes draw-sector {
+  from { stroke-dasharray: 0 100; }
+}
+@keyframes reveal-week {
+  from { clip-path: inset(100% 0 0); }
+  to { clip-path: inset(-36px 0 0); }
+}
+@keyframes draw-line {
+  from { clip-path: inset(-4px 100% -4px -4px); }
+  to { clip-path: inset(-4px); }
+}
+@keyframes show-point {
+  from { opacity: 0; transform: scale(.35); }
+}
+@keyframes extend-bar {
+  from { transform: scaleX(0); }
+}
+@keyframes resize-bar {
+  from { width: var(--old-width); }
+}

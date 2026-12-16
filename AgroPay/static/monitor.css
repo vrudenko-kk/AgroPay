@@ -63,65 +63,14 @@ nav button[data-value='monitor'] {
 .control-dot.issue {
   background: #ff937c;
 }
-.control-link {
-  font-weight: 580;
-  color: var(--green);
-  white-space: nowrap;
-  font-size: 13px;
-}
-.control-summary {
-  display: flex;
-  align-items: center;
-  gap: clamp(12px, 3vw, 48px);
-  width: 100%;
-  border-bottom: 1px solid var(--line);
-  font-size: 14px;
-  padding: 16px;
-  color: var(--muted);
-  flex-wrap: wrap;
-}
-.control-summary:hover {
-  background: var(--light);
-}
-.control-summary b {
-  margin-left: 5px;
-}
-.control-summary .inline,
-.control-summary > svg {
-  color: var(--green);
-  font-weight: 620;
-}
-.control-summary > svg {
-  margin-left: auto;
-}
-:is(
-  .control-link,
-  .control-summary span,
-  .check-counters b,
-  .control-table span,
-  .deadline span,
-  .check-status
-):is(.issue, .late) {
+:is(.control-table span, .deadline span, .check-status):is(.issue, .late) {
   color: var(--red);
 }
-:is(
-  .control-link,
-  .control-summary span,
-  .check-counters b,
-  .control-table span,
-  .deadline span,
-  .check-status
-).soon {
+:is(.control-table span, .deadline span, .check-status).soon {
   color: #945907;
 }
-.check-status.ok,
-.check-counters .ok {
-  color: var(--green);
-}
-.check-status.review,
-.check-counters .review {
-  color: #285e85;
-}
+.check-status.ok { color: var(--green); }
+.check-status.review { color: #285e85; }
 .check-status.skip {
   color: var(--muted);
 }
@@ -141,48 +90,109 @@ nav button[data-value='monitor'] {
   border-radius: 50%;
 }
 .check-counters {
+  --late: #ce4c5f;
+  --issue: #df7044;
+  --soon: #dfa127;
+  --review: #538cc6;
+  --ok: #1a9677;
+  --skip: #8496a1;
   display: grid;
+  grid-template-columns: 1.28fr;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  background: var(--light);
-  border-radius: 7px;
-  overflow: hidden;
+  padding: 8px;
+  gap: 6px;
+  background: var(--surface);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
 }
 .check-counters button {
-  position: relative;
-  display: grid;
-  justify-content: start;
-  gap: 5px;
-  padding: 16px clamp(12px, 1.5vw, 26px);
-  font-size: 13px;
-  font-weight: 530;
+  --accent: var(--green);
+  padding: 12px clamp(10px, 1.35vw, 22px);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
+  font-size: 14px;
   color: var(--muted);
-  text-align: left;
+  border-radius: 12px;
+  line-height: 1.25;
 }
-.check-counters button + button:before {
-  position: absolute;
+.check-counters button:hover { background: var(--canvas); }
+.check-counters button[aria-pressed=true] {
+  background: color-mix(in srgb, var(--accent) 9%, white);
+  color: var(--text);
+  font-weight: 630;
+}
+.check-counters button[aria-pressed=true]:not(.check-total) {
+  box-shadow: inset 0 -3px var(--accent);
+}
+.check-name, .check-amount { display: flex; align-items: center; gap: 9px; }
+.check-name::before {
   content: '';
-  top: 20px;
-  bottom: 20px;
-  left: 0;
-  border-left: 1px solid var(--line);
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
 }
-.check-counters button:hover {
-  background: #e6eff1;
-}
-.check-counters button[aria-pressed='true'] {
-  box-shadow: inset 0 -3px var(--green);
+.check-amount b { font-size: 26px; line-height: 1.05; letter-spacing: -.04em; color: var(--text); }
+.check-amount small { margin: 0; font-size: 13px; font-weight: 450; color: var(--muted); }
+.check-counters .check-total {
+  flex-direction: row;
+  align-items: center;
+  gap: 11px;
+  padding: 8px;
   color: var(--green);
-  background: #e9f5f2;
 }
-.check-counters button:focus-visible {
-  outline-offset: -3px;
+.check-ring {
+  display: grid;
+  place-items: stretch;
+  flex: none;
+  width: 58px;
+  height: 58px;
+  padding: 6px;
+  border-radius: 50%;
 }
-.check-counters b {
-  font-size: 25px;
-  line-height: 1.22;
-  letter-spacing: -0.04em;
-  font-weight: 640;
+.check-ring b {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 20px;
+  font-weight: 660;
+  letter-spacing: -.04em;
+}
+@media (max-width: 1250px) {
+  .check-counters button { padding-inline: 8px; font-size: 13px; }
+  .check-ring { width: 48px; height: 48px; padding: 5px; }
+  .check-ring b { font-size: 18px; }
+  .check-name { gap: 6px; }
+  .check-word { display: block; }
+}
+@media (max-width: 940px), (max-width: 1130px) and (min-width: 981px) {
+  .check-counters { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: row; }
+  .check-counters:has(button[data-value=skip]) .check-total { grid-column: 1/-1; }
+  .check-counters button { padding: 9px 12px; gap: 5px; }
+  .check-amount b { font-size: 22px; }
+}
+@media (max-width: 510px) {
+  .check-counters { padding: 5px; gap: 3px; }
+  .check-counters button { padding: 9px 6px; font-size: 12px; }
+  .check-counters .check-total { gap: 5px; padding-inline: 3px; }
+  .check-ring { width: 40px; height: 40px; padding: 4px; }
+  .check-ring b { font-size: 16px; }
+  .check-name { gap: 4px; }
+  .check-name::before { width: 7px; height: 7px; }
+  .check-amount { gap: 6px; }
+  .check-amount small { font-size: 11px; }
+  .check-word { display: none; }
+}
+@media (max-width: 370px) {
+  .check-counters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .check-word { display: block; }
 }
 .control-dates {
   display: flex;
@@ -311,9 +321,6 @@ main .control-table .arrow {
   overflow-wrap: anywhere;
 }
 @media (min-width: 981px) {
-  header:has(.control-link) {
-    gap: clamp(14px, 2.4vw, 50px);
-  }
   aside:not(.bank-nav) {
     --slot: clamp(53px, 7.2vh, 80px);
   }
@@ -335,22 +342,13 @@ main .control-table .arrow {
     height: 20px;
   }
   aside .brand {
-    min-height: 51px;
+    min-height: 60px;
   }
   nav button[data-value='report'] {
     margin-bottom: 13px;
   }
   nav button[data-value='demo']:before {
     top: -6px;
-  }
-}
-@media (min-width: 981px) and (max-width: 1180px) {
-  header .control-link span {
-    display: none;
-  }
-  header .control-link svg {
-    width: 20px;
-    height: 20px;
   }
 }
 @media (max-width: 1240px) {
@@ -373,19 +371,6 @@ main .control-table .arrow {
   .control-dot {
     left: 40px;
     top: 7px;
-  }
-  .control-link span {
-    display: none;
-  }
-  .control-link {
-    padding: 3px;
-  }
-  header .control-link svg {
-    width: 19px;
-    height: 19px;
-  }
-  .control-summary {
-    font-size: 13px;
   }
 }
 @media (max-width: 850px) {
@@ -424,36 +409,6 @@ main .control-table .arrow {
   main .control-table tr td:nth-child(4) {
     text-align: right;
     font-size: 12px;
-  }
-  .check-counters {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-auto-flow: row;
-  }
-  .check-counters button {
-    font-size: 12px;
-    padding: 10px;
-    gap: 4px;
-  }
-  .check-counters b {
-    font-size: 20px;
-  }
-  .check-counters button + button:before {
-    top: 12px;
-    bottom: 12px;
-  }
-  .control-summary {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    padding: 12px;
-    text-align: left;
-    gap: 8px;
-  }
-  .control-summary .inline {
-    grid-column: 1/-1;
-    justify-content: start;
-  }
-  .control-summary > svg {
-    display: none;
   }
 }
 @media (max-width: 760px) {
@@ -499,22 +454,12 @@ main .control-table .arrow {
   .control-table .check-status {
     font-size: 12px;
   }
-  .mobile.role small {
-    display: none;
-  }
   #sheet .check-intro {
     display: grid;
     justify-content: start;
   }
 }
 @media (max-width: 390px) {
-  .check-counters button {
-    font-size: 11px;
-    padding-inline: 6px;
-  }
-  .mobile.role {
-    font-size: 12px;
-  }
   .control-table td:nth-child(3) {
     width: 115px;
   }

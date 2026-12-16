@@ -81,8 +81,16 @@ main:has(.expense-map) {
   transform: rotate(180deg);
 }
 .map-title summary svg {
-  width: 19px;
-  height: 19px;
+  width: 26px;
+  height: 26px;
+  padding: 4px;
+  border-radius: 50%;
+  color: var(--green);
+  background: var(--selected);
+}
+.map-title summary:hover svg,
+.map-title[open] summary svg {
+  background: #c5ecdf;
 }
 .map-period {
   margin-top: 10px;
@@ -99,20 +107,32 @@ main:has(.expense-map) {
   left: 0;
   background: white;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 14px;
   font-size: 14px;
   letter-spacing: -0.015em;
-  padding: 5px;
-  width: 242px;
-  box-shadow: 0 5px 14px #112e3b12;
+  padding: 6px;
+  width: 252px;
+  box-shadow: 0 12px 32px #112e3b1a, 0 2px 6px #112e3b08;
 }
 .map-menu button {
   justify-content: space-between;
   color: var(--text);
   padding: 10px 12px;
+  border-radius: 9px;
+}
+.map-title button {
+  justify-content: flex-start;
+}
+.map-title button svg:first-child {
+  width: 19px;
+  height: 19px;
+}
+.map-title button svg + svg {
+  margin-left: auto;
 }
 .map-menu button[aria-pressed='true'] {
   color: var(--green);
+  background: var(--selected);
 }
 .map-menu button:hover,
 .cal-category:hover {
@@ -333,7 +353,7 @@ main:has(.expense-map) {
 .cal-day:focus-visible {
   outline-offset: -3px;
 }
-button.cal-day:hover {
+button.cal-day:not([aria-pressed='true']):hover {
   background: var(--selected);
 }
 .date-num {
@@ -442,6 +462,7 @@ button.cal-day:hover {
 }
 .cal-weekly {
   grid-column: 1/3;
+  container-type: inline-size;
 }
 .cal-weekly .cal-head > span {
   font-size: 13px;
@@ -453,7 +474,7 @@ button.cal-day:hover {
 .week-bars {
   display: grid;
   grid-template-columns: repeat(var(--weeks), minmax(0, 1fr));
-  min-width: calc(var(--weeks) * 92px);
+  min-width: calc(var(--weeks) * 80px);
   padding-top: clamp(36px, 5.4vh, 55px);
   position: relative;
 }
@@ -461,7 +482,9 @@ button.cal-day:hover {
   content: '';
   position: absolute;
   inset: clamp(36px, 5.4vh, 55px) 0 43px;
-  border-block: 1px solid var(--line);
+  border-block: 1px dashed var(--edge);
+  border-bottom-style: solid;
+  background: repeating-linear-gradient(90deg, var(--edge) 0 4px, transparent 4px 8px) center / 100% 1px no-repeat;
   pointer-events: none;
 }
 .cal-week {
@@ -471,7 +494,19 @@ button.cal-day:hover {
   min-width: 0;
   justify-content: start;
   position: relative;
+  isolation: isolate;
+  border-radius: 12px;
 }
+.cal-week::before {
+  content: '';
+  position: absolute;
+  inset: -34px 4px 0;
+  z-index: -1;
+  border-radius: inherit;
+  transition: background .2s;
+}
+.cal-week:is(:hover, :focus-visible)::before { background: #edf5f48c; }
+.cal-week[aria-pressed=true]::before { background: #e6f6efaa; }
 .cal-week:focus-visible {
   outline-offset: -3px;
 }
@@ -480,18 +515,9 @@ button.cal-day:hover {
   flex-direction: column-reverse;
   align-items: center;
   justify-content: flex-start;
-  height: clamp(82px, 10vh, 106px);
+  height: clamp(94px, 11vh, 124px);
   width: 100%;
   position: relative;
-}
-.week-stack:before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 0;
-  right: 0;
-  border-top: 1px solid var(--line);
-  z-index: -1;
 }
 .week-stack > * {
   flex: none;
@@ -510,34 +536,53 @@ button.cal-day:hover {
   height: 17px;
 }
 .week-stack i {
-  width: 52%;
-  max-width: 80px;
+  width: 48%;
+  max-width: 66px;
   min-height: 1px;
-  transition: opacity 0.18s;
+  background: linear-gradient(0deg, var(--cat), color-mix(in srgb, var(--cat) 78%, white));
+  transition: filter .18s;
 }
-.cal-week:hover i {
-  opacity: 0.82;
+.week-stack i:last-of-type { border-radius: 9px 9px 0 0; }
+.cal-week:is(:hover, :focus-visible) i { filter: saturate(1.2) brightness(1.05); }
+.week-stack:not(:has(i))::before {
+  content: '';
+  width: min(48%, 66px);
+  height: 3px;
+  background: #d1dfdb;
+  border-radius: 5px;
 }
+.week-stack b:only-child { color: var(--muted); font-weight: 480; }
 .week-stack b {
   margin-bottom: 9px;
+  letter-spacing: -.025em;
   font-size: clamp(12px, 1vw, 14px);
   line-height: 1.15;
 }
 .week-label {
-  padding-top: 10px;
-  height: 43px;
+  display: grid;
+  place-items: center;
+  margin-top: 7px;
+  padding-inline: 8px;
+  height: 29px;
+  margin-bottom: 7px;
+  border-radius: 9px;
+  line-height: 1.15;
   color: var(--muted);
   font-size: 13px;
   letter-spacing: -0.025em;
   text-align: center;
 }
 .cal-week[aria-pressed='true'] .week-label {
-  border-bottom: 2px solid var(--green);
-  color: var(--green);
+  background: var(--green);
+  color: white;
   font-weight: 610;
 }
-.cal-week:hover .week-label {
+.cal-week:hover:not([aria-pressed='true']) .week-label {
   color: var(--green);
+}
+@container (max-width: 550px) {
+  .week-label { padding-inline: 3px; font-size: 11px; }
+  .week-stack b { font-size: 12px; }
 }
 .cal-details {
   padding-left: clamp(16px, 2.05vw, 32px);
@@ -1003,33 +1048,49 @@ button.cal-day:hover {
     padding-top: 10px;
     gap: 5px;
   }
-  .week-bars:before,
-  .week-stack:before {
+  .week-bars:before {
     display: none;
   }
   .cal-week {
     flex-direction: row-reverse;
-    height: 36px;
-    gap: 8px;
+    height: 40px;
+    gap: 7px;
+    padding: 0 7px 0 5px;
   }
+  .cal-week::before { inset: 0; }
   .week-label {
-    width: 86px;
-    height: 32px;
-    text-align: left;
-    padding: 8px 0 0;
-    font-size: 12px;
+    width: 92px;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    font-size: 11px;
     flex: none;
   }
   .week-stack {
-    height: 16px;
+    height: 13px;
     flex-direction: row;
     padding-right: 78px;
+  }
+  .week-stack::before, .week-stack:not(:has(i))::before {
+    content: '';
+    position: absolute;
+    inset: 0 78px 0 0;
+    z-index: -1;
+    width: auto;
+    height: auto;
+    background: #e9f0ef;
+    border-radius: 5px;
   }
   .week-stack i {
     height: 100% !important;
     width: var(--length);
     max-width: none;
+    min-width: 1px;
   }
+  .week-stack i:first-of-type { border-radius: 5px 0 0 5px; }
+  .week-stack i:last-of-type { border-radius: 0 5px 5px 0; }
+  .week-stack i:only-of-type { border-radius: 5px; }
   .week-stack b {
     position: absolute;
     right: 0;

@@ -49,7 +49,7 @@ const errors = [],
       await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       name + ' overflow',
     )
-    await p.screenshot({ path: out + '/' + name + '.png', fullPage: true })
+    await p.screenshot({ path: out + '/' + name + '.png', fullPage: true, animations: 'disabled' })
     shots.push(name)
   }
   try {
