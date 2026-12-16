@@ -8,6 +8,7 @@ module.exports = async ({
   submit,
   change,
   fill,
+  offset,
   close,
   has,
   shot,
@@ -16,7 +17,6 @@ module.exports = async ({
   download,
   idle,
 }) => {
-  const offset = hours => page.evaluate(h => iso(Date.parse(s.time) + h * 3600000), hours)
   const state = (key, t) => has(t, 'tr[data-value="' + key + '"]')
   const ctl = (n) => at('dialog [name=' + n + ']')
   const run = async () => {
@@ -29,6 +29,8 @@ module.exports = async ({
   await act('new', 'copy')
   await act('openMonitor')
   await has('Мониторинг', 'h1')
+  await has('Расхождение', 'tbody')
+  await click('.check-total')
   await state('delivery:P006', 'Проверить')
   await shot('monitor-farmer')
   await act('aboutChecks')
@@ -156,8 +158,7 @@ module.exports = async ({
   await act('confirm')
   await done('OK')
   await role('supplier', 'D06')
-  await go('delivery')
-  await act('shipment')
+  await act('invoice', 'INV-BEEF')
   await act('submitDoc')
   await fill('number', 'BEEF-1')
   await submit()
@@ -172,7 +173,8 @@ module.exports = async ({
   await shot('monitor-expiry')
   await submit()
   await done('OK_CHECK')
-  await go('delivery')
+  await go('invoices')
+  await act('invoice', 'INV-BEEF')
   await act('accept', 'BEEF-1')
   await submit()
   await done('MATCHED')

@@ -12,12 +12,12 @@ from .analytics import basket
 from .clock import system_time
 from .defense import browser_page
 from .domain import BANK, categories, cents, decimal, require, utc
-from .engine import ROLES, Engine
+from .engine import ROLES, Engine, hide_invoice
 from .export_report import report_csv, report_xlsx
 from .import_csv import Fixture
 from .monitor import export_checks, monitor
 from .pdf_report import report_pdf
-from .policy import issued, payment
+from .policy import explain, issued, payment
 from .reports import html, journal, signals
 from .storage import Store, encode
 from .verify import actual
@@ -86,6 +86,13 @@ def command(b, s, role, actor):
     if k == "PAY":
         c["amount"] = cents(b["amount"])
         c["revision"] = int(b.get("revision", 1))
+        if b.get("fromInvoice") == "yes":
+            require(role == "farmer" and actor == s["owner"], "Нет доступа к оплате")
+            doc = s["invoices"].get(c.get("invoice"))
+            require(doc and doc["owner"] == actor, "Выберите счёт своего хозяйства")
+            require("version" in c and "revision" in b)
+            # Preserve the reviewed amount and versions for the engine's mismatch checks.
+            c.update({key: doc[key] for key in ("seller", "inn", "address", "cat")})
     inline = k in ("CONFIG", "PROPOSE") and b.get("extra") == "yes"
     if k in ("ASK_EXPENSE", "ADD_EXPENSE") or inline:
         c.update(
@@ -159,27 +166,38 @@ def command(b, s, role, actor):
 
 def visible(s, role, actor):
     s["categories"] = categories(s["policy"])
+    invoices = s["invoices"]
     s["invoices"] = {
-        key: doc for key, doc in s["invoices"].items()
+        key: doc for key, doc in invoices.items()
         if doc["owner"] == s["owner"] and issued(s, doc)
     }
-    if role == "farmer" and s["status"] == "ACTIVE":
-        # Suggest an unpaid document using the same read-only policy as confirmation.
+    # Older saved runs may already contain details in rejected payments or replays.
+    hidden = invoices.keys() - s["invoices"].keys()
+    for event in s["events"]:
+        if event.get("invoice") in hidden:
+            hide_invoice(event)
+    if role in ("farmer", "bank") and s["status"] == "ACTIVE":
+        # Rank unpaid invoices using the same read-only policy as confirmation.
+        s["payable"] = []
+        s["invoice_checks"] = {}
+        paid = {p["invoice"] for p in s["paid"].values()}
         for i in sorted(s["invoices"].values(), key=lambda x: x["amount"]):
-            try:
-                payment(
-                    s,
-                    dict(
-                        i,
-                        invoice=i["id"],
-                        version=s["policy"]["version"],
-                        revision=i["version"],
-                    ),
-                )
-            except ValueError:
+            if i["id"] in paid:
                 continue
-            s["suggested"] = i["id"]
-            break
+            candidate = dict(
+                i, kind="PAY", invoice=i["id"],
+                version=s["policy"]["version"], revision=i["version"],
+            )
+            try:
+                payment(s, candidate)
+            except ValueError as exc:
+                code = str(exc)
+                s["invoice_checks"][i["id"]] = dict(code=code, reason=explain(code, s, candidate))
+                continue
+            if not s.get("hold") and not s["audit"]["errors"]:
+                s["payable"].append(i["id"])
+        if role == "farmer" and s["payable"]:
+            s["suggested"] = s["payable"][0]
     if role != "supplier":
         s["monitor"] = monitor(s, role)
     s.pop("checks", None)

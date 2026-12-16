@@ -1,5 +1,6 @@
 // Run against a separate QA server, like calendar.cjs.
 const assert = require('node:assert/strict')
+const { navigate } = require('./browser.cjs')
 const { chromium, webkit } = require('playwright')
 const url = 'http://127.0.0.1:' + (process.argv[3] || 8025) + '/'
 
@@ -25,7 +26,7 @@ const url = 'http://127.0.0.1:' + (process.argv[3] || 8025) + '/'
       await pending
       await route.continue()
     }, { times: 1 })
-    await page.goto(url)
+    await page.goto(url + '?view=analytics')
     await played('reveal-track')
     const favicon = await page.locator('link[rel=icon]').getAttribute('href')
     assert.equal(favicon, '/static/favicon.svg')
@@ -62,7 +63,7 @@ const url = 'http://127.0.0.1:' + (process.argv[3] || 8025) + '/'
     await played('show-point')
     await choose('insight', 'decisions')
     await played('extend-bar')
-    await page.locator('nav [data-value=analytics]').click()
+    await navigate(page, 'analytics')
     await page.locator('nav [data-value=home]').click()
     await played('move-indicator')
     assert.equal(await page.locator('nav [aria-current=page]').getAttribute('data-value'), 'home')

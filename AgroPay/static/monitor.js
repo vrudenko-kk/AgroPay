@@ -1,24 +1,24 @@
 'use strict'
 const controlRows = () => s.monitor.rows
 const countChecks = (k) => controlRows().filter((r) => !k || r.state === k).length
-const flagClass = () =>
-  countChecks('late') || countChecks('issue') ? 'issue' : countChecks('soon') ? 'soon' : ''
-function monitorDot() {
-  const flag = flagClass()
-  return flag ? `<i aria-hidden="true" class="control-dot ${flag}"></i>` : ''
+function monitorStatus() {
+  // Show the most urgent group. The number and the shortcut use the same filter.
+  for (const [key, title, tone, symbol] of [
+    ['late', 'Просрочено', 'issue', 'CircleAlert'],
+    ['issue', 'Расхождения', 'issue', 'CircleAlert'],
+    ['soon', 'До 7 дней', 'soon', 'Clock'],
+    ['review', 'К проверке', 'soon', 'Watch'],
+  ]) {
+    const count = countChecks(key)
+    if (count) return { key, label: title + ' · ' + count, tone, symbol }
+  }
+  return { key: '', label: 'Всё в порядке', tone: '', symbol: 'Monitor' }
 }
-function monitorShortcut() {
-  const late = countChecks('late'),
-    other = countChecks('issue'),
-    soon = countChecks('soon')
-  const label = late
-    ? 'Просрочено · ' + late
-    : other
-      ? 'Расхождения · ' + other
-      : soon
-        ? 'До 7 дней · ' + soon
-        : 'Мониторинг'
-  return `<button class="control-link ${flagClass()}" aria-label="Мониторинг. ${label}" data-act="openMonitor" title="${label}">${icon('Monitor')}<span>${label}</span></button>`
+function monitorDot({ tone }) {
+  return tone ? `<i aria-hidden="true" class="control-dot ${tone}"></i>` : ''
+}
+function monitorShortcut({ key, label, tone, symbol }) {
+  return `<button class="control-link ${tone}" aria-label="Мониторинг. ${label}" data-act="openMonitor" data-value="${key}" title="Мониторинг. ${label}">${icon(symbol)}<span>${label}</span></button>`
 }
 // Use the same priority order on the overview and in the filtered register.
 function priorityChecks(rows) {

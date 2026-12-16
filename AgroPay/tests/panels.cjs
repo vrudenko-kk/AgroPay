@@ -1,5 +1,6 @@
 // Use a fresh QA database. Creates one scenario and reopens the original run.
 const assert = require('node:assert/strict')
+const { navigate } = require('./browser.cjs')
 const { chromium, webkit } = require('playwright')
 const url = 'http://127.0.0.1:' + (process.argv[3] || 8025) + '/'
 
@@ -16,7 +17,12 @@ const url = 'http://127.0.0.1:' + (process.argv[3] || 8025) + '/'
       await page.locator(selector).first().click()
       await idle()
     }
-    const go = (key) => click('nav [data-value="' + key + '"]')
+    const go = (key) => navigate(page, key)
+    const role = async (value) => {
+      await click('aside [data-act=role]')
+      await page.locator(`dialog input[name=value][value="${value}"]`).check()
+      await click('dialog [type=submit]')
+    }
     const act = (key, value = '') => click('[data-act="' + key + '"]' + (value ? '[data-value="' + value + '"]' : ''))
     const count = (selector) => page.locator(selector).count()
     const read = async (selector) => (await page.locator(selector).first().innerText()).replace(/\s/g, ' ')
@@ -27,6 +33,10 @@ const url = 'http://127.0.0.1:' + (process.argv[3] || 8025) + '/'
 
     await go('home')
     assert.equal(await read('.wallet-card strong'), '339 500 ₽')
+    assert.equal(await count('nav button'), 6)
+    await click('.wallet-queue [data-value=monitor]')
+    assert.equal(await read('main h1'), 'Мониторинг')
+    await role('bank')
     const first = await page.locator('.priority').first().getAttribute('data-value')
     await click('.priority')
     assert.ok(await page.isVisible('dialog[open]'))
@@ -43,6 +53,7 @@ const url = 'http://127.0.0.1:' + (process.argv[3] || 8025) + '/'
     await click('.check-total')
     assert.equal(await count('.control-table tbody tr'), total)
 
+    await role('farmer')
     await click('aside [data-act=role]')
     assert.equal(await count('.role-choice'), 3)
     assert.equal(await page.locator('.role-choice input:checked').inputValue(), 'farmer')
@@ -54,8 +65,10 @@ const url = 'http://127.0.0.1:' + (process.argv[3] || 8025) + '/'
     assert.equal(await read('aside [data-act=role]'), 'Фермер')
 
     await go('invoices')
-    await act('invoiceFilter', 'yes')
-    assert.equal(await count('table.invoices tbody tr'), 6)
+    await act('invoiceFilter', 'done')
+    assert.equal(await count('table.invoices tbody tr'), 5)
+    await act('invoiceFilter', 'transit')
+    assert.equal(await count('table.invoices tbody tr'), 1)
     await page.fill('input[name=query]', 'INV-P006')
     assert.equal(await count('table.invoices tbody tr'), 1)
     await act('toggleRail')
@@ -64,21 +77,24 @@ const url = 'http://127.0.0.1:' + (process.argv[3] || 8025) + '/'
     assert.equal(await count('table.invoices tbody tr'), 1)
     assert.equal(await page.locator('aside').evaluate((el) => el.getAnimations({ subtree: true }).length), 0)
     await act('toggleRail')
-    await act('invoiceFilter', 'no')
+    await act('invoiceFilter', 'pay')
     assert.equal(await count('table.invoices tbody tr'), 0)
     await act('reset')
     assert.equal(await count('table.invoices tbody tr'), 19)
     assert.doesNotMatch(await read('table.invoices tbody'), /INV-P008|INV-T020/)
 
-    await go('delivery')
-    assert.equal(await count('.shipments [data-value=P001] .done'), 3)
-    assert.equal(await count('.shipments [data-value=P006] .done'), 1)
+    for (const [id, steps] of [['INV-P001', 5], ['INV-P006', 3]]) {
+      await click(`tr[data-act=invoice][data-value="${id}"] td:first-child`)
+      assert.equal(await count('dialog .delivery-path .done'), steps)
+      await act('close')
+    }
     await go('terms')
     assert.equal(await count('.budget-card .bar i'), 4)
     await click('.budget-card')
     assert.ok(await page.isVisible('dialog[open]'))
     await act('close')
 
+    await role('bank')
     await go('journal')
     await act('logFilter', 'paid')
     assert.equal(await delta('P006'), '−166000₽')
@@ -93,6 +109,7 @@ const url = 'http://127.0.0.1:' + (process.argv[3] || 8025) + '/'
     await page.selectOption('select[name=result]', 'REJECTED')
     assert.equal(await count('.entries tbody tr'), 15)
 
+    await role('farmer')
     await go('runs')
     const initial = await read('.current .run-footer small')
     // Verify week boundaries against the reference calendar, independent of today's weekday.
@@ -135,7 +152,7 @@ const url = 'http://127.0.0.1:' + (process.argv[3] || 8025) + '/'
 
     for (const width of [320, 768, 1024, 1280]) {
       await page.setViewportSize({ width, height: 820 })
-      for (const key of ['home', 'invoices', 'delivery', 'terms', 'monitor', 'journal', 'analytics', 'report', 'demo', 'runs']) {
+      for (const key of ['home', 'invoices', 'tasks', 'terms', 'monitor', 'journal', 'analytics', 'report', 'demo', 'runs']) {
         if (await page.isVisible('header [data-act=menu]')) await act('menu')
         await go(key)
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), key + ' at ' + width)

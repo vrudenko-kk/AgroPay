@@ -1,6 +1,7 @@
 // Use a disposable database. These checks create isolated runs and a payment.
 const { chromium, webkit } = require('playwright')
 const assert = require('node:assert/strict')
+const { navigate } = require('./browser.cjs')
 const fs = require('node:fs')
 const out = process.argv[2] || '../screenshots'
 const url = 'http://127.0.0.1:' + (process.argv[3] || 8025) + '/'
@@ -28,7 +29,7 @@ const engine = process.argv[4] === 'webkit' ? webkit : chromium
     await idle()
   }
   const act = (a, v) => click('[data-act="' + a + '"]' + (v ? '[data-value="' + v + '"]' : ''))
-  const map = () => click('nav [data-value="analytics"]')
+  const map = () => navigate(page, 'analytics')
   const day = (d) => act('calDay', '2027-' + d)
   const has = async (selector, t) => {
     const actual = (await page.locator(selector).first().innerText()).replace(/\s+/g, ' ')
@@ -60,7 +61,7 @@ const engine = process.argv[4] === 'webkit' ? webkit : chromium
     await click('dialog button[type=submit]')
   }
   try {
-    await page.goto(url)
+    await page.goto(url + '?view=analytics')
     await idle()
     await has('h1', 'Карта расходов')
     await has('.cal-donut', '1 360 500')
@@ -172,7 +173,7 @@ const engine = process.argv[4] === 'webkit' ? webkit : chromium
     await act('insight', 'flow')
     await has('h1', 'Аналитика')
     await act('insight', 'map')
-    await act('go', 'runs')
+    await navigate(page, 'runs')
     await act('new', 'copy')
     await map()
     await act('pay')
@@ -208,7 +209,8 @@ const engine = process.argv[4] === 'webkit' ? webkit : chromium
     await act('scenario', '6')
     await act('step')
     await act('go', 'home')
-    await has('main', 'Заморожен')
+    await has('main', 'Банк приостановил оплату')
+    assert.equal(await page.evaluate(() => s.status), 'FROZEN')
     await shot('34-frozen')
     await map()
     assert.equal(await page.locator('[data-act=pay]').count(), 0)
@@ -233,7 +235,7 @@ const engine = process.argv[4] === 'webkit' ? webkit : chromium
     await act('close')
     await click('.week-actions button')
     await fit()
-    await act('go', 'runs')
+    await navigate(page, 'runs')
     await act('new', 'draft')
     await map()
     await has('.cal-structure', 'Нет оплат')

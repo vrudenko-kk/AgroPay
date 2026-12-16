@@ -9,7 +9,7 @@ from .domain import decimal, require, uid, utc
 from .ledger import movements, reconcile
 from .monitor import record as record_check
 from .operations import change, document, task
-from .policy import explain, payment, refund
+from .policy import explain, issued, payment, refund
 from .storage import encode
 
 ROLES = {
@@ -22,6 +22,15 @@ ROLES = {
     }.items()
     for k in cmds.split()
 }
+
+
+def hide_invoice(event):
+    # Preserve the decision and key while withholding invoice-derived details.
+    event["document"] = None
+    if event["kind"] == "PAY":
+        for field in ("seller", "inn", "address", "cat"):
+            event.pop(field, None)
+        event["seller_version"] = event["category_spent"] = None
 
 
 def fingerprint(c):
@@ -203,8 +212,6 @@ class Run:
             if result == "MANUAL_REVIEW":
                 task(self.s, c, "review", explain(code, s, c))
         doc = s["invoices"].get(c.get("invoice"))
-        if doc and (doc["owner"] != s["owner"] or code in ("INVOICE_FUTURE", "UNAUTHORIZED")):
-            doc = None
         s = self.s
         event = dict(
             c,
@@ -231,6 +238,8 @@ class Run:
             category_spent=s["spent"].get(cat),
             postings=[],
         )
+        if doc and (doc["owner"] != s["owner"] or not issued(s, doc) or code == "UNAUTHORIZED"):
+            hide_invoice(event)
         if original:
             prior = self.events[original - 1]
             event["receipt"] = {

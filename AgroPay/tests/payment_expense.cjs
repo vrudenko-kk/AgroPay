@@ -1,6 +1,7 @@
 // node tests/payment_expense.cjs <screenshots> <port> chromium|webkit
 // Run against a disposable database. The test creates its own active advance.
 const assert = require('node:assert/strict')
+const { navigate, expectDecision } = require('./browser.cjs')
 const fs = require('node:fs')
 const path = require('node:path')
 const [out, port = '8195', engine = 'chromium'] = process.argv.slice(2)
@@ -31,7 +32,7 @@ async function run() {
   const has = async (txt, q = 'dialog') =>
     assert.ok((await at(q).innerText()).replace(/\s/g, ' ').includes(txt), txt + ' missing in ' + q)
   const done = async (code) => {
-    await has(code)
+    await expectDecision(page, code)
     await act('close')
   }
   const shot = async (name) => {
@@ -45,7 +46,7 @@ async function run() {
     await idle()
     assert.equal(page.url(), url)
     assert.match(await page.title(), /AgroPay/)
-    await act('go', 'runs')
+    await navigate(page, 'runs')
     await act('new', 'active')
     await act('pay')
     await has('Добавить статью')
@@ -53,6 +54,15 @@ async function run() {
     await field('invoice').selectOption('INV-P001')
     await field('amount').fill('280001')
     const draft = () => at('dialog form').evaluate((f) => Object.fromEntries(new FormData(f)))
+    const quick = await draft()
+    assert.equal(quick.fromInvoice, 'yes')
+    assert.equal(quick.date, undefined)
+    await act('paymentExpense')
+    await act('resumePayment')
+    assert.deepEqual(await draft(), quick)
+    await act('manualPay')
+    await field('invoice').selectOption('INV-P001')
+    await field('amount').fill('280001')
     const original = await draft()
     for (const back of ['resumePayment', 'close', 'Escape']) {
       await act('paymentExpense')
@@ -79,7 +89,7 @@ async function run() {
     await has('17 000', '#expense-cost')
     await page.setViewportSize(desktop)
     await submit()
-    await has('OK_ASK_EXPENSE')
+    await expectDecision(page, 'OK_ASK_EXPENSE')
     await act('resumePayment')
     assert.deepEqual(await draft(), original)
     assert.equal(await field('cat').locator('option:text("Мясо")').count(), 0)
@@ -111,6 +121,7 @@ async function run() {
     await done('OK_SIGN')
     await act('go', 'invoices')
     await act('pay')
+    await act('manualPay')
     await field('cat').selectOption({ label: 'Мясо' })
     await has('Запросите счёт', '#payment-cat-hint')
     await act('close')
@@ -126,6 +137,7 @@ async function run() {
     await idle()
     await act('go', 'invoices')
     await act('pay')
+    await act('manualPay')
     await field('invoice').selectOption('INV-P001')
     await field('cat').selectOption({ label: 'Мясо' })
     await has('Выбрать счёт INV-MEAT-01', '#payment-cat-hint')

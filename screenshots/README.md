@@ -1,6 +1,6 @@
 # Экраны AgroPay
 
-131 снимок Chromium. [Мониторинг](monitor-demo.png) · [Смета](budget-active.png) · [Карта расходов](00-calendar.png) · [Обзор](01-overview.png) · [Решения](36-decisions.png) · [Цены](38-prices.png) · [Демонстрация](43-demo.png) · [Сверка](defense-8.png)
+131 снимок Chromium. [Мониторинг](monitor-demo.png) · [Смета](budget-active.png) · [Карта расходов](00-calendar.png) · [Кошелёк фермера](01-overview.png) · [Решения](36-decisions.png) · [Цены](38-prices.png) · [Демонстрация](43-demo.png) · [Сверка](defense-8.png)
 
 ## [Мониторинг фермера](monitor-farmer.png)
 
@@ -138,17 +138,17 @@
 
 ![Новая статья на телефоне](budget-mobile-form.png)
 
-## [Счета на телефоне](mobile-invoices.png)
+## [Закупки на телефоне](mobile-invoices.png)
 
-![Счета на телефоне](mobile-invoices.png)
+![Закупки на телефоне](mobile-invoices.png)
 
 ## [Журнал на телефоне](mobile-log.png)
 
 ![Журнал на телефоне](mobile-log.png)
 
-## [Поставки на телефоне](mobile-delivery.png)
+## [Детали закупки на телефоне](mobile-delivery.png)
 
-![Поставки на телефоне](mobile-delivery.png)
+![Детали закупки на телефоне](mobile-delivery.png)
 
 ## [Новая статья до выдачи аванса](budget-draft.png)
 
@@ -198,17 +198,17 @@
 
 ![До выдачи аванса](map-draft.png)
 
-## [Обзор](01-overview.png)
+## [Кошелёк фермера](01-overview.png)
 
-![Обзор](01-overview.png)
+![Кошелёк фермера](01-overview.png)
 
 ## [Статья расходов](02-category.png)
 
 ![Статья расходов](02-category.png)
 
-## [Обзор на телефоне](03-mobile.png)
+## [Кошелёк фермера на телефоне](03-mobile.png)
 
-![Обзор на телефоне](03-mobile.png)
+![Кошелёк фермера на телефоне](03-mobile.png)
 
 ## [Платёж на телефоне](04-mobile-payment.png)
 
@@ -250,9 +250,9 @@
 
 ![Квитанция](08-receipt.png)
 
-## [Счета](09-invoices.png)
+## [Закупки](09-invoices.png)
 
-![Счета](09-invoices.png)
+![Закупки](09-invoices.png)
 
 ## [Строки счёта](10-lines.png)
 
@@ -322,9 +322,9 @@
 
 ![Передача УПД](26-upd.png)
 
-## [Поставки](27-delivery.png)
+## [Закупки к приёмке](27-delivery.png)
 
-![Поставки](27-delivery.png)
+![Закупки к приёмке](27-delivery.png)
 
 ## [Приёмка](28-accept.png)
 

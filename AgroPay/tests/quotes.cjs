@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict')
+const { navigate } = require('./browser.cjs')
 const { chromium, webkit } = require('playwright')
 const [out = 'quotes', port = '8113', engine = 'chromium'] = process.argv.slice(2)
 const url = 'http://127.0.0.1:' + port + '/'
@@ -19,7 +20,7 @@ const url = 'http://127.0.0.1:' + port + '/'
     const panel = page.locator('.quote-panel')
     const mode = page.locator('#quote-mode')
     const prices = async () => {
-      await act('go', 'analytics')
+      await navigate(page, 'analytics')
       if (await page.locator('.map-title summary').isVisible())
         await page.locator('.map-title summary').click()
       await act('insight', 'prices')
@@ -73,7 +74,7 @@ const url = 'http://127.0.0.1:' + port + '/'
     await panel.getByText(/Истекло/).first().waitFor()
     assert.match(await content(), /Подходит только А/)
     await panel.screenshot({ path: out + '/expired.png' })
-    await act('go', 'runs')
+    await navigate(page, 'runs')
     await act('new', 'draft')
     await prices()
     assert.equal(await mode.inputValue(), 'quotes')
