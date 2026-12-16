@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 128" fill="none">
+  <defs>
+    <linearGradient id="fade">
+      <stop stop-color="white" stop-opacity="0"/>
+      <stop offset=".46" stop-color="white"/>
+    </linearGradient>
+    <mask id="edge"><path fill="url(#fade)" d="M0 0h440v128H0z"/></mask>
+    <g id="tree">
+      <path d="M0 0v-12" stroke="#307c65" stroke-width="2"/>
+      <path fill="#5baa82" d="M0-5c-15 0-6-39 0-39S15-5 0-5"/>
+      <path fill="#358c71" d="M0-5v-39c6 0 15 39 0 39"/>
+    </g>
+  </defs>
+  <g mask="url(#edge)">
+    <circle cx="226" cy="59" r="31" fill="#fff4cd" opacity=".54"/>
+    <circle cx="226" cy="59" r="23" fill="#ffda88"/>
+    <path stroke="#579e89" stroke-width="1.8" stroke-linecap="round" d="M271 27q4 0 7 4 2-5 7-6m7-8q3 0 5 3 2-4 5-4"/>
+    <path fill="#bce4cc" d="M0 91Q83 48 158 69T327 62Q384 43 440 49v79H0Z"/>
+    <path fill="#96d3b6" d="M0 106Q131 57 256 82T440 64v64H0Z"/>
+    <use href="#tree" transform="translate(270 86) scale(.76)"/>
+    <use href="#tree" transform="translate(286 86) scale(1.13)"/>
+    <use href="#tree" transform="translate(382 79) scale(1.25)"/>
+    <use href="#tree" transform="translate(400 77) scale(.88)"/>
+    <path fill="#fff8e1" d="M303 86V61l17-15 17 15v25Z"/>
+    <path fill="#bddcc5" d="M337 61h35v25h-35z"/>
+    <path fill="#226f5e" d="m297 63 21-20h37l22 20h-42l-15-14-15 14Z"/>
+    <path fill="#54997a" d="M312 86V68h16v18zm33-17h7v7h-7zm13 0h7v7h-7z"/>
+    <circle cx="320" cy="60" r="3" fill="#448b75"/>
+    <path stroke="#fff8e1" d="m312 68 16 17m0-17-16 17"/>
+    <path fill="#72bf9b" d="M0 128Q129 75 264 82T440 75v53Z"/>
+    <path fill="#acd688" d="M0 90q155-30 346 38H0Z"/>
+    <path fill="#4ba985" d="M132 128C218 116 336 69 440 78v50Z"/>
+    <path fill="#338f77" d="M260 128q98-34 180-32v32Z"/>
+    <path stroke="#d3ebad" stroke-width="3" d="M45 128q74-36 132-34m-59 34q48-24 84-28m-28 28q19-13 42-20"/>
+    <path stroke="#90d1a3" stroke-width="3" d="M209 128q73-30 136-37m-75 37q57-25 100-35m-43 35q43-20 78-29m-19 29q27-14 54-21"/>
+  </g>
+</svg>

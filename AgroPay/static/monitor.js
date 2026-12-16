@@ -22,8 +22,33 @@ function monitorShortcut() {
         : 'Мониторинг'
   return `<button class="control-link ${flagClass()}" aria-label="Мониторинг. ${label}" data-act="openMonitor" title="${label}">${icon('Monitor')}<span>${label}</span></button>`
 }
+// Use the same priority order on the overview and in the filtered register.
+function priorityChecks(rows) {
+  const priority = (r) => {
+    if (r.state === 'late') return 0
+    if (r.state === 'issue') return 1
+    if (r.due || r.submitted) return 2
+    if (r.state === 'soon') return 3
+    return 4
+  }
+  const due = (r) => Date.parse(r.due || r.until) || Infinity
+  return rows.filter((r) => ['late', 'issue', 'soon', 'review'].includes(r.state) || r.due || r.submitted)
+    .sort((a, b) => priority(a) - priority(b) || due(a) - due(b))
+}
+function checkLink(r) {
+  const symbol = { late: 'Clock', issue: 'CircleAlert', soon: 'Calendar' }[r.state] ||
+    (r.shipment ? 'Parcel' : 'Watch')
+  const urgent = r.state === 'late' || r.state === 'issue'
+  const detail = r.due ? remaining({ until: r.due, state: r.state }) : r.action || r.subject
+  const headline = urgent ? r.fact : r.title
+  const sub = [urgent ? r.title : r.fact, detail].filter(Boolean).join(' · ')
+  return btn(badgeIcon(symbol) + `<span><b>${esc(headline)}</b><small>${esc(sub)}</small></span>` + chevron,
+    'check', '', 'priority ' + r.state, r.key)
+}
 function monitorSummary() {
-  return `<button data-act="openMonitor" class="control-summary">${inline('Monitor', 'Мониторинг')}<span class="${countChecks('late') ? 'late' : ''}">Просрочено <b>${countChecks('late')}</b></span><span class="${countChecks('issue') ? 'issue' : ''}">Расхождения <b>${countChecks('issue')}</b></span><span>До 7 дней <b>${countChecks('soon')}</b></span><span>Проверить <b>${countChecks('review')}</b></span>${chevron}</button>`
+  const top = priorityChecks(controlRows()).slice(0, 2)
+  return panel(section('Требует внимания', nextLink('Мониторинг', 'openMonitor')) +
+    (top.length ? top.map(checkLink).join('') : empty('Срочных проверок нет.')), 'attention')
 }
 const checkByKey = (k) => controlRows().find((r) => r.key === k)
 const stateText = (r) => `<span class="check-status ${r.state}">${s.monitor.states[r.state]}</span>`
@@ -46,14 +71,30 @@ function remaining(r) {
       : 'Через ' + t
 }
 function checkCounters() {
-  const statuses = { '': 'Все', ...s.monitor.states }
-  return `<div class="check-counters">${Object.entries(statuses)
-    .filter(([k]) => k !== 'skip' || countChecks(k) || filters.status === k)
-    .map(
-      ([k, t]) =>
-        `<button type="button" data-act="showChecks" aria-pressed="${(filters.status || '') === k}" data-value="${k}"><span>${t}</span><b class="${countChecks(k) ? k : ''}">${countChecks(k)}</b></button>`,
-    )
-    .join('')}</div>`
+  const total = countChecks()
+  const active = filters.status || ''
+  const segments = []
+  let start = 0
+  const buttons = Object.entries(s.monitor.states).map(([key, label]) => {
+    const count = countChecks(key)
+    if (!count && key === 'skip' && active !== key) return ''
+    const share = percentOf(count, total)
+    if (count) {
+      const end = start + share
+      segments.push(`var(--${key}) ${start}% ${end}%`)
+      start = end
+    }
+    return `<button type="button" data-act="showChecks" data-value="${key}" aria-pressed="${active === key}" style="--accent:var(--${key})">
+      <span class="check-name">${esc(label)}</span>
+      <span class="check-amount"><b>${count}</b>${total ? '<small>' + ratio(count, total) + '</small>' : ''}</span>
+    </button>`
+  })
+  const ring = segments.length ? 'conic-gradient(' + segments.join(',') + ')' : 'var(--edge)'
+  return `<div class="check-counters" role="group" aria-label="Фильтр проверок">
+    <button type="button" class="check-total" data-act="showChecks" data-value="" aria-pressed="${!active}">
+      <span class="check-ring" style="background:${ring}"><b>${total}</b></span>
+      <span>Все<span class="check-word"> проверки</span></span>
+    </button>${buttons.join('')}</div>`
 }
 function deadlineList() {
   const dates = controlRows()
@@ -204,6 +245,7 @@ function monitorPage() {
         ...(r.history || []).map((h) => h.note),
       ),
   )
+  const top = priorityChecks(list).slice(0, 3)
   const header = title(
     'Мониторинг',
     btn('Обновить', 'retry', 'RotateCcw', 'quiet') +
@@ -213,6 +255,10 @@ function monitorPage() {
   return (
     header +
     checkCounters() +
+    (top.length
+      ? panel(section('В первую очередь') + '<div class="priority-list">' +
+          top.map(checkLink).join('') + '</div>', 'priorities')
+      : '') +
     lotQueue() +
     section('Реестр проверок · ' + list.length, registryActions()) +
     `<div class="filters check-filters">${searchFilter('Документ, товар или норма')}${select('Основание', 'group', { '': 'Все основания', ...m.groups }, filters.group)}${select('Ответственный', 'owner', { '': 'Все участники', farmer: 'Фермер', bank: 'Банк' }, filters.owner)}${resetFilters()}</div>` +

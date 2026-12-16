@@ -1,6 +1,7 @@
 'use strict'
 let insight = 'map',
   series = 'balance',
+  flowPeriod = 'season',
   increase = '0'
 const sum = (values) => values.reduce((a, b) => a + b, 0)
 const percentOf = (value, total) => (total ? (100 * value) / total : 0)
@@ -10,7 +11,7 @@ const switcher = (labels, action, current) =>
   `<div class="switcher ${action}">${Object.entries(labels)
     .map(
       ([value, text]) =>
-        `<button data-act="${action}" data-value="${esc(value)}" aria-pressed="${value === current}">${text}</button>`,
+        `<button data-act="${action}" data-value="${esc(value)}" aria-pressed="${value === current}">${action === 'insight' ? icon(insightIcons[value]) : ''}${text}</button>`,
     )
     .join('')}</div>`
 
@@ -32,7 +33,9 @@ function plot(points, key, compact = false) {
   const y = (e) => 100 - percentOf(e[key], max)
   const ticks = compact ? [1, 0.5, 0] : [1, 0.75, 0.5, 0.25, 0]
   const label = (e) => date(e.time, { day: 'numeric', month: 'short' })
+  // Balances change only when a posting is made. Keep the stroke and its fill on the same steps.
   const path = points.map((e, i) => (i ? `H${x(i)} V${y(e)}` : `M0 ${y(e)}`)).join(' ')
+  const shade = 'area-' + key
   const axis = ticks
     .map(
       (n) =>
@@ -42,7 +45,9 @@ function plot(points, key, compact = false) {
   const marks = points
     .map((e, i) => {
       const info = `${stamp(e.time)} · ${kinds[e.kind]} · ${money(e[key])}`
-      return `<button class="mark" style="left:${x(i)}%;top:${y(e)}%;--offset:${x(i) < 33 ? -5 : x(i) > 66 ? -95 : -50}%" aria-label="${info}. Открыть запись ${esc(e.id)}" data-act="event" data-value="${e.n}"><span>${label(e)}, ${hm(e.time)} · ${kinds[e.kind]}<b>${money(e[key])}</b></span></button>`
+      return `<button class="mark" style="--x:${x(i)};--y:${y(e)}" aria-label="${info}. Открыть запись ${esc(e.id)}" data-act="event" data-value="${e.n}">
+        <span>${label(e)}, ${hm(e.time)}<b>${money(e[key])}</b>${kinds[e.kind]} · ${esc(e.id)}</span>
+      </button>`
     })
     .join('')
   const short =
@@ -50,7 +55,13 @@ function plot(points, key, compact = false) {
       ? label(points[lastIndex / 2])
       : ''
   return `<div class="plot ${compact ? 'mini' : ''}" role="group" aria-label="${key === 'net' ? 'Чистый расход' : 'Остаток'} после каждой проводки"><div class="gridlines">
- ${axis}<svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${path}" vector-effect="non-scaling-stroke"/></svg>${marks}</div>
+ ${axis}<svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
+   <defs><linearGradient id="${shade}" x2="0" y2="1">
+     <stop stop-color="#31be92" stop-opacity=".31"/><stop offset="1" stop-color="#31be92" stop-opacity=".035"/>
+   </linearGradient></defs>
+   <path d="${path} V100 H0 Z" fill="url(#${shade})" stroke="none"/>
+   <path d="${path}" vector-effect="non-scaling-stroke"/>
+ </svg>${marks}</div>
  <div class="x-axis"><span>${label(points[0])}</span><span>${short}</span><span>${lastIndex && label(points[0]) !== label(points[lastIndex]) ? label(points[lastIndex]) : ''}</span></div></div>`
 }
 const applications = () => s.events.filter((e) => e.kind === 'PAY')
@@ -78,16 +89,23 @@ function overviewCharts() {
   return `<div class="overview-charts"><div>${section('Остаток по проводкам', nextLink('Аналитика', 'insight', 'flow'))}${plot(movement(), 'balance', true)}</div><div>${section('Заявки на оплату · ' + payments.length, nextLink('Разбор', 'insight', 'decisions'))}${decisions(payments)}</div></div>`
 }
 function flow() {
-  const points = movement()
+  // Compute the running totals over the whole stream before selecting the visible dates.
+  const start = periodStart(flowPeriod, localDay(s.time))
+  const points = movement().filter((e) => localDay(e.time) >= start)
   return (
-    section(
-      'Движение по проводкам',
-      switcher({ balance: 'Остаток', net: 'Чистый расход' }, 'series', series),
+    panel(
+      section(
+        'Движение по проводкам',
+        switcher({ balance: 'Остаток', net: 'Чистый расход' }, 'series', series),
+      ) +
+      periodTabs('flowPeriod', flowPeriod) +
+      (points.length || flowPeriod === 'season'
+        ? plot(points, series)
+        : empty('За выбранный период проводок нет')) +
+      (points.length
+        ? '<small>Один шаг по горизонтали — одна проводка. Выберите точку, чтобы открыть запись журнала.</small>'
+        : ''), 'cash-chart',
     ) +
-    plot(points, series) +
-    (points.length
-      ? '<small>Один шаг по горизонтали — одна проводка. Выберите точку, чтобы открыть запись журнала.</small>'
-      : '') +
     section('Проводки · ' + points.length, download('Журнал CSV', 'journal.csv')) +
     table(
       'Дата, МСК|Операция|Контрагент|>Движение|>Остаток|>Чистый расход|*',
@@ -109,7 +127,7 @@ function flow() {
           ),
         ),
       '',
-      'Денежных операций пока нет',
+      'За выбранный период проводок нет',
     )
   )
 }
@@ -211,23 +229,25 @@ function pricing() {
       [gap < 0 ? 'Не хватает аванса' : 'Запас аванса', money(Math.abs(gap))],
       ['Дефицит по статьям', money(shortfall)],
     ]) +
-    section(
-      'Потребность и лимиты',
-      '<span class="key-color">Потребность</span><span class="key-color limit">Лимит</span>',
+    panel(
+      section(
+        'Потребность и лимиты',
+        '<span class="key-color">Потребность</span><span class="key-color limit">Лимит</span>',
+      ) +
+      Object.keys(cats)
+        .map((k) => {
+          const room = p.limits[k] - amounts[k]
+          return btn(
+            `<b>${catLabel(k)}</b><span class="twin-track"><i style="width:${percentOf(amounts[k], maximum)}%"></i><i style="width:${percentOf(p.limits[k], maximum)}%"></i></span><span>${money(amounts[k])}<small>из ${money(p.limits[k])}</small></span><span class="${room < 0 ? 'shortfall' : ''}">${room < 0 ? 'Не хватает' : 'Запас'} <b>${money(Math.abs(room))}</b></span>`,
+            'category',
+            '',
+            'twin',
+            k,
+          )
+        })
+        .join('') +
+      '<small class="explain">Модель для полного объёма сезона по текущим лимитам. Свободные средства одной статьи не покрывают превышение другой автоматически. Договор и проводки не меняются.</small>', 'price-chart',
     ) +
-    Object.keys(cats)
-      .map((k) => {
-        const room = p.limits[k] - amounts[k]
-        return btn(
-          `<b>${catLabel(k)}</b><span class="twin-track"><i style="width:${percentOf(amounts[k], maximum)}%"></i><i style="width:${percentOf(p.limits[k], maximum)}%"></i></span><span>${money(amounts[k])}<small>из ${money(p.limits[k])}</small></span><span class="${room < 0 ? 'shortfall' : ''}">${room < 0 ? 'Не хватает' : 'Запас'} <b>${money(Math.abs(room))}</b></span>`,
-          'category',
-          '',
-          'twin',
-          k,
-        )
-      })
-      .join('') +
-    '<small class="explain">Модель для полного объёма сезона по текущим лимитам. Свободные средства одной статьи не покрывают превышение другой автоматически. Договор и проводки не меняются.</small>' +
     section('Расчёт по позициям') +
     table('Товар|>Объём|>Ориентир 2026|>Смета за ед.|>Цена в модели|>Стоимость', prices, 'prices') +
     `<details class="sources"><summary>Источники и сопоставимость цен</summary><p>Цены 2026 года приведены для сравнения. Для весны 2027 года нужны предложения на конкретную партию с учётом доставки, НДС и даты. В модели меняется цена сметы, округлённая до копейки.</p>${table(
@@ -244,6 +264,7 @@ function pricing() {
     )}</details>`
   )
 }
+const insightIcons = { map: 'Calendar', flow: 'Trend', decisions: 'Decisions', prices: 'Budget' }
 const insightNames = {
   map: 'Карта расходов',
   flow: 'Движение средств',

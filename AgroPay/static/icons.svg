@@ -39,4 +39,64 @@
 <symbol viewBox="0 0 24 24" id="Package"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><polyline points="3.29 7 12 12 20.71 7"/><path d="m7.5 4.27 9 5.15"/></symbol>
 <symbol viewBox="0 0 24 24" id="RotateCcw"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
 <symbol viewBox="0 0 24 24" id="Monitor"><path d="M12 2 3.5 5.5V12c0 4.5 4.5 8.2 8.5 10 4-1.8 8.5-5.5 8.5-10V5.5L12 2Z"/><path d="m7.7 11.8 2.8 2.9 5.9-6"/></symbol>
+<symbol viewBox="0 0 24 24" id="Overview">
+  <g fill="currentColor" fill-opacity=".18">
+    <rect x="2.5" y="2.5" width="8" height="10" rx="2"/><rect x="13.5" y="11.5" width="8" height="10" rx="2"/>
+  </g>
+  <rect x="13.5" y="2.5" width="8" height="6" rx="2"/><rect x="2.5" y="15.5" width="8" height="6" rx="2"/>
+</symbol>
+<symbol viewBox="0 0 24 24" id="Invoice">
+  <path d="M5 2.5 8.5 4l3.5-1.5L15.5 4 19 2.5v19L15.5 20 12 21.5 8.5 20 5 21.5Z" fill="currentColor" fill-opacity=".16"/>
+  <path d="M8.5 8h7m-7 4h7m-7 4h3.2"/>
+</symbol>
+<symbol viewBox="0 0 24 24" id="Parcel">
+  <path d="m12 2 9 5v10l-9 5-9-5V7Z"/><path d="m12 12 9-5v10l-9 5Z" stroke="none" fill="currentColor" fill-opacity=".25"/>
+  <path d="m3 7 9 5 9-5m-9 5v10m-4.5-17.5 9 5v3"/>
+</symbol>
+<symbol viewBox="0 0 24 24" id="Directory">
+  <rect x="4.5" y="2.5" width="16" height="19" rx="3" fill="currentColor" fill-opacity=".15"/>
+  <path d="M2.5 8h4m-4 8h4m3 0a3.5 3 0 0 1 7 0"/><circle cx="13" cy="9" r="2"/>
+</symbol>
+<symbol viewBox="0 0 24 24" id="Watch">
+  <path d="M12 2 21 6v5q0 7-9 11-9-4-9-11V6Z" fill="currentColor" fill-opacity=".17"/>
+  <path d="M6.5 12h3l1.7-4.2 2.2 7.6 1.4-3.4h2.7"/>
+</symbol>
+<symbol viewBox="0 0 24 24" id="Budget">
+  <rect x="4" y="2" width="16" height="20" rx="3.5"/><path d="M4 9.5h16V5.6A3.6 3.6 0 0 0 16.4 2H7.6A3.6 3.6 0 0 0 4 5.6Z" fill="currentColor" fill-opacity=".24"/>
+  <path d="M12 6h4m-8 7.5h.01M8 18h.01M12 13.5h.01M12 18h.01M16 13.5V18" stroke-width="2"/>
+</symbol>
+<symbol viewBox="0 0 24 24" id="Requests">
+  <path d="M6 3h12a3.5 3.5 0 0 1 3.5 3.5v8A3.5 3.5 0 0 1 18 18h-7l-6 4v-4.1a3.5 3.5 0 0 1-2.5-3.4v-8A3.5 3.5 0 0 1 6 3Z" fill="currentColor" fill-opacity=".18"/>
+  <path d="M7.5 8.5h9m-9 4h5"/>
+</symbol>
+<symbol viewBox="0 0 24 24" id="Journal">
+  <rect x="4" y="2.5" width="16" height="19" rx="3"/><path d="M4 5.5q0-3 3-3h2v19H7q-3 0-3-3Z" fill="currentColor" fill-opacity=".23"/>
+  <path d="M2.5 8h3M2.5 16h3M12.5 8h4m-4 4h3"/>
+</symbol>
+<symbol viewBox="0 0 24 24" id="Insights">
+  <path d="M10 3A9.5 9.5 0 1 0 21 14H10Z" fill="currentColor" fill-opacity=".16"/>
+  <path d="M13.5 2A8.5 8.5 0 0 1 22 10.5h-8.5Z" fill="currentColor" fill-opacity=".45"/>
+</symbol>
+<symbol viewBox="0 0 24 24" id="Report">
+  <path d="M7 2h7.5L20 7.5V19q0 3-3 3H7q-3 0-3-3V5q0-3 3-3Z" fill="currentColor" fill-opacity=".15"/>
+  <path d="M14 2v4q0 2 2 2h4M8.5 17v-3m3.5 3v-6m3.5 6v-4"/>
+</symbol>
+<symbol viewBox="0 0 24 24" id="Demo">
+  <rect x="2" y="3.5" width="20" height="14" rx="3" fill="currentColor" fill-opacity=".14"/>
+  <path d="M10 8v5l4.5-2.5Z" fill="currentColor"/><path d="M8 21h8m-4-3.5V21"/>
+</symbol>
+<symbol viewBox="0 0 24 24" id="Runs">
+  <path d="m12 2 10 5.5L12 13 2 7.5Z" fill="currentColor" fill-opacity=".25"/>
+  <path d="m2 12 10 5.5L22 12M2 16.5 12 22l10-5.5"/>
+</symbol>
+<symbol viewBox="0 0 24 24" id="Person">
+  <circle cx="12" cy="12" r="10" fill="currentColor" fill-opacity=".16"/><circle cx="12" cy="9" r="3"/>
+  <path d="M5.5 19.5a6.7 5.5 0 0 1 13 0"/>
+</symbol>
+<symbol viewBox="0 0 24 24" id="Trend">
+  <path d="M3 4v14q0 2 2 2h16M6.5 14l4-5 4 3 6-7m-5 0h5v5"/>
+</symbol>
+<symbol viewBox="0 0 24 24" id="Decisions">
+  <path d="M3 6.5 5 9l4-5m3.5 3H21M3 16.5 5 19l4-5m3.5 3H21"/>
+</symbol>
 </svg>

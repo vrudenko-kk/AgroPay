@@ -327,19 +327,6 @@ main[data-page='terms'] .section .actions .link {
 .reconcile-heading .status:last-child {
   margin-left: auto;
 }
-main .list button {
-  padding: 16px 12px;
-}
-main .list button:hover {
-  background: var(--light);
-}
-.scenario-index {
-  display: inline-block;
-  min-width: 45px;
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 505;
-}
 .scenario-progress {
   width: 100%;
   accent-color: var(--green);
@@ -348,25 +335,6 @@ main .list button:hover {
 }
 main[data-page='demo'] dl {
   max-width: 740px;
-}
-main[data-page='runs'] td:first-child {
-  font-weight: 560;
-}
-main[data-page='runs'] tr:has(td:last-child .status) {
-  background: var(--light);
-}
-main .overview-charts {
-  padding-bottom: 24px;
-  border-bottom: 1px solid var(--line);
-}
-main .overview-charts h2 {
-  font-size: 18px;
-}
-main .switcher.insight {
-  gap: 28px;
-}
-main .switcher.insight button {
-  font-size: 14px;
 }
 main .twin-track i:first-child {
   background: var(--green);
@@ -819,27 +787,6 @@ dialog[data-view='PAY'] input[name='amount'] {
   main .recent td {
     height: auto;
   }
-  main .switcher.insight {
-    display: flex;
-    gap: 12px;
-    overflow: auto;
-    justify-content: start;
-  }
-  main .switcher.insight button {
-    font-size: 12px;
-    flex: none;
-  }
-  .scenario-index {
-    min-width: 30px;
-  }
-  main .list button {
-    padding: 12px 3px;
-    gap: 7px;
-    font-size: 13px;
-  }
-  main .list .inline small {
-    font-size: 11px;
-  }
   dialog,
   dialog:is(
     [data-view='ADD_EXPENSE'],
@@ -971,17 +918,18 @@ dialog[data-view='PAY'] input[name='amount'] {
 }
 @media (max-width: 760px) {
   /* Compact mobile records retain the row action and all amounts. */
-  :is(.mobile-records, #sheet) :is(table, tbody) {
+  :is(.mobile-records, #sheet) :where(table:not(.limits)),
+  :is(.mobile-records, #sheet) :where(table:not(.limits)) tbody {
     display: block;
   }
-  :is(.mobile-records, #sheet) thead {
+  :is(.mobile-records, #sheet) :where(table:not(.limits)) thead {
     position: absolute;
     clip-path: inset(50%);
     width: 1px;
     height: 1px;
     overflow: hidden;
   }
-  :is(.mobile-records, #sheet) tbody tr {
+  :is(.mobile-records, #sheet) :where(table:not(.limits)) tbody tr {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 7px 14px;
@@ -990,10 +938,10 @@ dialog[data-view='PAY'] input[name='amount'] {
     padding: 13px 2px;
     border-bottom: 1px solid var(--line);
   }
-  :is(.mobile-records, #sheet) tbody tr:first-child {
+  :is(.mobile-records, #sheet) :where(table:not(.limits)) tbody tr:first-child {
     border-top: 1px solid var(--line);
   }
-  :is(.mobile-records, #sheet) tbody tr td {
+  :is(.mobile-records, #sheet) :where(table:not(.limits)) tbody tr td {
     text-align: left;
     white-space: normal;
     overflow-wrap: anywhere;
@@ -1015,7 +963,7 @@ dialog[data-view='PAY'] input[name='amount'] {
       main[data-page='terms'],
       main[data-page='tasks'],
       main[data-page='registry'],
-      main[data-page='runs'],
+      main[data-page='report'] table:not(.limits),
       #sheet
     )
     tbody
@@ -1031,6 +979,7 @@ dialog[data-view='PAY'] input[name='amount'] {
   :is(
       main[data-page='invoices'],
       main[data-page='journal'],
+      main[data-page='report'],
       main[data-page='delivery'],
       main[data-page='terms'],
       main[data-page='tasks'],

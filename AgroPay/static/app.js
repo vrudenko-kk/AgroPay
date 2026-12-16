@@ -14,8 +14,60 @@ const views = {
 }
 function render() {
   if (!allowedPages().includes(page)) page = allowedPages()[0]
+  const previous = $('main')
   $('#app').innerHTML = layout(views[page]())
+  animateView(previous)
   document.title = 'AgroPay · ' + (page === 'analytics' ? insightNames[insight] : pages[page][1])
+}
+// A filter or a calendar selection also replaces the DOM. Only animate a new view or series.
+const chartObserver = new IntersectionObserver((entries, observer) => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue
+    entry.target.classList.add('revealed')
+    observer.unobserve(entry.target)
+  }
+}, { rootMargin: '12px 0px' })
+function animateView(previous) {
+  chartObserver.disconnect()
+  const main = $('main')
+  const tab = page === 'analytics' ? insight : ''
+  const range = { map: cal.period, flow: series + flowPeriod, prices: increase }[tab] || ''
+  main.dataset.tab = tab
+  main.dataset.range = range
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+  const pageChanged = previous?.dataset.page !== page
+  const tabChanged = previous?.dataset.tab !== tab
+  if (pageChanged) {
+    main.classList.add('enter-page')
+    const from = previous && $(`nav [data-value="${previous.dataset.page}"]`)
+    const active = $('nav .active')
+    if (from && active) {
+      active.style.setProperty('--travel', from.offsetTop - active.offsetTop + 'px')
+      active.classList.add('enter-nav')
+    }
+  } else if (tabChanged) {
+    const tabs = Object.keys(insightNames)
+    const forward = tabs.indexOf(tab) > tabs.indexOf(previous.dataset.tab)
+    main.style.setProperty('--shift', forward ? '12px' : '-12px')
+    main.classList.add('enter-tab')
+  } else if (range === previous.dataset.range) return
+
+  if (!pageChanged && !tabChanged && tab === 'prices') {
+    const old = previous.querySelectorAll('.twin-track i')
+    main.querySelectorAll('.twin-track i').forEach((bar, index) => {
+      bar.style.setProperty('--old-width', old[index].style.width)
+      bar.classList.add('resize-bar')
+    })
+    return
+  }
+  const charts = '.cal-donut, .week-bars, .cal-compare, .gridlines, .composition, .ranking-track, .twin-track, .limits, .budget-card'
+  main.querySelectorAll(charts).forEach((chart) => {
+    // Start visible charts before the first paint, including when switching series.
+    const rect = chart.getBoundingClientRect()
+    if (rect.top < innerHeight && rect.bottom > 0) chart.classList.add('revealed')
+    else chartObserver.observe(chart)
+  })
 }
 function go(key) {
   dialog.close()
@@ -38,10 +90,19 @@ function toast(t) {
   clearTimeout(last)
   last = setTimeout(() => ($('#toast').hidden = true), 2500)
 }
+async function finishSplash() {
+  const splash = $('#splash')
+  if (!splash) return
+  // The first request and the fill run together. Reduced motion skips both animations.
+  const finished = (el) => Promise.allSettled(el.getAnimations().map((a) => a.finished))
+  await finished($('.plant-fill'))
+  splash.classList.add('leaving')
+  finished(splash).then(() => splash.remove())
+}
 async function api(b = null, to = null) {
   if (document.body.classList.contains('busy')) return
   document.body.classList.add('busy')
-  const timer = setTimeout(() => toast('Загружаем данные…'), 400)
+  const timer = s && setTimeout(() => toast('Загружаем данные…'), 400)
   try {
     const r = await fetch(
       b ? '/api/action' : '/api/state',
@@ -55,6 +116,7 @@ async function api(b = null, to = null) {
     )
     const data = await r.json()
     if (!r.ok) throw Error(data.error === 'INVALID_REQUEST' ? 'Проверьте значения полей.' : data.error)
+    if (!s) await finishSplash()
     if (b?.action === 'preview') return preview(data.event, b)
     const copyRefusal = b?.action === 'new' && b.type === 'copy' && !free &&
       (dialog.open ? $('#sheet [data-copy-invoice]')?.dataset.copyInvoice :
@@ -112,6 +174,7 @@ async function api(b = null, to = null) {
         )
     }
   } catch (err) {
+    $('#splash')?.remove()
     error(
       err instanceof TypeError
         ? 'Не удалось получить данные. Проверьте соединение и обновите страницу.'
@@ -137,7 +200,19 @@ function act(a, v) {
     case 'showChecks':
       filters.status = v
       render()
-      return
+      return $(`[data-act="showChecks"][data-value="${v}"]`)?.focus({ preventScroll: true })
+    case 'invoiceFilter':
+    case 'logFilter':
+      if (a === 'invoiceFilter') filters.paid = v
+      else {
+        delete filters.fromAnalytics
+        delete filters.group
+        delete filters.kind
+        delete filters.result
+        Object.assign(filters, logTabs[v].query)
+      }
+      render()
+      return $(`[data-act="${a}"][data-value="${v}"]`).focus({ preventScroll: true })
     case 'openMonitor':
       dialog.close()
       page = 'monitor'
@@ -154,6 +229,7 @@ function act(a, v) {
       if (v === 'analytics') insight = 'map'
       return go(v)
     case 'month':
+    case 'mapPeriod':
     case 'calDay':
     case 'calWeek':
     case 'calPeriod':
@@ -163,12 +239,15 @@ function act(a, v) {
       insight = v
       if (page !== 'analytics') return go('analytics')
       render()
+      window.scrollTo(0, 0)
       return document
         .querySelector('[data-act="insight"][aria-pressed=true], .map-title summary')
         ?.focus({ preventScroll: true })
     case 'series':
+    case 'flowPeriod':
     case 'increase':
       if (a === 'increase') increase = v
+      else if (a === 'flowPeriod') flowPeriod = v
       else series = v
       render()
       return document
@@ -176,7 +255,7 @@ function act(a, v) {
         .focus({ preventScroll: true })
     case 'trace':
       page = 'journal'
-      filters = JSON.parse(v)
+      filters = { ...JSON.parse(v), fromAnalytics: true }
       render()
       return window.scrollTo(0, 0)
     case 'reset':
@@ -319,6 +398,7 @@ function act(a, v) {
 }
 document.addEventListener('click', (e) => {
   if (!e.target.closest('.map-menu')) closeMapMenus()
+  if (e.target.dataset.slice) return mapCategory(e.target.dataset.slice)
   const el = e.target.closest('[data-act]')
   if (el) act(el.dataset.act, el.dataset.value)
   else if (!e.target.closest('aside')) document.body.classList.remove('menu')
@@ -339,6 +419,10 @@ document.addEventListener('change', (e) => {
     x = el.value
   if (el.closest('.filters')) {
     if (n === 'query') return
+    if (n === 'result') {
+      delete filters.group
+      delete filters.kind
+    }
     filters[n] = x
     render()
     return
@@ -387,7 +471,7 @@ document.addEventListener('submit', (e) => {
     b = Object.fromEntries(new FormData(f))
   b.action = f.dataset.action
   for (const k of ['start', 'end', 'date', 'value', 'until', 'arrived', 'settled'])
-    if (f.elements[k]?.getAttribute('type') === 'datetime-local' && b[k]) b[k] += '+03:00'
+    if (f.elements[k]?.type === 'datetime-local' && b[k]) b[k] += '+03:00'
   if (b.kind === 'PAY') b.key = b.keyField
   if (b.kind === 'INVOICE') {
     b.lines = Array.from(f.querySelectorAll('.line'), (line) =>

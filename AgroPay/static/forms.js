@@ -16,23 +16,36 @@ const comment = () => field('Основание', 'note')
 const amount = (l, n, x) => field(l, n, x, 'number', 'min="0" step="0.01" required')
 const when = (l, n, x) => field(l, n, iso(x), 'datetime-local', 'required step="1"')
 function chooseRole() {
+  const options = [
+    ['farmer', 'Sprout', 'Оплата счетов и приёмка поставок'],
+    ['bank', 'Landmark', 'Условия аванса, лимиты и контроль'],
+    ['supplier', 'Store', 'Выставление счетов и передача УПД'],
+  ]
+  const choices = options.map(([key, symbol, description]) =>
+    `<label class="role-choice">
+      ${badgeIcon(symbol)}
+      <span><b>${roles[key]}</b>${key === role ? '<small>Текущая</small>' : ''}
+        <span>${description}</span></span>
+      <input type="radio" name="value" value="${key}" ${key === role ? 'checked' : ''}>
+    </label>`
+  ).join('')
   modal(
     'Активная роль',
     form(
       '',
-      grid(
-        select('Кабинет', 'value', rolesUI(), role) +
-          select('Поставщик', 'seller', sellers(), supplier ? state.actor : 'D04'),
-      ),
+      `<div class="role-options" role="radiogroup" aria-labelledby="sheet-title">${choices}</div>` +
+        select('Поставщик', 'seller', sellers(), supplier ? state.actor : 'D04'),
       'Переключить',
       'role',
     ),
   )
   showSeller()
+  $('#sheet input[name=value]:checked').focus({ preventScroll: true })
 }
-const rolesUI = () => ({ farmer: 'Фермер', bank: 'Банк', supplier: 'Поставщик' })
 function showSeller() {
-  $('#sheet [name=seller]').parentElement.hidden = $('#sheet [name=value]').value !== 'supplier'
+  const seller = $('#sheet [name=seller]')
+  seller.disabled = $('#sheet input[name=value]:checked').value !== 'supplier'
+  seller.parentElement.hidden = seller.disabled
 }
 function invoice(id) {
   const i = s.invoices[id],

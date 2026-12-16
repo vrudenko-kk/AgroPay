@@ -45,6 +45,7 @@ const errors = [],
     )
     assert.ok(!(await page.locator('#error .bad').count()), name + ' form error')
     await page.screenshot({
+      animations: 'disabled',
       path: out + '/' + name + '.png',
       fullPage: !(await page.locator('dialog[open]').count()),
     })
@@ -52,7 +53,7 @@ const errors = [],
   }
   async function role(v, seller) {
     await click('aside [data-act=role]')
-    await change('value', v)
+    await page.locator(`dialog input[name=value][value="${v}"]`).check()
     if (seller) await change('seller', seller)
     await submit()
   }

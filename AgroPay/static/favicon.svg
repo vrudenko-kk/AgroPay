@@ -1,1 +1,11 @@
-<svg width="32" height="32" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="#0f7464" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 22V14C12 6 18 3 22 3Q22 14 12 14C12 8 6 6 2 6Q2 15 12 15M6 22H18"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <defs>
+    <linearGradient id="leaf" x2="0" y2="1">
+      <stop stop-color="#a8f3bc"/><stop offset="1" stop-color="#29caa2"/>
+    </linearGradient>
+  </defs>
+  <circle cx="28" cy="18" r="10" fill="#ffcd76"/>
+  <path fill="url(#leaf)" d="M45 52C41 25 60 8 91 6c-1 29-14 48-36 49 4-12 12-23 23-34C60 32 51 49 51 67h-7c0-6-1-10 1-15Z"/>
+  <path fill="#62dec0" d="M40 58C19 58 7 47 4 30c22-1 36 6 39 22-6-6-13-10-23-13 10 5 16 11 20 19Z"/>
+  <path fill="#36c6a5" d="M7 77q41-31 82 0Q48 60 7 77Zm10 9q31-23 62 0-31-11-62 0Z"/>
+</svg>

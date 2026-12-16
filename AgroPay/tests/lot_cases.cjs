@@ -44,7 +44,7 @@ async function run() {
   }
   const role = async (value) => {
     await click('aside [data-act=role]')
-    await page.locator('dialog [name=value]').selectOption(value)
+    await page.locator(`dialog input[name=value][value="${value}"]`).check()
     await submit()
     if (value !== 'supplier') await act('go', 'monitor')
   }

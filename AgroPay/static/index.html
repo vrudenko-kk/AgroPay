@@ -10,6 +10,8 @@
     <link rel="stylesheet" href="/static/calendar.css" />
     <link rel="stylesheet" href="/static/workspace.css" />
     <link rel="stylesheet" href="/static/monitor.css" />
+    <link rel="stylesheet" href="/static/panels.css" />
+    <link rel="stylesheet" href="/static/motion.css" />
     <script src="/static/common.js" defer></script>
     <script src="/static/views.js" defer></script>
     <script src="/static/forms.js" defer></script>
@@ -21,7 +23,24 @@
     <script src="/static/app.js" defer></script>
   </head>
   <body>
-    <div id="app"><div class="notice">Загружаем данные аванса…</div></div>
+    <div id="splash" role="status">
+      <svg class="fields" viewBox="0 0 1440 280" preserveAspectRatio="none" aria-hidden="true">
+        <g id="furrows">
+          <path d="M0 16C410 16 620 255 1440 255M0 30C400 30 590 274 1440 274M0 44C390 44 560 293 1440 293"/>
+        </g>
+        <use href="#furrows" y="42"/><use href="#furrows" y="84"/><use href="#furrows" y="126"/>
+        <g transform="translate(1440 55) scale(-1 1)">
+          <use href="#furrows"/><use href="#furrows" y="42"/><use href="#furrows" y="84"/>
+        </g>
+      </svg>
+      <div class="splash-mark" aria-hidden="true">
+        <img src="/static/favicon.svg" alt="" />
+        <img class="plant-fill" src="/static/favicon.svg" alt="" />
+      </div>
+      <strong>Agro<span>Pay</span></strong>
+      <div class="splash-message">Загружаем данные аванса<span aria-hidden="true">…</span></div>
+    </div>
+    <div id="app"></div>
     <dialog aria-labelledby="sheet-title"><div id="sheet"></div></dialog>
     <div id="toast" role="status" hidden></div>
   </body>
