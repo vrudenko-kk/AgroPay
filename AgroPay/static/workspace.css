@@ -1,0 +1,1140 @@
+/* Operational screens share the expense map's type, colour and navigation. */
+aside:not(.bank-nav) {
+  --slot: clamp(54px, 7.6vh, 80px);
+}
+nav .active {
+  font-weight: 620;
+}
+main:not(:has(.expense-map)) h1 {
+  font-size: 28px;
+  letter-spacing: -0.044em;
+}
+main .title {
+  margin: 29px 0 24px;
+}
+main .section {
+  margin: 28px 0 14px;
+}
+main .section h2 {
+  font-size: 20px;
+}
+main .title .actions :is(.outline, .primary),
+main .title > .primary {
+  min-height: 43px;
+  padding-inline: 17px;
+  font-size: 14px;
+}
+main .title .actions svg,
+main .title > .primary svg {
+  width: 17px;
+  height: 17px;
+}
+main .section .actions {
+  gap: 20px;
+  font-size: 14px;
+}
+main .section .actions svg {
+  width: 16px;
+  height: 16px;
+}
+.summary {
+  background: var(--light);
+  border: 0;
+  border-radius: 7px;
+  padding: 20px 0;
+}
+.summary .stat {
+  padding-inline: clamp(16px, 1.7vw, 30px);
+  border-color: var(--line);
+}
+.stat small {
+  font-weight: 510;
+  font-size: 13px;
+}
+.stat b,
+.stat:first-child b {
+  font-size: clamp(19px, 1.69vw, 26px);
+  font-weight: 650;
+}
+.stat:first-child b {
+  color: var(--green);
+}
+main .status,
+#sheet .status {
+  font-size: 13px;
+  gap: 7px;
+}
+main .status:before,
+#sheet .status:before {
+  width: 7px;
+  height: 7px;
+}
+main th {
+  background: var(--light);
+  color: var(--muted);
+  font-weight: 570;
+}
+main table {
+  font-size: 14px;
+}
+main td,
+main th {
+  padding-inline: 14px;
+}
+main td {
+  height: 47px;
+  padding-block: 10px;
+}
+main :is(.recent, .limits) td {
+  font-size: 14px;
+  height: 46px;
+}
+main tr[data-act]:hover .arrow {
+  color: var(--green);
+}
+main tr[data-act]:focus-visible {
+  outline-offset: -2px;
+}
+main td b {
+  font-weight: 605;
+}
+main td small {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+main .arrow svg {
+  width: 16px;
+  height: 16px;
+}
+main .bar {
+  height: 7px;
+  background: #e5edef;
+  margin-right: 12px;
+}
+main .bar i {
+  background: var(--cat, var(--green));
+}
+main .percent {
+  font-size: 13px;
+  color: var(--muted);
+}
+main .empty,
+dialog .empty {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted);
+  background: var(--light);
+  padding: 27px 18px;
+  border-radius: 5px;
+}
+main .notice {
+  font-size: 14px;
+  border-radius: 5px;
+  line-height: 1.55;
+}
+main[data-page='journal'] td small {
+  max-width: 235px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+main[data-page='registry'] .wrap {
+  width: auto;
+  max-width: 380px;
+}
+main td .link {
+  margin-right: 8px;
+}
+main .register-info {
+  display: flex;
+  align-items: center;
+  gap: 10px 0;
+  flex-wrap: wrap;
+  margin: 18px 0;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 475;
+}
+.register-info > div {
+  padding-inline: 18px;
+  border-left: 1px solid var(--line);
+  line-height: 1.2;
+}
+.register-info > div:first-child {
+  padding-left: 0;
+  border: 0;
+}
+.register-info b {
+  color: var(--text);
+  font-size: 14px;
+  margin-left: 6px;
+  font-weight: 620;
+}
+.filters {
+  grid-template-columns: minmax(190px, 1.25fr) repeat(3, minmax(118px, 1fr)) auto;
+  gap: 12px;
+  margin: 0 0 20px;
+}
+.filters.log-filters {
+  grid-template-columns:
+    minmax(160px, 1fr) minmax(125px, 0.85fr) minmax(150px, 1.1fr) 152px minmax(128px, 1fr)
+    auto;
+}
+.filters:not(:has([name='seller'])) {
+  grid-template-columns: 1.4fr 1fr 1fr auto;
+}
+.filters .quiet {
+  padding: 8px;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.filters .quiet:hover {
+  color: var(--green);
+}
+.filters .quiet svg {
+  width: 16px;
+  height: 16px;
+}
+.search-field span {
+  position: relative;
+  display: block;
+}
+.search-field svg {
+  position: absolute;
+  left: 12px;
+  top: 17px;
+  color: var(--muted);
+  width: 17px;
+  height: 17px;
+  pointer-events: none;
+}
+.search-field input {
+  padding-left: 37px;
+}
+.cat-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--text);
+  font-weight: 515;
+  max-width: 285px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+.cat-label i {
+  height: 9px;
+  width: 9px;
+  flex: none;
+  border-radius: 2px;
+  background: var(--cat, #81959d);
+}
+.cat-label + .cat-label {
+  margin-left: 10px;
+}
+[class^='cat-EXT'] {
+  --cat: #b45452;
+}
+[class^='cat-EXT']:is([class$='4'], [class$='9']) {
+  --cat: #4383a6;
+}
+[class^='cat-EXT']:is([class$='5'], [class$='0']) {
+  --cat: #798843;
+}
+[class^='cat-EXT']:is([class$='6'], [class$='1']) {
+  --cat: #af5a8a;
+}
+[class^='cat-EXT']:is([class$='7'], [class$='2']) {
+  --cat: #467975;
+}
+.cal-category span:nth-child(2) {
+  overflow-wrap: anywhere;
+}
+.cal-category i {
+  flex: none;
+}
+.budget-strip {
+  display: flex;
+  gap: 3px;
+  overflow: hidden;
+  border-radius: 3px;
+  margin-block: 16px 20px;
+}
+.budget-strip i {
+  display: block;
+  min-width: 2px;
+  height: 12px;
+  background: var(--cat);
+}
+.budget-table td {
+  height: 52px;
+}
+.budget-table td:first-child small {
+  max-width: 365px;
+  white-space: normal;
+}
+.credit {
+  color: var(--green);
+}
+.proposal {
+  margin-top: 20px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--line);
+}
+.proposal .section {
+  margin-bottom: 6px;
+}
+main[data-page='terms'] .section .actions .link {
+  font-size: 13px;
+}
+.reconcile-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 0 18px;
+  border-block: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--muted);
+  gap: 10px;
+}
+.reconcile-line b {
+  display: block;
+  color: var(--text);
+  font-size: clamp(17px, 1.45vw, 23px);
+  letter-spacing: -0.04em;
+  margin-top: 5px;
+  font-weight: 630;
+  white-space: nowrap;
+}
+.reconcile-line i {
+  font-style: normal;
+  font-size: 21px;
+  font-weight: 470;
+}
+.reconcile-line div:last-child b {
+  color: var(--green);
+}
+.reconcile-heading {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  margin-top: 16px;
+  font-size: 13px;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+.reconcile-heading .status:last-child {
+  margin-left: auto;
+}
+main .list button {
+  padding: 16px 12px;
+}
+main .list button:hover {
+  background: var(--light);
+}
+.scenario-index {
+  display: inline-block;
+  min-width: 45px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 505;
+}
+.scenario-progress {
+  width: 100%;
+  accent-color: var(--green);
+  height: 8px;
+  margin-top: 20px;
+}
+main[data-page='demo'] dl {
+  max-width: 740px;
+}
+main[data-page='runs'] td:first-child {
+  font-weight: 560;
+}
+main[data-page='runs'] tr:has(td:last-child .status) {
+  background: var(--light);
+}
+main .overview-charts {
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--line);
+}
+main .overview-charts h2 {
+  font-size: 18px;
+}
+main .switcher.insight {
+  gap: 28px;
+}
+main .switcher.insight button {
+  font-size: 14px;
+}
+main .twin-track i:first-child {
+  background: var(--green);
+}
+main .twin-track i + i {
+  background: #95b7bf;
+}
+main .key-color.limit:before {
+  background: #95b7bf;
+}
+main .key-color:not(.limit):before {
+  background: var(--green);
+}
+main .twin b .cat-label {
+  font-size: 14px;
+}
+main .ranking {
+  font-size: 14px;
+}
+main .plot svg {
+  stroke: var(--green);
+}
+/* Forms and confirmations */
+dialog {
+  width: min(656px, calc(100vw - 36px));
+  max-width: none;
+  max-height: 94dvh;
+  border-radius: 8px;
+  box-shadow: 0 16px 70px #09273624;
+}
+dialog::backdrop {
+  background: #0a263554;
+}
+dialog:is(
+  [data-view='ADD_EXPENSE'],
+  [data-view='PROPOSE'],
+  [data-view='CONFIG'],
+  [data-view='PAY'],
+  [data-view='SIGN']
+) {
+  width: min(714px, calc(100vw - 36px));
+}
+#sheet {
+  --inset: 26px;
+  padding: 0 var(--inset) 20px;
+  font-size: 14px;
+}
+#sheet > .row:first-child {
+  position: sticky;
+  top: 0;
+  background: white;
+  z-index: 2;
+  padding: 16px var(--inset);
+  margin: 0 calc(-1 * var(--inset)) 19px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: nowrap;
+}
+#sheet h2 {
+  font-size: 21px;
+  overflow-wrap: anywhere;
+}
+#sheet h3 {
+  font-size: 16px;
+  font-weight: 640;
+  margin: 15px 0 10px;
+}
+#sheet > .row:first-child button {
+  width: 33px;
+  height: 33px;
+  color: var(--muted);
+  border-radius: 4px;
+  margin-right: -6px;
+  flex: none;
+}
+#sheet > .row:first-child button:hover {
+  background: var(--light);
+  color: var(--text);
+}
+#sheet footer {
+  position: sticky;
+  bottom: -1px;
+  background: white;
+  z-index: 1;
+  margin: 20px calc(-1 * var(--inset)) -20px;
+  padding: 15px var(--inset);
+  border-top: 1px solid var(--line);
+  align-items: center;
+}
+#sheet footer:empty {
+  display: none;
+}
+#sheet footer .quiet {
+  color: var(--muted);
+}
+#sheet .primary {
+  min-height: 41px;
+}
+#sheet p {
+  line-height: 1.55;
+}
+#sheet label,
+#sheet .muted,
+.filters label {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 550;
+}
+input,
+select {
+  padding: 9px 12px;
+  border-radius: 5px;
+  min-height: 41px;
+  font-size: 14px;
+  border-color: #c8d8de;
+  transition:
+    border-color 0.14s,
+    box-shadow 0.14s;
+  scroll-margin-block: 86px;
+}
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--green);
+  box-shadow: 0 0 0 2px #0f746420;
+}
+input:hover:not(:focus),
+select:hover:not(:focus) {
+  border-color: #8ba3ad;
+}
+input[type='number'] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input::placeholder {
+  color: #74878e;
+}
+select {
+  appearance: none;
+  background: white url(select.svg) no-repeat right 12px center / 16px;
+  padding-right: 34px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#sheet label[hidden] {
+  display: none;
+}
+#sheet .grid:has(label[hidden]),
+#sheet .grid:has(> label:only-child) {
+  grid-template-columns: 1fr;
+}
+#sheet .grid {
+  gap: 13px 16px;
+}
+#sheet label:has([name='keyField']) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+}
+#sheet input[name='keyField'] {
+  width: 180px;
+  text-align: right;
+  margin: 0;
+  min-height: 32px;
+  padding: 4px 8px;
+  font-size: 13px;
+}
+#sheet form > small {
+  margin-top: 11px;
+  font-size: 12.5px;
+}
+#sheet dl dt,
+#sheet dl dd {
+  padding-block: 10px;
+}
+#sheet dl dd {
+  font-weight: 570;
+}
+#sheet .notice {
+  font-size: 14px;
+  line-height: 1.5;
+  border-radius: 5px;
+  margin-block: 12px;
+}
+#sheet .notice small {
+  font-size: 12px;
+  margin-top: 5px;
+}
+#sheet .notice p {
+  margin: 7px 0;
+}
+#sheet #error:not(:empty) {
+  margin-top: 24px;
+}
+#sheet .actions {
+  font-size: 14px;
+}
+#sheet .scroll + button.link {
+  margin-top: 16px;
+}
+.order-summary,
+.funding,
+.receipt-top {
+  background: var(--light);
+  border-radius: 5px;
+  padding: 15px 17px;
+  margin: 15px 0;
+}
+.order-summary,
+.receipt-top,
+.funding > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.order-summary span {
+  color: var(--muted);
+}
+.order-summary b,
+.funding b {
+  font-weight: 640;
+  font-size: 17px;
+  letter-spacing: -0.035em;
+}
+#payment-available {
+  padding-block: 12px;
+}
+#payment-available span {
+  font-size: 13px;
+}
+#payment-available b {
+  font-size: 14px;
+  margin-left: 4px;
+  color: var(--text);
+}
+#payment-available .bad,
+#payment-available .bad b {
+  color: var(--red);
+}
+.payment-lines {
+  margin-top: 14px;
+}
+#sheet :is(input[name='amount'], input[name='price'], input[name='cap']) {
+  font-weight: 580;
+  font-variant-numeric: tabular-nums;
+}
+dialog[data-view='PAY'] input[name='amount'] {
+  color: var(--green);
+  font-size: 16px;
+  padding-block: 7px;
+}
+.funding {
+  display: grid;
+  gap: 8px;
+}
+.funding > div span {
+  color: var(--muted);
+}
+.funding p {
+  margin: 0;
+}
+.budget-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(88px, 0.65fr) minmax(110px, 1fr);
+  align-items: center;
+  gap: 18px;
+  border-top: 1px solid var(--line);
+  padding-block: 10px;
+}
+.budget-row.draft {
+  grid-template-columns: 1fr minmax(105px, 29%);
+}
+.budget-row > div b {
+  display: block;
+  margin: 4px 0 0 18px;
+  font-size: 15px;
+}
+.budget-row label {
+  font-size: 12px;
+}
+.budget-row input {
+  text-align: right;
+}
+#allocation-total {
+  font-size: 13px;
+  font-weight: 560;
+  color: var(--green);
+}
+#allocation-total.bad {
+  color: var(--red);
+}
+.receipt-top {
+  background: #eef7f4;
+  margin-top: 0;
+}
+.receipt-top.decline {
+  background: #fff2ee;
+}
+.receipt-top b {
+  display: block;
+  margin-top: 3px;
+  font-size: 26px;
+  letter-spacing: -0.04em;
+}
+.explanation span {
+  float: right;
+  font-size: 12px;
+  color: var(--muted);
+}
+.explanation p {
+  margin: 7px 0 0;
+}
+.line {
+  padding-block: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.line .row {
+  gap: 5px;
+  font-size: 14px;
+}
+.line .grid {
+  margin-top: 10px;
+}
+#sheet .line-cost {
+  color: var(--green);
+}
+@media (max-width: 1150px) {
+  main .filters,
+  main .filters.log-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  main td,
+  main th {
+    padding-inline: 10px;
+  }
+  .summary .stat {
+    padding-inline: 13px;
+  }
+  .stat b,
+  .stat:first-child b {
+    font-size: 18px;
+  }
+}
+@media (max-width: 860px) {
+  .reconcile-line {
+    display: grid;
+    grid-template-columns: 16px 1fr;
+    gap: 0 10px;
+  }
+  .reconcile-line div {
+    grid-column: 2;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    align-items: center;
+    padding-block: 6px;
+  }
+
+  .reconcile-line i {
+    grid-column: 1;
+    text-align: center;
+  }
+  .reconcile-line b {
+    font-size: 16px;
+    margin: 0;
+  }
+}
+@media (max-width: 760px) {
+  main:not(:has(.expense-map)) h1 {
+    font-size: 22px;
+  }
+  main .title {
+    margin: 20px 0 15px;
+    gap: 12px;
+  }
+  main .title .actions {
+    gap: 7px;
+  }
+  main .title .actions :is(.outline, .primary),
+  main .title > .primary {
+    min-height: 38px;
+    font-size: 13px;
+    padding-inline: 10px;
+  }
+  main .section {
+    gap: 9px;
+    margin: 21px 0 12px;
+  }
+  main .section .actions {
+    gap: 14px;
+  }
+  main .section h2 {
+    font-size: 18px;
+  }
+  .summary {
+    padding: 14px 0;
+    gap: 16px 0;
+  }
+  .stat b,
+  .stat:first-child b {
+    font-size: clamp(15px, 4vw, 19px);
+    white-space: normal;
+  }
+  .stat small {
+    font-size: 12px;
+  }
+  main .register-info {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    margin: 14px 0;
+    gap: 12px;
+  }
+  .register-info > div {
+    padding: 0;
+    border: 0;
+  }
+  .register-info b {
+    display: block;
+    margin: 4px 0 0;
+  }
+  main .filters,
+  main .filters.log-filters,
+  main .filters:not(:has([name='seller'])) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .filters .search-field {
+    grid-column: 1/-1;
+  }
+  main .filters.log-filters .quiet {
+    grid-column: 1/-1;
+    justify-self: end;
+    min-height: 30px;
+  }
+  main td,
+  main th,
+  main :is(.limits, .recent) td {
+    font-size: 13px;
+    padding: 8px;
+  }
+  main .recent td {
+    height: auto;
+  }
+  main .switcher.insight {
+    display: flex;
+    gap: 12px;
+    overflow: auto;
+    justify-content: start;
+  }
+  main .switcher.insight button {
+    font-size: 12px;
+    flex: none;
+  }
+  .scenario-index {
+    min-width: 30px;
+  }
+  main .list button {
+    padding: 12px 3px;
+    gap: 7px;
+    font-size: 13px;
+  }
+  main .list .inline small {
+    font-size: 11px;
+  }
+  dialog,
+  dialog:is(
+    [data-view='ADD_EXPENSE'],
+    [data-view='PROPOSE'],
+    [data-view='CONFIG'],
+    [data-view='PAY'],
+    [data-view='SIGN']
+  ) {
+    width: 100%;
+    max-height: 96dvh;
+    border-radius: 10px 10px 0 0;
+    margin: auto 0 0;
+  }
+  #sheet {
+    --inset: 16px;
+  }
+  #sheet > .row:first-child {
+    padding-block: 10px;
+    margin-bottom: 14px;
+  }
+  #sheet h2 {
+    font-size: 19px;
+  }
+  #sheet .grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  #sheet .line .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #sheet footer {
+    padding-block: 12px max(12px, env(safe-area-inset-bottom));
+    gap: 7px;
+  }
+  #sheet footer button {
+    font-size: 13px;
+    padding-inline: 11px;
+    flex: 1 1 auto;
+  }
+  #sheet dl {
+    grid-template-columns: minmax(90px, 33%) 1fr;
+    font-size: 13px;
+  }
+  #sheet .order-summary {
+    padding: 11px 12px;
+  }
+  #sheet input,
+  #sheet select {
+    font-size: 16px;
+    min-width: 0;
+    max-width: 100%;
+  }
+  #sheet input[type='datetime-local'] {
+    appearance: none;
+  }
+  #sheet .budget-row {
+    grid-template-columns: 1fr 1.25fr;
+    gap: 8px;
+  }
+  #sheet .budget-row:not(.draft) > div {
+    grid-column: 1/-1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  #sheet .budget-row.draft {
+    grid-template-columns: 1fr 100px;
+  }
+  #sheet .budget-row > div b {
+    margin: 0;
+    font-size: 14px;
+  }
+  #sheet .funding {
+    font-size: 13px;
+    padding: 10px;
+  }
+  #sheet .funding b {
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  #sheet .receipt-top b {
+    font-size: 22px;
+  }
+  #sheet .explanation span {
+    float: none;
+    display: block;
+    margin-top: 4px;
+  }
+  .cat-label {
+    max-width: 170px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  input,
+  select {
+    transition: none;
+  }
+}
+
+#sheet [data-act='end'] {
+  margin-top: 10px;
+  font-size: 13px;
+}
+#sheet form:has(+ .notice) footer {
+  position: static;
+  margin-bottom: 0;
+}
+#sheet .budget-table td:first-child {
+  min-width: 130px;
+}
+#sheet .budget-table td:first-child small {
+  max-width: 220px;
+}
+#sheet #error:not(:empty) {
+  scroll-margin-bottom: 88px;
+}
+#sheet form:has(~ #error:not(:empty)) footer {
+  margin-bottom: 0;
+}
+.cal-category span:nth-child(2) {
+  min-width: 0;
+}
+.month-grid .day-mark i {
+  min-width: 3px;
+  flex-shrink: 1;
+}
+.month-grid .day-mark {
+  max-width: 100%;
+}
+@media (max-width: 760px) {
+  /* Compact mobile records retain the row action and all amounts. */
+  :is(.mobile-records, #sheet) :is(table, tbody) {
+    display: block;
+  }
+  :is(.mobile-records, #sheet) thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  :is(.mobile-records, #sheet) tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px 14px;
+    align-items: start;
+    position: relative;
+    padding: 13px 2px;
+    border-bottom: 1px solid var(--line);
+  }
+  :is(.mobile-records, #sheet) tbody tr:first-child {
+    border-top: 1px solid var(--line);
+  }
+  :is(.mobile-records, #sheet) tbody tr td {
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-width: 0;
+    display: block;
+    height: auto;
+    border: 0;
+    padding: 0;
+    font-size: 13px;
+    line-height: 1.35;
+    width: auto;
+  }
+  :is(.mobile-records, #sheet) td .wrap {
+    min-width: 0;
+    max-width: none;
+  }
+  :is(
+      main[data-page='delivery'],
+      main[data-page='terms'],
+      main[data-page='tasks'],
+      main[data-page='registry'],
+      main[data-page='runs'],
+      #sheet
+    )
+    tbody
+    tr
+    td[data-label]:not([data-label='']):before {
+    content: attr(data-label);
+    display: block;
+    font-size: 11px;
+    font-weight: 490;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+  :is(
+      main[data-page='invoices'],
+      main[data-page='journal'],
+      main[data-page='delivery'],
+      main[data-page='terms'],
+      main[data-page='tasks'],
+      #sheet
+    )
+    tbody
+    tr
+    td.arrow {
+    display: none;
+  }
+  :is(main[data-page='terms'], #sheet) table.budget-table tbody tr {
+    grid-template-columns: 1fr 1fr;
+    gap: 9px 14px;
+  }
+  :is(main[data-page='terms'], #sheet) table.budget-table tbody tr td:first-child {
+    grid-column: 1/-1;
+    max-width: none;
+  }
+  :is(main[data-page='terms'], #sheet) table.budget-table tbody tr td:first-child:before,
+  :is(main[data-page='terms'], #sheet) table.budget-table tbody tr td:nth-child(2):before {
+    display: none;
+  }
+  :is(main[data-page='terms'], #sheet) table.budget-table tbody tr td:nth-child(2) {
+    position: absolute;
+    top: 14px;
+    right: 0;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .budget-table .cat-label {
+    max-width: 78%;
+    font-weight: 610;
+    font-size: 14px;
+  }
+  #sheet .budget-table td:first-child small,
+  .budget-table td:first-child small {
+    max-width: 100%;
+    font-size: 12px;
+  }
+  main[data-page='invoices'] tbody tr td:nth-child(5) {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: right;
+  }
+  main[data-page='invoices'] tbody tr td:nth-child(3) {
+    text-align: right;
+  }
+  main[data-page='invoices'] tbody tr td:nth-child(4) {
+    grid-column: 1/-1;
+  }
+  main[data-page='invoices'] tbody tr {
+    gap: 6px 12px;
+  }
+  main[data-page='journal'] tbody tr td:nth-child(2) {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  main[data-page='journal'] tbody tr td:nth-child(6) {
+    grid-column: 2;
+    grid-row: 1;
+    font-weight: 620;
+    text-align: right;
+  }
+  main[data-page='journal'] tbody tr td:nth-child(7) {
+    grid-column: 2;
+    grid-row: 2;
+    text-align: right;
+  }
+  main[data-page='journal'] tbody tr td:nth-child(7):before {
+    content: 'Баланс ';
+    color: var(--muted);
+    font-size: 12px;
+  }
+  main[data-page='journal'] tbody tr td:nth-child(4) {
+    grid-column: 2;
+    grid-row: 3;
+    text-align: right;
+  }
+  main[data-page='journal'] tbody tr td:nth-child(5) {
+    grid-column: 1/-1;
+  }
+  main[data-page='journal'] tbody tr td:first-child {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  #sheet .payment-lines tbody tr {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  #sheet .payment-lines tbody tr td:first-child {
+    grid-column: 1/-1;
+    font-weight: 560;
+  }
+  #sheet .payment-lines tbody tr td:first-child:before {
+    display: none;
+  }
+  main[data-page='tasks'] tbody tr td:first-child,
+  main[data-page='tasks'] tbody tr td:last-child {
+    grid-column: 1/-1;
+  }
+  main .register-info > div {
+    font-size: 12px;
+  }
+  main .register-info b {
+    font-size: 14px;
+  }
+}

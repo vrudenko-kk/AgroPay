@@ -1,0 +1,28 @@
+<!doctype html><html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgroPay · Комплект для защиты</title><link rel="icon" href="AgroPay/static/favicon.svg">
+<style>
+@font-face{font-family:Inter;src:url(AgroPay/static/latin.woff2)}
+@font-face{font-family:Inter;src:url(AgroPay/static/cyrillic.woff2);unicode-range:U+0400-052F}
+body{font:16px/1.5 Inter,system-ui;color:#112e3b;max-width:890px;margin:6vh auto;padding:0 5%}
+h1{font-size:28px;letter-spacing:-.03em;margin:0}
+p{color:#455756;max-width:72ch}strong,a{color:#0f7464}
+a{font-weight:560;text-decoration:none}a:hover{text-decoration:underline}
+h2{font-size:18px;margin-top:32px}
+nav{display:flex;gap:12px;flex-wrap:wrap;margin:22px 0}
+nav a{border:1px solid #cdd8d4;border-radius:6px;padding:9px 16px}
+nav a:first-child{background:#0f7464;color:white;border-color:#0f7464}
+ul{padding:0;list-style:none}li{display:flex;justify-content:space-between;gap:16px;border-block-start:1px solid #dde2df;padding:15px 0;flex-wrap:wrap}
+li span{display:flex;gap:18px;flex-wrap:wrap}
+</style></head>
+<body><main><h1><strong>AgroPay</strong> · Защита проекта</h1>
+<p>Учебный симулятор целевого аванса. Для живой закупки на Mac запустите <b>AgroPay.command</b> из папки с этим файлом. Чтобы открыть автоматически сверенный прогон без установки, выберите «Показ для жюри».</p>
+<nav><a href="AgroPay/artifacts/defense.html">Показ для жюри</a><a href="AgroPay/artifacts/notebook.html">Проверка расчётов</a><a href="AgroPay/docs/AgroPay.pptx">Презентация</a></nav>
+<h2>Материалы докладчика</h2>
+<ul><li>Репетиция<span><a href="AgroPay/docs/speech.txt">Текст речи</a><a href="AgroPay/docs/JURY.md">Вопросы и план</a></span></li>
+<li>Интерфейс<span><a href="screenshots/00-calendar.png">Карта расходов</a><a href="screenshots/budget-active.png">Смета</a><a href="screenshots/01-overview.png">Обзор</a><a href="screenshots/36-decisions.png">Решения</a><a href="screenshots/38-prices.png">Цены и смета</a><a href="screenshots/index.html">Все экраны</a></span></li>
+<li>Мониторинг<span><a href="screenshots/index.html#monitor">Проверки и просрочки</a><a href="AgroPay/docs/MONITORING.md">Источники и ограничения</a></span></li><li>Обоснование<span><a href="AgroPay/docs/PRICES.md">Цены</a><a href="AgroPay/MASTER_SPEC.md">Схемы и условия</a><a href="AgroPay/README.md">Инструкция</a></span></li></ul>
+<h2>Результаты расчёта</h2>
+<ul><li>Основной прогон<span><a href="AgroPay/artifacts/MAIN.html">Банк</a><a href="AgroPay/artifacts/MAIN-farmer.html">Фермер</a><a href="AgroPay/artifacts/MAIN.csv">Журнал</a></span></li>
+<li>Возврат товара<span><a href="AgroPay/artifacts/REFUND.html">Банк</a><a href="AgroPay/artifacts/REFUND-farmer.html">Фермер</a><a href="AgroPay/artifacts/REFUND.csv">Журнал</a></span></li>
+<li>Проверки<span><a href="AgroPay/artifacts/comparison.json">42 шага</a><a href="AgroPay/artifacts/ledger-audit.txt">Проводки</a><a href="AgroPay/artifacts/unittest.txt">Тесты</a></span></li></ul></main></body></html>

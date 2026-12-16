@@ -1,0 +1,57 @@
+test_analytics_roles (test_analytics.Analytics.test_analytics_roles) ... ok
+test_defense_is_verified (test_analytics.Analytics.test_defense_is_verified) ... ok
+test_limits_are_separate (test_analytics.Analytics.test_limits_are_separate) ... ok
+test_notebook_repeats_outputs (test_analytics.Analytics.test_notebook_repeats_outputs) ... ok
+test_price_scenarios (test_analytics.Analytics.test_price_scenarios) ... ok
+test_reference_independent (test_analytics.Analytics.test_reference_independent) ... ok
+test_unit_rounding_first (test_analytics.Analytics.test_unit_rounding_first) ... ok
+test_donor_spending_before_sign (test_budget.ExpenseTests.test_donor_spending_before_sign) ... ok
+test_draft_and_repeat_addition (test_budget.ExpenseTests.test_draft_and_repeat_addition) ... ok
+test_invalid_allocation (test_budget.ExpenseTests.test_invalid_allocation) ... ok
+test_proposal_and_scope (test_budget.ExpenseTests.test_proposal_and_scope) ... ok
+test_withdraw_and_version_reuse (test_budget.ExpenseTests.test_withdraw_and_version_reuse) ... ok
+test_audit_orphan_and_missing (test_contract.Contract.test_audit_orphan_and_missing) ... ok
+test_blind (test_contract.Contract.test_blind) ... ok
+test_boundary_activation (test_contract.Contract.test_boundary_activation) ... ok
+test_catalog (test_contract.Contract.test_catalog) ... ok
+test_changed_max (test_contract.Contract.test_changed_max) ... ok
+test_concurrent (test_contract.Contract.test_concurrent) ... ok
+test_copy_independent (test_contract.Contract.test_copy_independent) ... ok
+test_expire_no_purchases_restart (test_contract.Contract.test_expire_no_purchases_restart) ... ok
+test_expire_same_time (test_contract.Contract.test_expire_same_time) ... ok
+test_fixture (test_contract.Contract.test_fixture) ... ok
+test_hold (test_contract.Contract.test_hold) ... ok
+test_http_roles (test_contract.Contract.test_http_roles) ... ok
+test_idempotent (test_contract.Contract.test_idempotent) ... ok
+test_late (test_contract.Contract.test_late) ... ok
+test_limits (test_contract.Contract.test_limits) ... ok
+test_manual (test_contract.Contract.test_manual) ... ok
+test_preview_rollback (test_contract.Contract.test_preview_rollback) ... ok
+test_proposal (test_contract.Contract.test_proposal) ... ok
+test_refund (test_contract.Contract.test_refund) ... ok
+test_returned_discrepancy (test_contract.Contract.test_returned_discrepancy) ... ok
+test_roles (test_contract.Contract.test_roles) ... ok
+test_rounding (test_contract.Contract.test_rounding) ... ok
+test_short_and_price (test_contract.Contract.test_short_and_price) ... ok
+test_signed_replay (test_contract.Contract.test_signed_replay) ... ok
+test_supplier (test_contract.Contract.test_supplier) ... ok
+test_supplier_cannot_move_time (test_contract.Contract.test_supplier_cannot_move_time) ... ok
+test_supplier_view (test_contract.Contract.test_supplier_view) ... ok
+test_tamper (test_contract.Contract.test_tamper) ... ok
+test_zero_balance (test_contract.Contract.test_zero_balance) ... ok
+test_bank_review_deadline_and_restart (test_monitor.Controls.test_bank_review_deadline_and_restart) ... ok
+test_custom_numeric_threshold_and_copy (test_monitor.Controls.test_custom_numeric_threshold_and_copy) ... ok
+test_demo_does_not_mutate_the_source (test_monitor.Controls.test_demo_does_not_mutate_the_source) ... ok
+test_draft_inline_and_reconcile (test_monitor.Controls.test_draft_inline_and_reconcile) ... ok
+test_edit_and_approve (test_monitor.Controls.test_edit_and_approve) ... ok
+test_gost_numeric_boundary (test_monitor.Controls.test_gost_numeric_boundary) ... ok
+test_invalid_changes_are_atomic (test_monitor.Controls.test_invalid_changes_are_atomic) ... ok
+test_pending_version_is_replaced_atomically (test_monitor.Controls.test_pending_version_is_replaced_atomically) ... ok
+test_role_and_bank_note (test_monitor.Controls.test_role_and_bank_note) ... ok
+test_task_and_acceptance_clock (test_monitor.Controls.test_task_and_acceptance_clock) ... ok
+test_transport_and_expiry_per_lot (test_monitor.Controls.test_transport_and_expiry_per_lot) ... ok
+
+----------------------------------------------------------------------
+Ran 52 tests in 0.791s
+
+OK

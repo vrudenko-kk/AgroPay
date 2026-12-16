@@ -1,0 +1,380 @@
+[
+  {
+    "case_id": "MAIN",
+    "sequence": 1,
+    "id": "E-MAIN-ISSUE",
+    "result": "ACCEPTED",
+    "reason_code": "OK_ISSUE",
+    "wallet_rub": "1700000",
+    "category_spent_rub": ""
+  },
+  {
+    "case_id": "MAIN",
+    "sequence": 2,
+    "id": "T001",
+    "result": "REJECTED",
+    "reason_code": "BEFORE_START",
+    "wallet_rub": "1700000",
+    "category_spent_rub": "0"
+  },
+  {
+    "case_id": "MAIN",
+    "sequence": 3,
+    "id": "E-MAIN-ACTIVE",
+    "result": "ACCEPTED",
+    "reason_code": "OK_ACTIVATE",
+    "wallet_rub": "1700000",
+    "category_spent_rub": ""
+  },
+  {
+    "case_id": "MAIN",
+    "sequence": 4,
+    "id": "P001",
+    "result": "ACCEPTED",
+    "reason_code": "OK",
+    "wallet_rub": "1420000",
+    "category_spent_rub": "280000"
+  },
+  {
+    "case_id": "MAIN",
+    "sequence": 5,
+    "id": "T002",
+    "result": "REJECTED",
+    "reason_code": "SUPPLIER_NOT_ALLOWED",
+    "wallet_rub": "1420000",
+    "category_spent_rub": "280000"
+  },
+  {
+    "case_id": "MAIN",
+    "sequence": 6,
+    "id": "T003",
+    "result": "REPLAY",
+    "reason_code": "IDEMPOTENT_REPLAY",
+    "wallet_rub": "1420000",
+    "category_spent_rub": "280000"
+  },
+  {
+    "case_id": "MAIN",
+    "sequence": 7,
+    "id": "T004",
+    "result": "REJECTED",
+    "reason_code": "DOC_ALREADY_PAID",
+    "wallet_rub": "1420000",
+    "category_spent_rub": "280000"
+  },
+  {
+    "case_id": "MAIN",
+    "sequence": 8,
+    "id": "T005",
+    "result": "REJECTED",
+    "reason_code": "SINGLE_LIMIT",
+    "wallet_rub": "1420000",
+    "category_spent_rub": "0"
+  },
+  {
+    "case_id": "MAIN",
+    "sequence": 9,
+    "id": "P002",
+    "result": "ACCEPTED",
+    "reason_code": "OK",
+    "wallet_rub": "1168000",
+    "category_spent_rub": "532000"
+  },
+  {
+    "case_id": "MAIN",
+    "sequence": 10,
+    "id": "E-REVOKE",
+    "result": "ACCEPTED",
+    "reason_code": "OK_REVOKE",
+    "wallet_rub": "1168000",
+    "category_spent_rub": ""
+  },
+  {
+    "case_id": "MAIN",
+    "sequence": 11,
+    "id": "T006",
+    "result": "REJECTED",
+    "reason_code": "SUPPLIER_REVOKED",
+    "wallet_rub": "1168000",
+    "category_spent_rub": "532000"
+  },
+  {
+    "case_id": "MAIN",
+    "sequence": 12,
+    "id": "T007",
+    "result": "REJECTED",
+    "reason_code": "CATEGORY_NOT_ALLOWED",
+    "wallet_rub": "1168000",
+    "category_spent_rub": ""
+  },
+  {
+    "case_id": "MAIN",
+    "sequence": 13,
+    "id": "T008",
+    "result": "REJECTED",
+    "reason_code": "ITEM_NOT_ELIGIBLE",
+    "wallet_rub": "1168000",
+    "category_spent_rub": "0"
+  },
+  {
+    "case_id": "MAIN",
+    "sequence": 14,
+    "id": "T009",
+    "result": "REJECTED",
+    "reason_code": "MIXED_INVOICE",
+    "wallet_rub": "1168000",
+    "category_spent_rub": "0"
+  },
+  {
+    "case_id": "MAIN",
+    "sequence": 15,
+    "id": "T010",
+    "result": "REJECTED",
+    "reason_code": "DOC_MISSING",
+    "wallet_rub": "1168000",
+    "category_spent_rub": "0"
+  },
+  {
+    "case_id": "MAIN",
+    "sequence": 16,
+    "id": "T011",
+    "result": "REJECTED",
+    "reason_code": "DOC_SELLER_MISMATCH",
+    "wallet_rub": "1168000",
+    "category_spent_rub": "0"
+  },
+  {
+    "case_id": "MAIN",
+    "sequence": 17,
+    "id": "T012",
+    "result": "REJECTED",
+    "reason_code": "DOC_UNIT_MISMATCH",
+    "wallet_rub": "1168000",
+    "category_spent_rub": "0"
+  },
+  {
+    "case_id": "MAIN",
+    "sequence": 18,
+    "id": "T013",
+    "result": "REJECTED",
+    "reason_code": "AMOUNT_MISMATCH",
+    "wallet_rub": "1168000",
+    "category_spent_rub": "0"
+  },
+  {
+    "case_id": "MAIN",
+    "sequence": 19,
+    "id": "P003",
+    "result": "ACCEPTED",
+    "reason_code": "OK",
+    "wallet_rub": "760000",
+    "category_spent_rub": "408000"
+  },
+  {
+    "case_id": "MAIN",
+    "sequence": 20,
+    "id": "P004",
+    "result": "ACCEPTED",
+    "reason_code": "OK",
+    "wallet_rub": "520000",
+    "category_spent_rub": "648000"
+  },
+  {
+    "case_id": "MAIN",
+    "sequence": 21,
+    "id": "T014",
+    "result": "REJECTED",
+    "reason_code": "CATEGORY_LIMIT",
+    "wallet_rub": "520000",
+    "category_spent_rub": "648000"
+  },
+  {
+    "case_id": "MAIN",
+    "sequence": 22,
+    "id": "P005",
+    "result": "ACCEPTED",
+    "reason_code": "OK",
+    "wallet_rub": "505500",
+    "category_spent_rub": "14500"
+  },
+  {
+    "case_id": "MAIN",
+    "sequence": 23,
+    "id": "T015",
+    "result": "REJECTED",
+    "reason_code": "ITEM_CATEGORY_MISMATCH",
+    "wallet_rub": "505500",
+    "category_spent_rub": "648000"
+  },
+  {
+    "case_id": "MAIN",
+    "sequence": 24,
+    "id": "T016",
+    "result": "REJECTED",
+    "reason_code": "SUPPLIER_CATEGORY_NOT_ALLOWED",
+    "wallet_rub": "505500",
+    "category_spent_rub": "14500"
+  },
+  {
+    "case_id": "MAIN",
+    "sequence": 25,
+    "id": "P006",
+    "result": "ACCEPTED",
+    "reason_code": "OK",
+    "wallet_rub": "339500",
+    "category_spent_rub": "166000"
+  },
+  {
+    "case_id": "MAIN",
+    "sequence": 26,
+    "id": "E-FREEZE",
+    "result": "ACCEPTED",
+    "reason_code": "OK_FREEZE",
+    "wallet_rub": "339500",
+    "category_spent_rub": ""
+  },
+  {
+    "case_id": "MAIN",
+    "sequence": 27,
+    "id": "T017",
+    "result": "REJECTED",
+    "reason_code": "FROZEN",
+    "wallet_rub": "339500",
+    "category_spent_rub": "166000"
+  },
+  {
+    "case_id": "MAIN",
+    "sequence": 28,
+    "id": "E-UNFREEZE",
+    "result": "ACCEPTED",
+    "reason_code": "OK_UNFREEZE",
+    "wallet_rub": "339500",
+    "category_spent_rub": ""
+  },
+  {
+    "case_id": "MAIN",
+    "sequence": 29,
+    "id": "P007",
+    "result": "ACCEPTED",
+    "reason_code": "OK",
+    "wallet_rub": "173500",
+    "category_spent_rub": "332000"
+  },
+  {
+    "case_id": "MAIN",
+    "sequence": 30,
+    "id": "T018",
+    "result": "REJECTED",
+    "reason_code": "CATEGORY_LIMIT",
+    "wallet_rub": "173500",
+    "category_spent_rub": "332000"
+  },
+  {
+    "case_id": "MAIN",
+    "sequence": 31,
+    "id": "T019",
+    "result": "REJECTED",
+    "reason_code": "ITEM_NOT_ELIGIBLE",
+    "wallet_rub": "173500",
+    "category_spent_rub": "332000"
+  },
+  {
+    "case_id": "MAIN",
+    "sequence": 32,
+    "id": "P008",
+    "result": "ACCEPTED",
+    "reason_code": "OK",
+    "wallet_rub": "141500",
+    "category_spent_rub": "46500"
+  },
+  {
+    "case_id": "MAIN",
+    "sequence": 33,
+    "id": "E-MAIN-EXP",
+    "result": "ACCEPTED",
+    "reason_code": "OK_EXPIRE",
+    "wallet_rub": "141500",
+    "category_spent_rub": ""
+  },
+  {
+    "case_id": "MAIN",
+    "sequence": 34,
+    "id": "T020",
+    "result": "REJECTED",
+    "reason_code": "EXPIRED",
+    "wallet_rub": "141500",
+    "category_spent_rub": "332000"
+  },
+  {
+    "case_id": "MAIN",
+    "sequence": 35,
+    "id": "E-MAIN-BANK",
+    "result": "ACCEPTED",
+    "reason_code": "OK_RETURN",
+    "wallet_rub": "0",
+    "category_spent_rub": ""
+  },
+  {
+    "case_id": "MAIN",
+    "sequence": 36,
+    "id": "E-MAIN-CLOSE",
+    "result": "ACCEPTED",
+    "reason_code": "OK_CLOSE",
+    "wallet_rub": "0",
+    "category_spent_rub": ""
+  },
+  {
+    "case_id": "REFUND",
+    "sequence": 1,
+    "id": "E-REF-BASE",
+    "result": "ACCEPTED",
+    "reason_code": "OK_SNAPSHOT",
+    "wallet_rub": "141500",
+    "category_spent_rub": ""
+  },
+  {
+    "case_id": "REFUND",
+    "sequence": 2,
+    "id": "R001",
+    "result": "ACCEPTED",
+    "reason_code": "OK_REFUND",
+    "wallet_rub": "158100",
+    "category_spent_rub": "315400"
+  },
+  {
+    "case_id": "REFUND",
+    "sequence": 3,
+    "id": "R002",
+    "result": "REJECTED",
+    "reason_code": "REFUND_EXCEEDS_ORIGINAL",
+    "wallet_rub": "158100",
+    "category_spent_rub": "315400"
+  },
+  {
+    "case_id": "REFUND",
+    "sequence": 4,
+    "id": "E-REFUND-EXP",
+    "result": "ACCEPTED",
+    "reason_code": "OK_EXPIRE",
+    "wallet_rub": "158100",
+    "category_spent_rub": ""
+  },
+  {
+    "case_id": "REFUND",
+    "sequence": 5,
+    "id": "E-REFUND-BANK",
+    "result": "ACCEPTED",
+    "reason_code": "OK_RETURN",
+    "wallet_rub": "0",
+    "category_spent_rub": ""
+  },
+  {
+    "case_id": "REFUND",
+    "sequence": 6,
+    "id": "E-REFUND-CLOSE",
+    "result": "ACCEPTED",
+    "reason_code": "OK_CLOSE",
+    "wallet_rub": "0",
+    "category_spent_rub": ""
+  }
+]

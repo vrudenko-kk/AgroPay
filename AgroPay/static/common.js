@@ -1,0 +1,211 @@
+'use strict'
+const $ = (q) => document.querySelector(q)
+let cats = {}
+const catLabel = (k, t = cats[k]) =>
+  t ? `<span class="cat-label"><i class="cat-${esc(k)}"></i>${esc(t)}</span>` : 'Прочее'
+const roles = { farmer: 'Фермер', bank: 'Банк', supplier: 'Поставщик', system: 'Система' }
+const modes = { FREE: 'Свободный режим', MAIN: 'Основной сценарий', REFUND: 'Возврат товара' }
+const states = {
+  DRAFT: 'До выдачи',
+  ISSUED: 'Выдан',
+  ACTIVE: 'Активен',
+  FROZEN: 'Заморожен',
+  EXPIRED: 'Срок истёк',
+  RETURNED: 'Остаток возвращён',
+  CLOSED: 'Закрыт',
+}
+const results = {
+  ACCEPTED: 'Принято',
+  REJECTED: 'Отклонено',
+  REPLAY: 'Повтор',
+  MANUAL_REVIEW: 'На проверке',
+}
+const kinds = {
+  FARM_CHECK: 'Контроль хозяйства',
+  BANK_CHECK: 'Контроль банка',
+  PAY: 'Оплата',
+  ACTIVATE: 'Активация',
+  ISSUE: 'Выдача',
+  RETURN_TO_BANK: 'Перевод банку',
+  REFUND: 'Возврат товара',
+  EXPIRE: 'Истечение срока',
+  CLOSE: 'Закрытие',
+  SNAPSHOT: 'Копирование',
+  FREEZE: 'Заморозка',
+  UNFREEZE: 'Снятие запрета',
+  REVOKE_SUPPLIER: 'Отзыв допуска',
+  ALLOW: 'Допуск',
+  SIGN: 'Согласие',
+  CONFIG: 'Условия',
+  ADD_EXPENSE: 'Новая статья',
+  ASK_EXPENSE: 'Запрос статьи',
+  WITHDRAW: 'Отзыв сметы',
+  PROPOSE: 'Новая смета',
+  REQUEST: 'Запрос',
+  RESOLVE: 'Решение банка',
+  DELIVERY_ACCEPTED: 'Приёмка',
+  DELIVERY_CORRECTION: 'Корректировка',
+  ACCEPT: 'Приёмка',
+  SUBMIT: 'Передача УПД',
+  INVOICE: 'Новый счёт',
+}
+const units = { t: 'т', l: 'л', kg: 'кг', pcs: 'шт.', ha: 'га', m3: 'м³', service: 'усл.' }
+const pages = {
+  home: ['House', 'Обзор'],
+  invoices: ['CreditCard', 'Счета'],
+  delivery: ['Truck', 'Поставки'],
+  registry: ['Store', 'Реестр'],
+  monitor: ['Monitor', 'Мониторинг'],
+  terms: ['SlidersHorizontal', 'Смета'],
+  tasks: ['Inbox', 'Обращения'],
+  journal: ['List', 'Журнал'],
+  analytics: ['ChartNoAxesColumn', 'Аналитика'],
+  report: ['FileText', 'Отчёт'],
+  demo: ['Play', 'Демонстрация'],
+  runs: ['Rocket', 'Запуски'],
+}
+let state,
+  s,
+  p,
+  role,
+  free,
+  bank,
+  farmer,
+  supplier,
+  page = 'analytics',
+  filters = {},
+  last,
+  booking
+const esc = (v) =>
+  String(v ?? '').replace(
+    /[&<>"']/g,
+    (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[x],
+  )
+const icon = (n) => (n ? `<svg aria-hidden="true"><use href="/static/icons.svg#${n}"/></svg>` : '')
+const money = (x) =>
+  x == null
+    ? '—'
+    : (x / 100).toLocaleString('ru-RU', {
+        minimumFractionDigits: x % 100 ? 2 : 0,
+        maximumFractionDigits: 2,
+      }) + ' ₽'
+const date = (x, opt = { day: 'numeric', month: 'long', year: 'numeric' }) =>
+  new Date(x).toLocaleString('ru-RU', { timeZone: 'Europe/Moscow', ...opt }).replace(/ г\./, '')
+const hm = (x) => date(x, { hour: '2-digit', minute: '2-digit' })
+const stamp = (x) => date(x, { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' ' + hm(x)
+const iso = (x) => new Date(+new Date(x) + 10800000).toISOString().slice(0, 19)
+const name = (k) => esc(s.sellers[k]?.name || k) || '—'
+const inline = (i, t) => `<span class="inline">${icon(i)}${t}</span>`
+const btn = (t, a, i = '', cl = 'outline', value = '') =>
+  `<button type="button" class="${cl}" data-act="${a}" data-value="${esc(value)}">${icon(i)}${t}</button>`
+const link = (t, a, v = '') => btn(t, a, '', 'link', v)
+const nextLink = (t, a, v) => link(t + icon('ArrowRight'), a, v)
+const download = (t, f) =>
+  `<a class="outline" href="/export/${f}" download="AgroPay-${s.id}-${f}">${icon('Download')}${t}</a>`
+const actions = (t) => `<div class="actions">${t}</div>`
+const title = (t, a = '') =>
+  `<div class="row title"><div class="flex"><h1>${t}</h1></div>${actions(a)}</div>`
+const section = (t, a = '') => `<div class="row section"><h2>${t}</h2>${actions(a)}</div>`
+const note = (t, c = '') => `<div class="notice ${c}">${t}</div>`
+const empty = (t) => `<div class="empty">${t}</div>`
+const status = (t, cl = '') => `<span class="status ${cl}">${t}</span>`
+const phase = (v) => status(states[v], v === 'ACTIVE' ? '' : v === 'FROZEN' ? 'bad' : 'wait')
+const verdict = (e) =>
+  status(
+    e.kind === 'PAY' && e.result === 'ACCEPTED' ? 'Оплачено' : results[e.result],
+    e.result === 'REJECTED' ? 'bad' : e.result === 'ACCEPTED' ? '' : 'wait',
+  )
+const summary = (items) =>
+  `<div class="summary">${items.map(([label, v]) => `<div class="stat"><small>${label}</small><b>${v}</b></div>`).join('')}</div>`
+const facts = (items) =>
+  '<dl>' +
+  items
+    .filter((x) => x && x[1] != null)
+    .map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`)
+    .join('') +
+  '</dl>'
+const wrap = (t) => `<div class="wrap">${t}</div>`
+const chevron = icon('ChevronRight')
+const row = (cells, a = '', v = '') => ({ cells, a, v })
+function table(headers, rows, cl = '', blank = 'Записей пока нет') {
+  if (!rows.length) return empty(blank)
+  const head = headers.split('|')
+  const cell = (x, i, el) =>
+    `<${el} data-label="${esc((head[i] || '').replace(/^[>*]/, ''))}" class="${head[i]?.startsWith('>') ? 'num' : head[i] === '*' ? 'arrow' : ''}">${x}</${el}>`
+  return `<div class="scroll"><table class="${cl}">${headers ? '<thead><tr>' + head.map((x, i) => cell(x.replace(/^[>*]/, ''), i, 'th')).join('') + '</tr></thead>' : ''}<tbody>${rows.map(({ cells, a, v }) => `<tr ${a ? `tabindex="0" data-act="${a}" data-value="${esc(v)}"` : ''}>${cells.map((x, i) => cell(x, i, 'td')).join('')}</tr>`).join('')}</tbody></table></div>`
+}
+const options = (obj, val) =>
+  Object.entries(obj)
+    .map(
+      ([k, t]) => `<option value="${esc(k)}" ${k === String(val) ? 'selected' : ''}>${esc(t)}</option>`,
+    )
+    .join('')
+const select = (l, n, o, v, extra = '') =>
+  `<label>${l}<select name="${n}" ${extra}>${options(o, v)}</select></label>`
+const field = (l, n, v = '', type = 'text', extra = 'required') =>
+  `<label>${l}<input type="${type}" name="${n}" value="${esc(v)}" ${extra}></label>`
+const hidden = (n, v) => `<input type="hidden" name="${n}" value="${esc(v)}">`
+const grid = (t) => `<div class="grid">${t}</div>`
+const sellers = () =>
+  Object.fromEntries(Object.entries(s.sellers).map(([k, v]) => [k, k + ' · ' + v.name]))
+const paid = (id) => Object.values(s.paid).find((x) => x.invoice === id)
+const docs = (id) => Object.values(s.docs).filter((d) => d.payment === id)
+const entry = (id) => s.events.find((e) => e.id === id)
+const lines = (ls) =>
+  table(
+    'Товар|Объём|>Цена|>Сумма',
+    ls.map((l) =>
+      row([
+        wrap(esc(s.catalog[l.item]?.name || l.item)),
+        esc(l.qty) + ' ' + esc(units[l.unit] || l.unit),
+        money(l.price),
+        money(l.amount),
+      ]),
+    ),
+  )
+const allowedPages = () =>
+  supplier
+    ? ['invoices', 'delivery']
+    : [
+        'home',
+        'invoices',
+        'delivery',
+        ...(bank ? ['registry', 'terms', 'tasks'] : ['terms']),
+        'monitor',
+        'journal',
+        'analytics',
+        'report',
+        'demo',
+        'runs',
+      ]
+function layout(content) {
+  const records = ['invoices', 'journal', 'delivery', 'terms', 'tasks', 'registry', 'runs'].includes(
+    page,
+  )
+  const nav = allowedPages()
+    .map((k) =>
+      btn(
+        k === 'monitor' ? monitorLabel() : k === 'demo' ? 'Демо' : pages[k][1],
+        'go',
+        pages[k][0],
+        page === k ? 'active' : '',
+        k,
+      ),
+    )
+    .join('')
+  const who = roles[role] + (supplier ? ' · ' + state.actor : '')
+  const farm = supplier
+    ? `<span class="org inline">${icon('Landmark')}${esc(s.farm)}</span>`
+    : btn(esc(s.farm) + icon('ChevronDown'), 'conditions', 'Landmark', 'org')
+  return `<aside class="${bank ? 'bank-nav' : ''}"><button class="brand" aria-label="AgroPay" title="AgroPay" data-act="go" data-value="${supplier ? 'invoices' : 'analytics'}">${icon('Sprout')}</button><nav>${nav}</nav>
+ <div class="rail">${btn(who, 'role', 'UserRound', '')}</div></aside>
+ <main data-page="${page}" class="${records ? 'mobile-records' : ''}"><header>${btn('AgroPay', 'menu', 'Menu', 'mobile')}${farm}
+ <span class="sim inline">${icon('GraduationCap')}Учебный симулятор</span>
+ ${btn('<small>Учебный симулятор</small>' + who + icon('ChevronDown'), 'role', '', 'mobile role')}
+ ${supplier ? '' : monitorShortcut()}
+ ${supplier ? inline('Clock', stamp(s.time) + ' МСК') : btn(date(s.time) + ', ' + hm(s.time) + ' МСК', 'clock', 'Clock', 'clock')}
+ ${supplier ? modes[s.mode] : btn(modes[s.mode] + icon('ChevronDown'), 'go', 'Play', 'mode', 'runs')}</header>
+ ${!free && !supplier && page !== 'demo' && page !== 'runs' ? note('Просмотр сценария · шаг ' + s.step + ' ' + link('К шагам', 'go', 'demo') + link('Свободная копия', 'new', 'copy')) : ''}
+ ${s.audit?.errors.length ? note('Сверка остановлена. ' + esc(s.audit.errors.join(' · ')), 'bad') : ''}
+ ${content}</main>`
+}

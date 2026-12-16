@@ -1,0 +1,46 @@
+{
+  "MAIN": {
+    "issued": 170000000,
+    "gross": 155850000,
+    "refunds": 0,
+    "net": 155850000,
+    "returned": 14150000,
+    "balance": 0,
+    "delta": 0,
+    "errors": [],
+    "quantities": {
+      "SEED-01": "19",
+      "FERT-02": "6",
+      "FERT-01": "10",
+      "CPP-01": "10",
+      "FUEL-01": "4000",
+      "CPP-02": "40"
+    },
+    "deliveries": 8,
+    "ACCEPTED": 8,
+    "REJECTED": 19,
+    "REPLAY": 1
+  },
+  "REFUND": {
+    "issued": 170000000,
+    "gross": 155850000,
+    "refunds": 1660000,
+    "net": 154190000,
+    "returned": 15810000,
+    "balance": 0,
+    "delta": 0,
+    "errors": [],
+    "quantities": {
+      "SEED-01": "19",
+      "FERT-02": "6",
+      "FERT-01": "10",
+      "CPP-01": "10",
+      "FUEL-01": "3800",
+      "CPP-02": "40"
+    },
+    "deliveries": 8,
+    "ACCEPTED": 8,
+    "REJECTED": 18,
+    "REPLAY": 1
+  }
+}

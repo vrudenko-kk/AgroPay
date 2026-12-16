@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgroPay · Защита проекта</title>
+<link rel="icon" href="data:,">
+<style>* {
+  box-sizing: border-box;
+}
+body {
+  --green: #005934;
+  --muted: #546569;
+  --line: #d9e0e0;
+  color: #172224;
+  margin: 0;
+  font:
+    clamp(17px, 1.55vw, 23px)/1.42 -apple-system,
+    BlinkMacSystemFont,
+    Arial,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+header,
+footer,
+.eyebrow,
+.time,
+header > div,
+footer div,
+.range {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+header,
+footer,
+.eyebrow {
+  justify-content: space-between;
+}
+header,
+footer {
+  color: var(--muted);
+  padding: 14px 5vw;
+  font-size: 16px;
+  flex-wrap: wrap;
+}
+header strong {
+  font-size: 24px;
+  color: var(--green);
+  letter-spacing: -0.04em;
+}
+#elapsed {
+  font-size: 22px;
+  color: #172224;
+  font-weight: 650;
+}
+#elapsed.late {
+  color: #ac372b;
+}
+button {
+  font: inherit;
+  border-radius: 6px;
+  border: 1px solid #bbc8c5;
+  color: #19362c;
+  background: white;
+  padding: 9px 18px;
+  cursor: pointer;
+  font-weight: 550;
+}
+button.primary {
+  background: var(--green);
+  color: #fff;
+  border-color: var(--green);
+}
+button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+button:enabled:hover {
+  border-color: var(--green);
+  background: #edf6f1;
+  color: var(--green);
+}
+.progress,
+.bar i {
+  background: #e6ebeb;
+}
+.progress div {
+  height: 3px;
+  background: var(--green);
+  transition: width 0.18s;
+}
+main {
+  margin: auto;
+  width: min(90%, 1160px);
+  padding: 30px 0;
+}
+.eyebrow {
+  font-size: 0.84em;
+  color: var(--muted);
+}
+#phase {
+  font-weight: 630;
+  color: var(--green);
+}
+h1 {
+  font-size: clamp(30px, 3.1vw, 48px);
+  line-height: 1.14;
+  letter-spacing: -0.035em;
+  margin: 0.44em 0 0.8em;
+}
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 1.2em 0;
+  border-block: 1px solid var(--line);
+  padding: 1em 0;
+}
+.numbers div {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.87em;
+}
+.numbers b {
+  font-size: 1.75em;
+  letter-spacing: -0.03em;
+  font-weight: 600;
+  color: var(--green);
+}
+.bar {
+  display: grid;
+  grid-template-columns: 9em 1fr 7.5em;
+  gap: 15px;
+  align-items: center;
+  margin: 0.85em 0;
+}
+.bar i,
+.bar i span {
+  display: block;
+  height: 14px;
+  border-radius: 2px;
+}
+.bar i span {
+  background: #237b56;
+}
+.bar b,
+.log summary span:last-child {
+  text-align: right;
+}
+p {
+  margin: 1em 0 0;
+  max-width: 94ch;
+}
+dl {
+  display: grid;
+  grid-template-columns: 7em auto;
+  gap: 12px;
+}
+dt {
+  font-weight: 600;
+}
+dd {
+  margin: 0;
+}
+footer {
+  border-top: 1px solid var(--line);
+  position: sticky;
+  bottom: 0;
+  background: white;
+}
+footer button {
+  min-width: 112px;
+}
+summary {
+  cursor: pointer;
+}
+.log details {
+  border-bottom: 1px solid var(--line);
+  padding: 0.52em 0;
+}
+.log summary {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 8em 1fr 9em;
+  gap: 14px;
+  font-size: 0.95em;
+}
+.log summary::-webkit-details-marker {
+  display: none;
+}
+.log summary span:first-child {
+  font-size: 0.85em;
+  font-weight: 650;
+  color: var(--green);
+}
+.log summary span:last-child {
+  font-weight: 600;
+}
+.log small {
+  display: block;
+  font-size: 0.76em;
+  font-weight: 400;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.log summary span:first-child small {
+  font-size: 0.9em;
+}
+.log p,
+#notes {
+  font-size: 0.8em;
+  color: var(--muted);
+}
+#notes {
+  margin-top: 22px;
+}
+#notes summary {
+  color: var(--green);
+}
+.range input {
+  flex: 1;
+  min-width: 60px;
+  accent-color: var(--green);
+}
+.range output {
+  font-weight: 650;
+  width: 4em;
+  text-align: right;
+}
+@media (max-width: 740px) {
+  header,
+  footer {
+    font-size: 13px;
+    padding: 10px 5vw;
+    gap: 6px;
+  }
+  header > div,
+  .time {
+    gap: 9px;
+    justify-content: space-between;
+    width: 100%;
+  }
+  header strong,
+  #elapsed {
+    font-size: 19px;
+  }
+  button {
+    padding: 8px 11px;
+  }
+  footer span {
+    display: none;
+  }
+  footer div {
+    width: 100%;
+    justify-content: space-between;
+  }
+  main {
+    padding: 20px 0;
+  }
+  .numbers {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .numbers div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .numbers b {
+    font-size: 1.15em;
+  }
+  .bar {
+    grid-template-columns: 1fr auto;
+    gap: 4px;
+  }
+  .bar i {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .bar i,
+  .bar i span {
+    height: 9px;
+  }
+  dl {
+    grid-template-columns: auto;
+    gap: 6px;
+  }
+  .log summary {
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+  }
+  .log summary span:nth-child(2) {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .range {
+    flex-wrap: wrap;
+  }
+  .range label {
+    width: 100%;
+  }
+  .eyebrow {
+    font-size: 13px;
+  }
+}
+@media (max-height: 770px) and (min-width: 741px) {
+  body {
+    font-size: 17px;
+  }
+  h1 {
+    font-size: 32px;
+  }
+  main {
+    padding: 12px 0;
+  }
+  header,
+  footer {
+    padding-block: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .progress div {
+    transition: none;
+  }
+}
+</style>
+</head>
+<body>
+<header>
+ <div><strong>AgroPay</strong><span>Учебный симулятор · Кейс № 25</span></div>
+ <div class="time"><output id="elapsed">0:00</output> / 7:00 <button id="pause">Начать</button><button id="reset" disabled>Сбросить</button></div>
+</header>
+<div class="progress"><div></div></div>
+<main>
+ <div class="eyebrow"><span id="phase"></span><span id="target"></span></div>
+ <section aria-live="polite" id="slide"></section>
+ <details id="notes"><summary>Текст докладчика</summary><p></p></details>
+</main>
+<footer><span>Сохранённый прогон · МСК</span><div><button id="previous">Назад</button><button class="primary" id="next">Далее</button></div></footer>
+<script type="application/json" id="data">{"events": {"E-MAIN-ISSUE": {"kind": "ISSUE", "time": "2027-03-15T06:00:00+00:00", "before": 0, "after": 170000000, "amount": 170000000, "qty": "0", "code": "OK_ISSUE", "seller": "", "text": "Аванс зачислен.", "invoice": "", "category_spent": null, "postings": ["L0001-1"]}, "T001": {"kind": "PAY", "time": "2027-03-15T06:59:59+00:00", "before": 170000000, "after": 170000000, "amount": 2800000, "qty": "1", "code": "BEFORE_START", "seller": "D01", "text": "Окно закупок ещё не открыто. Повторите в период действия аванса.", "invoice": "INV-T001", "category_spent": 0, "postings": []}, "E-MAIN-ACTIVE": {"kind": "ACTIVATE", "time": "2027-03-15T07:00:00+00:00", "before": 170000000, "after": 170000000, "amount": 0, "qty": "0", "code": "OK_ACTIVATE", "seller": "", "text": "Закупки открыты.", "invoice": "", "category_spent": null, "postings": []}, "P001": {"kind": "PAY", "time": "2027-03-15T07:00:00+00:00", "before": 170000000, "after": 142000000, "amount": 28000000, "qty": "10", "code": "OK", "seller": "D01", "text": "Платёж исполнен.", "invoice": "INV-P001", "category_spent": 28000000, "postings": ["L0004-1"]}, "T002": {"kind": "PAY", "time": "2027-03-16T08:00:00+00:00", "before": 142000000, "after": 142000000, "amount": 5600000, "qty": "2", "code": "SUPPLIER_NOT_ALLOWED", "seller": "D05", "text": "Поставщик не допущен. Проверьте реестр банка.", "invoice": "INV-T002", "category_spent": 28000000, "postings": []}, "T003": {"kind": "PAY", "time": "2027-03-17T08:00:00+00:00", "before": 142000000, "after": 142000000, "amount": 28000000, "qty": "10", "code": "IDEMPOTENT_REPLAY", "seller": "D01", "text": "Повтор запроса. Исходная квитанция сохранена.", "invoice": "INV-P001", "category_spent": 28000000, "postings": []}, "T004": {"kind": "PAY", "time": "2027-03-17T09:00:00+00:00", "before": 142000000, "after": 142000000, "amount": 28000000, "qty": "10", "code": "DOC_ALREADY_PAID", "seller": "D01", "text": "Счёт уже оплачен. Откройте исходную квитанцию в журнале.", "invoice": "INV-P001", "category_spent": 28000000, "postings": []}, "T005": {"kind": "PAY", "time": "2027-03-18T07:00:00+00:00", "before": 142000000, "after": 142000000, "amount": 47600000, "qty": "7", "code": "SINGLE_LIMIT", "seller": "D02", "text": "Превышен разовый лимит. Запросите изменение условий.", "invoice": "INV-T005", "category_spent": 0, "postings": []}, "P002": {"kind": "PAY", "time": "2027-03-20T08:00:00+00:00", "before": 142000000, "after": 116800000, "amount": 25200000, "qty": "9", "code": "OK", "seller": "D01", "text": "Платёж исполнен.", "invoice": "INV-P002", "category_spent": 53200000, "postings": ["L0009-1"]}, "E-REVOKE": {"kind": "REVOKE_SUPPLIER", "time": "2027-03-22T06:00:00+00:00", "before": 116800000, "after": 116800000, "amount": 0, "qty": "0", "code": "OK_REVOKE", "seller": "D01", "text": "Допуск отозван. Предыдущие оплаты сохранены.", "invoice": "", "category_spent": null, "postings": []}, "T006": {"kind": "PAY", "time": "2027-03-22T06:01:00+00:00", "before": 116800000, "after": 116800000, "amount": 2800000, "qty": "1", "code": "SUPPLIER_REVOKED", "seller": "D01", "text": "Банк отозвал допуск. Выберите другого поставщика.", "invoice": "INV-T006", "category_spent": 53200000, "postings": []}, "T007": {"kind": "PAY", "time": "2027-03-23T06:00:00+00:00", "before": 116800000, "after": 116800000, "amount": 640000, "qty": "20", "code": "CATEGORY_NOT_ALLOWED", "seller": "D04", "text": "Эта статья вне сметы. Выберите разрешённую статью.", "invoice": "INV-T007", "category_spent": null, "postings": []}, "T008": {"kind": "PAY", "time": "2027-03-24T08:00:00+00:00", "before": 116800000, "after": 116800000, "amount": 640000, "qty": "20", "code": "ITEM_NOT_ELIGIBLE", "seller": "D04", "text": "В счёте запрещённый товар. Запросите исправление.", "invoice": "INV-T008", "category_spent": 0, "postings": []}, "T009": {"kind": "PAY", "time": "2027-03-25T07:00:00+00:00", "before": 116800000, "after": 116800000, "amount": 2580000, "qty": "1", "code": "MIXED_INVOICE", "seller": "D02", "text": "В счёте разные статьи. Запросите отдельные счета по статьям.", "invoice": "INV-T009", "category_spent": 0, "postings": []}, "T010": {"kind": "PAY", "time": "2027-03-26T07:00:00+00:00", "before": 116800000, "after": 116800000, "amount": 2400000, "qty": "1", "code": "DOC_MISSING", "seller": "D02", "text": "Нет счёта. Выберите документ поставщика.", "invoice": "", "category_spent": 0, "postings": []}, "T011": {"kind": "PAY", "time": "2027-03-27T07:00:00+00:00", "before": 116800000, "after": 116800000, "amount": 2400000, "qty": "1", "code": "DOC_SELLER_MISMATCH", "seller": "D02", "text": "Счёт выставлен другим продавцом. Сверьте поставщика.", "invoice": "INV-T011", "category_spent": 0, "postings": []}, "T012": {"kind": "PAY", "time": "2027-03-28T07:00:00+00:00", "before": 116800000, "after": 116800000, "amount": 2400000, "qty": "1", "code": "DOC_UNIT_MISMATCH", "seller": "D02", "text": "Единица измерения не совпадает с каталогом. Исправьте счёт.", "invoice": "INV-T012", "category_spent": 0, "postings": []}, "T013": {"kind": "PAY", "time": "2027-03-29T07:00:00+00:00", "before": 116800000, "after": 116800000, "amount": 2400100, "qty": "1", "code": "AMOUNT_MISMATCH", "seller": "D02", "text": "Сумма не совпадает со строками счёта. Укажите полную стоимость.", "invoice": "INV-T013", "category_spent": 0, "postings": []}, "P003": {"kind": "PAY", "time": "2027-04-03T08:00:00+00:00", "before": 116800000, "after": 76000000, "amount": 40800000, "qty": "6", "code": "OK", "seller": "D02", "text": "Платёж исполнен.", "invoice": "INV-P003", "category_spent": 40800000, "postings": ["L0019-1"]}, "P004": {"kind": "PAY", "time": "2027-04-05T08:00:00+00:00", "before": 76000000, "after": 52000000, "amount": 24000000, "qty": "10", "code": "OK", "seller": "D02", "text": "Платёж исполнен.", "invoice": "INV-P004", "category_spent": 64800000, "postings": ["L0020-1"]}, "T014": {"kind": "PAY", "time": "2027-04-06T07:00:00+00:00", "before": 52000000, "after": 52000000, "amount": 6800000, "qty": "1", "code": "CATEGORY_LIMIT", "seller": "D02", "text": "Удобрения · осталось 49 000 ₽. Для оплаты 68 000 ₽ не хватает 19 000 ₽. Деньги не списаны. Запросите изменение сметы или исправленный счёт.", "invoice": "INV-T014", "category_spent": 64800000, "postings": []}, "UPD-P001": {"kind": "DELIVERY_ACCEPTED", "time": "2027-04-06T10:00:00+00:00", "before": 52000000, "after": 52000000, "amount": 28000000, "qty": "10", "code": "MATCHED", "seller": "D01", "text": "Поставка принята.", "invoice": "INV-P001", "category_spent": 53200000, "postings": []}, "P005": {"kind": "PAY", "time": "2027-04-07T08:00:00+00:00", "before": 52000000, "after": 50550000, "amount": 1450000, "qty": "10", "code": "OK", "seller": "D03", "text": "Платёж исполнен.", "invoice": "INV-P005", "category_spent": 1450000, "postings": ["L0023-1"]}, "T015": {"kind": "PAY", "time": "2027-04-08T08:00:00+00:00", "before": 50550000, "after": 50550000, "amount": 725000, "qty": "5", "code": "ITEM_CATEGORY_MISMATCH", "seller": "D06", "text": "Товар не соответствует статье. Сверьте строки с каталогом.", "invoice": "INV-T015", "category_spent": 64800000, "postings": []}, "UPD-P002": {"kind": "DELIVERY_ACCEPTED", "time": "2027-04-08T10:00:00+00:00", "before": 50550000, "after": 50550000, "amount": 25200000, "qty": "9", "code": "MATCHED", "seller": "D01", "text": "Поставка принята.", "invoice": "INV-P002", "category_spent": 53200000, "postings": []}, "T016": {"kind": "PAY", "time": "2027-04-09T08:00:00+00:00", "before": 50550000, "after": 50550000, "amount": 725000, "qty": "5", "code": "SUPPLIER_CATEGORY_NOT_ALLOWED", "seller": "D04", "text": "У поставщика нет допуска к этой статье. Выберите другого.", "invoice": "INV-T016", "category_spent": 1450000, "postings": []}, "UPD-P003": {"kind": "DELIVERY_ACCEPTED", "time": "2027-04-09T10:00:00+00:00", "before": 50550000, "after": 50550000, "amount": 40800000, "qty": "6", "code": "MATCHED", "seller": "D02", "text": "Поставка принята.", "invoice": "INV-P003", "category_spent": 64800000, "postings": []}, "UPD-P004": {"kind": "DELIVERY_ACCEPTED", "time": "2027-04-10T10:00:00+00:00", "before": 50550000, "after": 50550000, "amount": 24000000, "qty": "10", "code": "MATCHED", "seller": "D02", "text": "Поставка принята.", "invoice": "INV-P004", "category_spent": 64800000, "postings": []}, "UPD-P005": {"kind": "DELIVERY_ACCEPTED", "time": "2027-04-11T10:00:00+00:00", "before": 50550000, "after": 50550000, "amount": 1450000, "qty": "10", "code": "MATCHED", "seller": "D03", "text": "Поставка принята.", "invoice": "INV-P005", "category_spent": 1450000, "postings": []}, "P006": {"kind": "PAY", "time": "2027-04-15T08:00:00+00:00", "before": 50550000, "after": 33950000, "amount": 16600000, "qty": "2000", "code": "OK", "seller": "D04", "text": "Платёж исполнен.", "invoice": "INV-P006", "category_spent": 16600000, "postings": ["L0030-1"]}, "UPD-P006": {"kind": "DELIVERY_ACCEPTED", "time": "2027-04-16T10:00:00+00:00", "before": 33950000, "after": 33950000, "amount": 16600000, "qty": "2000", "code": "MATCHED", "seller": "D04", "text": "Поставка принята.", "invoice": "INV-P006", "category_spent": 16600000, "postings": []}, "E-FREEZE": {"kind": "FREEZE", "time": "2027-04-21T06:00:00+00:00", "before": 33950000, "after": 33950000, "amount": 0, "qty": "0", "code": "OK_FREEZE", "seller": "", "text": "Установлен запрет на движение средств.", "invoice": "", "category_spent": null, "postings": []}, "T017": {"kind": "PAY", "time": "2027-04-21T06:01:00+00:00", "before": 33950000, "after": 33950000, "amount": 16600000, "qty": "2000", "code": "FROZEN", "seller": "D04", "text": "Банк приостановил операции. После снятия запрета подайте новый запрос.", "invoice": "INV-T017", "category_spent": 16600000, "postings": []}, "E-UNFREEZE": {"kind": "UNFREEZE", "time": "2027-04-25T06:00:00+00:00", "before": 33950000, "after": 33950000, "amount": 0, "qty": "0", "code": "OK_UNFREEZE", "seller": "", "text": "Запрет снят.", "invoice": "", "category_spent": null, "postings": []}, "P007": {"kind": "PAY", "time": "2027-04-26T08:00:00+00:00", "before": 33950000, "after": 17350000, "amount": 16600000, "qty": "2000", "code": "OK", "seller": "D04", "text": "Платёж исполнен.", "invoice": "INV-T017", "category_spent": 33200000, "postings": ["L0035-1"]}, "T018": {"kind": "PAY", "time": "2027-04-27T07:00:00+00:00", "before": 17350000, "after": 17350000, "amount": 3320000, "qty": "400", "code": "CATEGORY_LIMIT", "seller": "D04", "text": "Топливо · осталось 25 000 ₽. Для оплаты 33 200 ₽ не хватает 8 200 ₽. Деньги не списаны. Запросите изменение сметы или исправленный счёт.", "invoice": "INV-T018", "category_spent": 33200000, "postings": []}, "T019": {"kind": "PAY", "time": "2027-04-28T07:00:00+00:00", "before": 17350000, "after": 17350000, "amount": 810000, "qty": "1", "code": "ITEM_NOT_ELIGIBLE", "seller": "D04", "text": "В счёте запрещённый товар. Запросите исправление.", "invoice": "INV-T019", "category_spent": 33200000, "postings": []}, "UPD-P007": {"kind": "DELIVERY_ACCEPTED", "time": "2027-04-28T10:00:00+00:00", "before": 17350000, "after": 17350000, "amount": 16600000, "qty": "2000", "code": "MATCHED", "seller": "D04", "text": "Поставка принята.", "invoice": "INV-T017", "category_spent": 33200000, "postings": []}, "P008": {"kind": "PAY", "time": "2027-05-12T08:00:00+00:00", "before": 17350000, "after": 14150000, "amount": 3200000, "qty": "40", "code": "OK", "seller": "D03", "text": "Платёж исполнен.", "invoice": "INV-P008", "category_spent": 4650000, "postings": ["L0039-1"]}, "UPD-P008": {"kind": "DELIVERY_ACCEPTED", "time": "2027-05-15T10:00:00+00:00", "before": 14150000, "after": 14150000, "amount": 3200000, "qty": "40", "code": "MATCHED", "seller": "D03", "text": "Поставка принята.", "invoice": "INV-P008", "category_spent": 4650000, "postings": []}, "E-MAIN-EXP": {"kind": "EXPIRE", "time": "2027-05-31T21:00:00+00:00", "before": 14150000, "after": 14150000, "amount": 0, "qty": "0", "code": "OK_EXPIRE", "seller": "", "text": "Срок закупок истёк.", "invoice": "", "category_spent": null, "postings": []}, "T020": {"kind": "PAY", "time": "2027-05-31T21:00:00+00:00", "before": 14150000, "after": 14150000, "amount": 8300, "qty": "1", "code": "EXPIRED", "seller": "D04", "text": "Срок закупок истёк. Доступен отчёт об авансе.", "invoice": "INV-T020", "category_spent": 33200000, "postings": []}, "E-MAIN-BANK": {"kind": "RETURN_TO_BANK", "time": "2027-05-31T21:00:00+00:00", "before": 14150000, "after": 0, "amount": 14150000, "qty": "0", "code": "OK_RETURN", "seller": "", "text": "Остаток урегулирован с банком.", "invoice": "", "category_spent": null, "postings": ["L0043-1"]}, "E-MAIN-CLOSE": {"kind": "CLOSE", "time": "2027-05-31T21:00:00+00:00", "before": 0, "after": 0, "amount": 0, "qty": "0", "code": "OK_CLOSE", "seller": "", "text": "Аванс закрыт. Сверка пройдена.", "invoice": "", "category_spent": null, "postings": []}, "E-REF-BASE": {"kind": "SNAPSHOT", "time": "2027-05-20T06:00:00+00:00", "before": 14150000, "after": 14150000, "amount": 0, "qty": "0", "code": "OK_SNAPSHOT", "seller": "", "text": "Открыта независимая копия до закрытия.", "invoice": "", "category_spent": null, "postings": []}, "KUPD-R001": {"kind": "DELIVERY_CORRECTION", "time": "2027-05-20T06:40:00+00:00", "before": 14150000, "after": 14150000, "amount": 1660000, "qty": "200", "code": "CORRECTED", "seller": "D04", "text": "Количество скорректировано. Деньги не переводились.", "invoice": "INV-T017", "category_spent": 33200000, "postings": []}, "R001": {"kind": "REFUND", "time": "2027-05-20T07:00:00+00:00", "before": 14150000, "after": 15810000, "amount": 1660000, "qty": "200", "code": "OK_REFUND", "seller": "D04", "text": "Возврат товара проведён.", "invoice": "INV-T017", "category_spent": 31540000, "postings": ["L0043-1"]}, "R002": {"kind": "REFUND", "time": "2027-05-20T08:00:00+00:00", "before": 15810000, "after": 15810000, "amount": 15770000, "qty": "1900", "code": "REFUND_EXCEEDS_ORIGINAL", "seller": "D04", "text": "Превышен остаток по исходной оплате. Уменьшите количество.", "invoice": "INV-T017", "category_spent": 31540000, "postings": []}, "E-REFUND-EXP": {"kind": "EXPIRE", "time": "2027-05-31T21:00:00+00:00", "before": 15810000, "after": 15810000, "amount": 0, "qty": "0", "code": "OK_EXPIRE", "seller": "", "text": "Срок закупок истёк.", "invoice": "", "category_spent": null, "postings": []}, "E-REFUND-BANK": {"kind": "RETURN_TO_BANK", "time": "2027-05-31T21:00:00+00:00", "before": 15810000, "after": 0, "amount": 15810000, "qty": "0", "code": "OK_RETURN", "seller": "", "text": "Остаток урегулирован с банком.", "invoice": "", "category_spent": null, "postings": ["L0046-1"]}, "E-REFUND-CLOSE": {"kind": "CLOSE", "time": "2027-05-31T21:00:00+00:00", "before": 0, "after": 0, "amount": 0, "qty": "0", "code": "OK_CLOSE", "seller": "", "text": "Аванс закрыт. Сверка пройдена.", "invoice": "", "category_spent": null, "postings": []}}, "audit": {"MAIN": {"issued": 170000000, "gross": 155850000, "refunds": 0, "net": 155850000, "returned": 14150000, "balance": 0, "delta": 0, "errors": [], "quantities": {"SEED-01": "19", "FERT-02": "6", "FERT-01": "10", "CPP-01": "10", "FUEL-01": "4000", "CPP-02": "40"}, "deliveries": 8, "ACCEPTED": 8, "REJECTED": 19, "REPLAY": 1}, "REFUND": {"issued": 170000000, "gross": 155850000, "refunds": 1660000, "net": 154190000, "returned": 15810000, "balance": 0, "delta": 0, "errors": [], "quantities": {"SEED-01": "19", "FERT-02": "6", "FERT-01": "10", "CPP-01": "10", "FUEL-01": "3800", "CPP-02": "40"}, "deliveries": 8, "ACCEPTED": 8, "REJECTED": 18, "REPLAY": 1}}, "policy": {"amount": 170000000, "cap": 45000000, "start": "2027-03-15T07:00:00+00:00", "end": "2027-05-31T21:00:00+00:00", "version": 2, "shares": {"SEEDS": 3400, "FERT": 4100, "CPP": 400, "FUEL": 2100}, "limits": {"SEEDS": 57800000, "FERT": 69700000, "CPP": 6800000, "FUEL": 35700000}}, "verified": 42, "speech": ["Представьте, что завтра начинается посевная. Хозяйство хочет докупить тонну удобрений за шестьдесят восемь тысяч рублей. В кошельке больше полумиллиона. Банк отклоняет перевод. Почему? На удобрения осталась сорок девять тысяч. До оплаты не хватает девятнадцати тысяч. Фермер сразу видит причину и может запросить изменение сметы. Банк сохраняет контроль над назначением денег до списания.", "В нашем примере банк выдаёт хозяйству миллион семьсот тысяч рублей на весенние закупки. Он определяет срок, четыре лимита и перечень поставщиков. Фермер принимает условия. Поставщик выставляет счёт. Система проверяет каждую строку по каталогу. Если позиция неизвестна, её разбирает сотрудник банка. После исправления фермер отправляет новое поручение. Допуск в демонстрации учебный. Для реальной закупки банк проверит продавца и реквизиты отдельно.", "Покажу, что именно проверяется. Платёж за десять тонн семян проходит, со счёта списаны двести восемьдесят тысяч рублей. В журнале есть адресат, номер счёта и одна проводка. Теперь фермер обращается к продавцу без допуска. Банк останавливает платёж до списания. А если интернет прервался и исходное поручение ушло повторно? Система возвращает квитанцию первой операции. Дважды заплатить по тому же документу с другим ключом тоже нельзя.", "Теперь банк отзывает допуск поставщика семян. На следующей заявке виден отказ. Две оплаты, принятые до отзыва, сохранены. Вернёмся к покупке удобрений. Из шестисот девяноста семи тысяч по статье уже потрачено шестьсот сорок восемь тысяч. Переход из аналитики к журналу показывает расчёт и решение по конкретному счёту. На случай изменения цен можно пересчитать весь план. При росте на десять процентов свободные деньги на защиту растений не восполняют дефицит трёх других статей без согласования новой сметы.", "Проверим запрет на движение средств. Банк замораживает аванс. Заявка на топливо отклонена, в кошельке остаётся триста тридцать девять тысяч пятьсот рублей. После снятия запрета старый отказ остаётся в журнале. Только новое поручение запускает оплату. Если во время запрета истечёт срок, покупки не возобновятся. Расчёт с банком дождётся снятия запрета.", "Первого июня ровно в полночь окно закупок закрывается. Заявка на границе срока отклонена. Остаток в сто сорок одну тысячу пятьсот рублей возвращается банку один раз. После сверки баланс нулевой. Закрыт целевой аванс. Для погашения кредита потребовалось бы отдельное подтверждение банка.", "Теперь откроем независимую копию до закрытия. Возвращены двести литров топлива. Корректировка документа меняет принятый объём. Отдельная проводка восстанавливает шестнадцать тысяч шестьсот рублей. По исходному платежу осталось тысяча восемьсот литров. Попытка вернуть ещё тысячу девятьсот отклонена.", "Поэтому банк получает сто пятьдесят восемь тысяч сто рублей. Разница с основным сценарием в точности равна возврату поставщика. Все сорок два шага сверены. В обоих вариантах расхождение нулевое. Приёмка связывает партию с оплатой. Использование в поле требует отдельного контроля.", "Цифровой рубль здесь имитируется. Проверить счёт можно и при обычном переводе. На пилоте сравним время сверки в двух каналах. При трёх тысячах шестистах заявках и четверти ручных разборов расчётный эффект первого сезона составит сто сорок четыре тысячи рублей. Четыреста двадцать часов уже включены. Если ручной разбор понадобится в половине случаев, получится убыток восемнадцать тысяч рублей. Поэтому первый шаг пилота — измерить долю спорных заявок и фактическую длительность проверки."], "source": "d6c6985727e238eb13a134bc412cc417c58153893d15e1cc13ea889d5f92796c"}</script>
+<script id="presentation">'use strict'
+const byId = (id) => document.getElementById(id)
+const { events, audit, policy, verified, speech } = JSON.parse(byId('data').textContent)
+const main = audit.MAIN,
+  refund = audit.REFUND
+const rub = (x) => (x / 100).toLocaleString('ru-RU', { maximumFractionDigits: 2 }) + ' ₽'
+const num = (x) => x.toLocaleString('ru-RU')
+const clock = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0')
+const stamp = (time) =>
+  new Date(time).toLocaleString('ru-RU', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Europe/Moscow',
+  })
+const t = events.T014,
+  room = policy.limits.FERT - t.category_spent
+const table = (rows) =>
+  `<div class="numbers">${rows.map(([label, amount]) => `<div>${label}<b>${amount}</b></div>`).join('')}</div>`
+function log(...ids) {
+  return `<div class="log">${ids
+    .map((id) => {
+      const e = events[id]
+      return `<details><summary><span>${id}<small>${stamp(e.time)}</small></span><span>${e.code === 'CATEGORY_LIMIT' ? 'Превышен лимит на удобрения' : e.text.split('.')[0]}<small>${[e.invoice, e.seller, e.code].filter(Boolean).join(' · ')}</small></span><span>${rub(e.after)}<small>${e.postings.length ? 'Проводка ' + e.postings.join(', ') : 'Без проводки'}</small></span></summary><p>${e.text} Баланс до операции — ${rub(e.before)}. Сумма операции — ${rub(e.amount)}.</p></details>`
+    })
+    .join('')}</div>`
+}
+const bar = (label, value, max) =>
+  `<div class="bar"><span>${label}</span><i><span style="width:${(100 * value) / max}%"></span></i><b>${rub(value)}</b></div>`
+const phases = [
+  [
+    40,
+    'Задача',
+    'Почему банк отклонил покупку удобрений?',
+    () =>
+      table([
+        ['В кошельке', rub(t.before)],
+        ['Счёт за тонну', rub(t.amount)],
+        ['Доступно по статье', rub(room)],
+      ]) +
+      bar('Запрос', t.amount, t.amount) +
+      bar('Можно оплатить', room, t.amount) +
+      `<p>Не хватает <b>${rub(t.amount - room)}</b>. Фермер может запросить пересмотр сметы до оплаты.</p>`,
+  ],
+  [
+    80,
+    'Условия',
+    'Кто отвечает за закупку?',
+    () =>
+      table([
+        ['Аванс', rub(policy.amount)],
+        ['Разовый лимит', rub(policy.cap)],
+        ['Последний день', '31 мая 2027'],
+      ]) +
+      `<dl><dt>Банк</dt><dd>Задаёт срок, четыре лимита и допуски. Рассматривает спорные позиции.</dd><dt>Фермер</dt><dd>Принимает условия, подтверждает перевод и отдельно принимает партию.</dd><dt>Поставщик</dt><dd>Выставляет счёт, передаёт УПД и оформляет возврат.</dd></dl><p>Учебный реестр не подтверждает проверку продавца в ФНС.</p>`,
+  ],
+  [
+    140,
+    'Покупка',
+    'Одна оплата и две проверки',
+    () =>
+      log('P001', 'T002', 'T003', 'T004') +
+      '<p>Один ключ возвращает исходную квитанцию. Новый ключ не позволяет повторно оплатить тот же счёт.</p>',
+  ],
+  [
+    220,
+    'Допуск и лимиты',
+    'Что изменилось после отзыва допуска?',
+    () =>
+      log('E-REVOKE', 'T006', 'T014') +
+      `<p>Первые две оплаты D01 сохранены. По удобрениям потрачено ${rub(t.category_spent)} из ${rub(policy.limits.FERT)}. Заявка T014 превышает остаток на ${rub(t.amount - room)}.</p>`,
+  ],
+  [
+    270,
+    'Запрет',
+    'Когда можно снова купить топливо?',
+    () =>
+      log('E-FREEZE', 'T017', 'E-UNFREEZE', 'P007') +
+      '<p>После снятия запрета фермер отправляет новое поручение. T017 остаётся в журнале отказов.</p>',
+  ],
+  [
+    300,
+    'Срок действия',
+    'Что произойдёт в полночь 1 июня?',
+    () =>
+      log('E-MAIN-EXP', 'T020', 'E-MAIN-BANK', 'E-MAIN-CLOSE') +
+      '<p>Банк получает остаток один раз. Для зачёта долга потребовалось бы отдельное подтверждение.</p>',
+  ],
+  [
+    330,
+    'Возврат товара',
+    'Как вернуть часть принятой партии?',
+    () =>
+      log('KUPD-R001', 'R001', 'R002') +
+      `<p>Копия создана до закрытия. По P007 после возврата ${events.R001.qty} л осталось ${num(Number(events.P007.qty) - Number(events.R001.qty))} л. Запрос на ${num(Number(events.R002.qty))} л отклонён.</p>`,
+  ],
+  [
+    350,
+    'Сверка',
+    'Сколько получил банк?',
+    () =>
+      bar('Основной прогон', main.returned, Math.max(main.returned, refund.returned)) +
+      bar('С возвратом', refund.returned, Math.max(main.returned, refund.returned)) +
+      table([
+        ['Разница', rub(refund.returned - main.returned)],
+        ['Топливо после возврата', num(Number(refund.quantities['FUEL-01'])) + ' л'],
+        ['Проверено шагов', verified],
+      ]) +
+      `<p>Поставщик вернул ${rub(refund.refunds)}. Чистый расход снизился с ${rub(main.net)} до ${rub(refund.net)}. В обеих ветках конечный баланс и расхождение равны нулю.</p>`,
+  ],
+  [
+    395,
+    'Экономика пилота',
+    'Как часто потребуется ручной разбор?',
+    () =>
+      `<div class="range"><label for="share">Доля спорных заявок</label><input id="share" type="range" min="0" max="100" step="1" value="${share}"><output id="rate"></output></div><div id="costs" aria-live="polite"></div><p>Гипотеза для 3 600 заявок с затратами первого сезона 180 000 ₽. Время сотрудников учтено один раз. Цифровой рубль имитируется, эффект канала проверяется отдельно.</p>`,
+  ],
+]
+let index = 0,
+  share = 25,
+  accumulated = 0,
+  start = null,
+  finished = false
+const timings = Array(phases.length).fill(0)
+let lastSplit = 0
+function recordSplit() {
+  const current = elapsed()
+  timings[index] += current - lastSplit
+  lastSplit = current
+}
+function saveTime() {
+  const blob = new Blob(
+    [
+      JSON.stringify(
+        {
+          recorded: new Date().toISOString(),
+          active_seconds: elapsed(),
+          limit_seconds: 420,
+          sections: phases.map(([target, topic], i) => ({
+            topic,
+            target_end: target,
+            active_seconds: timings[i],
+          })),
+        },
+        null,
+        2,
+      ),
+    ],
+    { type: 'application/json' },
+  )
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = 'AgroPay-rehearsal.json'
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+const elapsed = () => Math.floor((accumulated + (start === null ? 0 : performance.now() - start)) / 1000)
+function model() {
+  share = Number(byId('share').value)
+  const cost = 4500 + 180 * share
+  const effect = 3600 * (18000 - cost) - 18000000
+  const hours = 600 - Number(share) * 7.2
+  byId('rate').textContent = share + ' %'
+  byId('costs').innerHTML =
+    table([
+      ['На одну заявку', rub(cost)],
+      [
+        'Время команды',
+        num(Math.abs(Math.round(hours * 10) / 10)) + ' ч ' + (hours >= 0 ? 'экономии' : 'сверх плана'),
+      ],
+      ['Эффект сезона', rub(effect)],
+    ]) +
+    bar('Вручную', 18000, Math.max(18000, cost)) +
+    bar('AgroPay', cost, Math.max(18000, cost))
+}
+function timer() {
+  const t = elapsed()
+  byId('elapsed').textContent = clock(t)
+  byId('elapsed').className = t > 420 ? 'late' : ''
+  byId('target').textContent = finished
+    ? t > 420
+      ? 'Лимит превышен на ' + clock(t - 420)
+      : 'Осталось ' + clock(420 - t) + ' до лимита'
+    : 'План до ' +
+      clock(phases[index][0]) +
+      (t > phases[index][0] ? ' · отставание ' + clock(t - phases[index][0]) : '')
+  byId('pause').textContent = finished
+    ? 'Сначала'
+    : start !== null
+      ? 'Пауза'
+      : accumulated
+        ? 'Продолжить'
+        : 'Начать'
+  byId('reset').disabled = !(finished || start !== null || accumulated || index || share !== 25)
+}
+function render() {
+  const [, phase, title, content] = phases[index]
+  byId('phase').textContent = index + 1 + ' / ' + phases.length + ' · ' + phase
+  document.querySelector('.progress div').style.width = (100 * (index + 1)) / phases.length + '%'
+  byId('slide').innerHTML = `<h1>${title}</h1>${content()}`
+  byId('previous').disabled = index === 0
+  byId('next').textContent = index === phases.length - 1 ? (finished ? 'Сначала' : 'Завершить') : 'Далее'
+  document.querySelector('#notes p').textContent = speech[index]
+  if (byId('share')) {
+    model()
+    byId('share').oninput = model
+  }
+  timer()
+  window.scrollTo(0, 0)
+}
+function stop() {
+  if (start !== null) accumulated += performance.now() - start
+  start = null
+}
+function reset() {
+  start = null
+  accumulated = index = lastSplit = 0
+  timings.fill(0)
+  finished = false
+  share = 25
+  byId('notes').open = false
+  render()
+}
+byId('pause').onclick = () => {
+  if (finished) return reset()
+  if (start !== null) stop()
+  else start = performance.now()
+  timer()
+}
+byId('previous').onclick = () => {
+  if (index > 0) {
+    recordSplit()
+    if (!finished) index--
+    finished = false
+    render()
+  }
+}
+byId('reset').onclick = reset
+byId('next').onclick = () => {
+  recordSplit()
+  if (index < phases.length - 1) {
+    index++
+    render()
+    return
+  }
+  if (finished || (!accumulated && start === null)) return reset()
+  stop()
+  recordSplit()
+  finished = true
+  timer()
+  byId('next').textContent = 'Сначала'
+  byId('slide').innerHTML =
+    '<h1>Репетиция завершена</h1>' +
+    table([
+      ['Фактически', clock(elapsed())],
+      ['План', '6:35'],
+      ['Лимит', '7:00'],
+    ]) +
+    '<p>' +
+    (elapsed() > 420
+      ? 'Сократите выступление.'
+      : elapsed() > 395
+        ? 'Часть резерва использована.'
+        : 'Резерв для вопросов сохранён.') +
+    '</p><p><button id="saveTime">Сохранить хронометраж</button></p>'
+  byId('saveTime').onclick = saveTime
+  byId('notes').open = false
+  window.scrollTo(0, 0)
+}
+document.onkeydown = (e) => {
+  if (e.target.matches('input,textarea') || e.altKey || e.ctrlKey || e.metaKey) return
+  if (e.key === 'ArrowRight') byId('next').click()
+  if (e.key === 'ArrowLeft') byId('previous').click()
+}
+render()
+setInterval(timer, 500)
+</script></body></html>

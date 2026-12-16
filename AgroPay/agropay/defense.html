@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgroPay · Защита проекта</title>
+<link rel="icon" href="data:,">
+<style>@@STYLE@@</style>
+</head>
+<body>
+<header>
+ <div><strong>AgroPay</strong><span>Учебный симулятор · Кейс № 25</span></div>
+ <div class="time"><output id="elapsed">0:00</output> / 7:00 <button id="pause">Начать</button><button id="reset" disabled>Сбросить</button></div>
+</header>
+<div class="progress"><div></div></div>
+<main>
+ <div class="eyebrow"><span id="phase"></span><span id="target"></span></div>
+ <section aria-live="polite" id="slide"></section>
+ <details id="notes"><summary>Текст докладчика</summary><p></p></details>
+</main>
+<footer><span>Сохранённый прогон · МСК</span><div><button id="previous">Назад</button><button class="primary" id="next">Далее</button></div></footer>
+<script type="application/json" id="data">@@DATA@@</script>
+<script id="presentation">@@CODE@@</script></body></html>
