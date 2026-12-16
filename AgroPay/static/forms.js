@@ -82,14 +82,16 @@ function invoice(id) {
   const history = events.filter((e) => ['PAY', 'REFUND', 'REQUEST', 'SUBMIT', 'ACCEPT',
     'DELIVERY_ACCEPTED', 'DELIVERY_CORRECTION'].includes(e.kind))
   const receiving = pending.map((d) => row([
-    esc(d.id), esc(d.batch), esc(d.qty) + ' ' + esc(units[d.unit] || d.unit), money(d.amount),
+    esc(d.id), esc(d.batch), deliveryQuantity(d.qty, d.unit), money(d.amount),
     farmer && free && s.status !== 'CLOSED' ? link('Принять', 'accept', d.id) : 'У фермера',
   ]))
   const records = documents.map((d) => {
     const upd = d.kind === 'DELIVERY_ACCEPTED'
     const allow = upd ? supplier : !d.used && (s.status === 'CLOSED' ? bank : supplier)
+    const sign = upd ? '' : '−'
     return row([
-      esc(d.id), esc(d.batch), esc(d.qty) + ' ' + esc(units[d.unit] || d.unit), money(d.amount),
+      esc(d.id) + (upd ? '' : '<small>Корректировка к ' + esc(d.ref) + '</small>'),
+      esc(d.batch), sign + deliveryQuantity(d.qty, d.unit), sign + money(d.amount),
       d.used ? 'Возвращено' : allow && free
         ? link(upd ? 'Корректировка' : 'Вернуть деньги', upd ? 'correct' : 'refund', d.id)
         : upd ? 'Принято' : 'Корректировка',
@@ -131,9 +133,38 @@ function invoice(id) {
       action + '</footer>',
   )
 }
+function paymentExpenseButton() {
+  return farmer && canBudget() ? btn('Добавить статью', 'paymentExpense', 'Plus', 'link') : ''
+}
+function paymentCategory(selected) {
+  const add = paymentExpenseButton()
+  return `<div class="payment-category">
+    <div class="row"><label for="payment-cat">Статья</label>${add}</div>
+    <select id="payment-cat" name="cat" aria-describedby="payment-cat-hint">${options({ ...cats, OTHER: 'Прочее' }, selected)}</select>
+    <small id="payment-cat-hint" aria-live="polite"></small>
+  </div>`
+}
+function paymentCategoryHint() {
+  const { cat, invoice } = $('#sheet form').elements
+  const item = cat && p.custom?.[cat.value]
+  const hint = $('#payment-cat-hint')
+  if (item && s.invoices[invoice.value]?.cat !== cat.value) {
+    const matching = Object.values(s.invoices).filter((i) => i.cat === cat.value && !paid(i.id))
+    hint.innerHTML = matching.length === 1
+      ? btn('Выбрать счёт ' + esc(matching[0].id), 'manualPay', '', 'link', matching[0].id)
+      : matching.length
+        ? 'Выберите счёт по этой статье в поле «Счёт поставщика».'
+        : 'Запросите счёт по этой статье у поставщика «' + name(item.seller) + '».'
+    return
+  }
+  const pending = Object.values(s.tasks).filter((t) => t.expense && !t.resolved)
+  hint.textContent = s.proposal
+    ? 'Новую статью можно добавить после согласования сметы.'
+    : pending.length ? 'Заявки на новые статьи в разделе «Смета» · ' + pending.length : ''
+}
 function pay(k = '', old = null) {
   if (!s.payable || (old && old.fromInvoice !== 'yes')) return manualPay(k, old)
-  const ready = new Set(s.payable || [])
+  const ready = new Set(s.payable)
   const list = Object.values(s.invoices)
     .filter((i) => !paid(i.id))
     .sort((a, b) => Number(ready.has(b.id)) - Number(ready.has(a.id)))
@@ -147,17 +178,18 @@ function pay(k = '', old = null) {
   ]))
   modal('Новый платёж', form('PAY',
     hidden('fromInvoice', 'yes') + hidden('version', p.version) + hidden('revision', i.version) +
-    hidden('keyField', id()) + hidden('date', s.time) +
+    hidden('keyField', id()) +
     '<details><summary>Загрузить счёт AgroPay</summary><label>Файл поставщика из этого запуска (.json)<input type="file" id="invoice-file" accept=".json,application/json"></label></details>' +
     select('Неоплаченный счёт', 'invoice', choices, i.id) +
     '<div class="payment-lines">' + lines(i.lines) + '</div>' +
-    facts([['Статья', catLabel(i.cat)], ['Дата платежа', stamp(s.time) + ' МСК']]) +
-    amount('Сумма по счёту, ₽', 'amount', old?.amount ?? i.amount / 100) +
+    '<div class="payment-category"><div class="row">' + catLabel(i.cat) + paymentExpenseButton() +
+    '</div><small id="payment-cat-hint" aria-live="polite"></small></div>' +
+    amount('Сумма по счёту, ₽', 'amount', i.amount / 100) +
     '<div id="payment-available" class="order-summary" aria-live="polite"></div>' +
     '<small>Реквизиты взяты из счёта. Деньги спишутся только после подтверждения.</small>' +
-    link('Ввести реквизиты вручную', 'manualPay', i.id),
+    link('Ввести реквизиты вручную', 'manualPay'),
     'Проверить платёж', 'preview'))
-  paymentBalance()
+  restorePayment(old)
   $('#sheet [name=invoice]').focus({ preventScroll: true })
 }
 function manualPay(k = '', old = null) {
@@ -165,63 +197,80 @@ function manualPay(k = '', old = null) {
   const choices = Object.fromEntries(
     list.map((i) => [
       i.id,
-      i.id + ' · ' + name(i.seller) + ' · ' + money(i.amount) + (paid(i.id) ? ' · оплачен' : ''),
+      i.id + ' · ' + (s.sellers[i.seller]?.name || i.seller) + ' · ' + money(i.amount) + (paid(i.id) ? ' · оплачен' : ''),
     ]),
   )
-  if (!k && !old) k = s.suggested || list[0]?.id
   const i = s.invoices[k],
     v = i && s.sellers[i.seller]
   modal(
     'Новый платёж',
     form(
       'PAY',
-      select('Счёт поставщика', 'invoice', { '': 'Без документа', ...choices }, k) +
-        (i ? '<div class="payment-lines">' + lines(i.lines) + '</div>' : '') +
-        grid(
-          amount('Сумма платежа, ₽', 'amount', i ? i.amount / 100 : '') +
-            when('Дата платежа, МСК', 'date', s.time),
-        ) +
+      select('Счёт поставщика', 'invoice', { '': 'Подобрать по реквизитам', ...choices }, k) +
+        (i ? '<div class="payment-lines">' + lines(i.lines) + '</div>' :
+          '<small>Введите сумму, статью и код поставщика. Проверьте ИНН. Перед оплатой покажем подходящий неоплаченный счёт.</small>') +
+        amount('Сумма платежа, ₽', 'amount', i ? i.amount / 100 : '') +
         '<div id="payment-available" class="order-summary" aria-live="polite"></div>' +
         '<h3>Реквизиты получателя</h3>' +
         grid(
-          select('Статья', 'cat', { ...cats, OTHER: 'Прочее' }, i?.cat) +
-            field('Код поставщика', 'seller', i?.seller) +
+          paymentCategory(i?.cat) +
+            field('Код поставщика', 'seller', i?.seller, 'text', 'required list="pay-sellers"') +
+            '<datalist id="pay-sellers">' + options(sellers()) + '</datalist>' +
             field('ИНН', 'inn', i?.inn) +
             field('Адрес получателя', 'address', v?.address || ''),
         ) +
         hidden('revision', i?.version || 1) +
         hidden('version', p.version) +
         field('Ключ операции', 'keyField', id()) +
-        '<small>Проверка не резервирует деньги. Будущая дата при подтверждении переведёт часы запуска.</small>',
+        '<small>Проверка не резервирует деньги. Списание произойдёт после подтверждения.</small>' +
+        (s.payable ? link('К оплате по счёту', 'pay', i && !paid(i.id) ? i.id : '') : ''),
       'Проверить',
       'preview',
     ),
   )
-  if (old)
-    for (const [n, x] of Object.entries(old)) {
-      const el = $('#sheet form').elements.namedItem(n)
-      if (el) el.value = x
-    }
-  paymentBalance()
+  restorePayment(old)
 }
-function preview(e, b) {
-  booking = b
-  const canRequest = b.fromInvoice && e.code === 'CATEGORY_LIMIT' && !purchaseBlock(s.invoices[b.invoice])
+function restorePayment(old) {
+  const fields = $('#sheet form').elements
+  for (const [n, x] of Object.entries(old || {})) {
+    const el = fields.namedItem(n)
+    if (el) el.value = x
+  }
+  paymentBalance()
+  paymentCategoryHint()
+}
+function preview(e, b, invoices) {
+  const found = !b.invoice && e.invoice
+  booking = found ? { ...b, invoice: e.invoice, revision: e.revision, address: e.address } : b
+  if (e.code === 'DOC_AMBIGUOUS') {
+    const choices = e.matches.map((key) => {
+      const i = invoices[key]
+      return `<button type="button" class="invoice-match" data-act="checkInvoice" data-value="${esc(key)}" data-revision="${i.version}">
+        <span><b>${esc(key)}</b> · ${date(i.time)}<small>${i.lines.map(l =>
+          esc(s.catalog[l.item]?.name || l.item) + ' · ' + esc(l.qty) + ' ' + esc(units[l.unit] || l.unit)).join(', ')}</small></span>
+        <b>${money(i.amount)}</b>${chevron}</button>`
+    })
+    return modal('Выберите счёт', '<p>' + esc(e.text) + '</p>' + choices.join('') +
+      '<footer>' + btn('Изменить реквизиты', 'editPay') + '</footer>')
+  }
+  const canRequest = b.fromInvoice === 'yes' && e.code === 'CATEGORY_LIMIT' && !purchaseBlock(s.invoices[b.invoice])
   modal(
     e.code === 'OK' ? 'Платёж одобрен автоматически' : 'Проверка платежа',
     facts([
-      ['Счёт', esc(b.invoice || 'Без документа')],
+      [found ? 'Найден счёт' : 'Счёт', esc(booking.invoice || 'Не найден')],
       ['Поставщик', name(e.seller || b.seller)],
+      ['ИНН', esc(e.inn || b.inn || invoices[booking.invoice]?.inn || '—')],
       ['Статья', catLabel(e.cat || b.cat)],
       ['Сумма', money(e.amount)],
-      !b.fromInvoice && ['Версия', b.version],
+      !b.fromInvoice && ['Версия сметы', b.version],
     ]) +
+      (e.document && e.code !== 'INVOICE_FUTURE' ? lines(e.document.lines) : '') +
       (e.code === 'OK'
         ? '<ul class="payment-checks">' + ['Поставщик допущен, реквизиты совпадают', 'Все товары соответствуют статье',
           'Сумма и строки счёта совпадают', 'Лимитов и цифровых рублей достаточно'].map((t) =>
             '<li>' + icon('Check') + t + '</li>').join('') + '</ul>' +
-          note('После оплаты в кошельке останется <b>' + money(e.after) + '</b>', 'ok')
-        : note(esc(e.text), 'bad')) +
+          note('Условия соблюдены. После оплаты в кошельке останется <b>' + money(e.after) + '</b>', 'ok')
+        : note(esc(e.text) + '<small>' + esc(e.code) + '</small>', 'bad')) +
       '<small>Деньги не списаны. При подтверждении условия проверяются повторно.</small><footer>' +
       btn('Изменить', 'editPay') +
       (canRequest
@@ -235,7 +284,9 @@ function eventDetails(e) {
     const purchaseId = e.invoice && s.invoices[e.invoice] ? e.invoice : ''
     const payment = ['PAY', 'REFUND'].includes(e.kind)
     return modal(payment ? 'Квитанция' : kinds[e.kind] || 'Операция',
-      (payment ? receiptHeader(e) : verdict(e)) + '<p>' + esc(e.text) + '</p>' +
+      (payment ? receiptHeader(e) : verdict(e)) +
+      '<div class="explanation"><b>' + esc(e.id) + '</b><span>' + esc(e.code) +
+      '</span><p>' + esc(e.text) + '</p></div>' +
       facts([
         ['Дата, МСК', stamp(e.time)],
         e.seller && ['Поставщик', name(e.seller)],

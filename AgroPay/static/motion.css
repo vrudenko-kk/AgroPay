@@ -112,6 +112,26 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  body {
+    --rail-transition: 260ms cubic-bezier(.34, .04, .16, 1);
+  }
+  @media (min-width: 981px) {
+    aside { transition: width var(--rail-transition); }
+    main { transition: margin-left var(--rail-transition); }
+    .rail-toggle { transition: right var(--rail-transition), background .15s; }
+    .rail-toggle svg { transition: transform var(--rail-transition); }
+    .brand, .nav-label {
+      transition: opacity .16s, transform .2s var(--ease-out), visibility .16s;
+      transition-delay: 110ms;
+    }
+    .rail-compact :is(.brand, .nav-label) {
+      transition-duration: 90ms;
+      transition-delay: 0ms;
+    }
+  }
+  @media (max-width: 980px) {
+    aside { transition: transform var(--rail-transition), visibility 260ms; }
+  }
   .enter-tab > :not(header, .title, .insight) {
     animation: enter-content .28s var(--ease-out);
   }
@@ -122,6 +142,7 @@
   nav .enter-nav::after {
     animation: move-indicator .32s var(--ease-out);
   }
+  .rail-compact nav .enter-nav { animation: none; }
   nav svg, .rail svg {
     transition: transform .2s var(--ease-out), color .2s;
   }
@@ -131,9 +152,6 @@
   .map-menu[open] > div {
     animation: open-list .18s var(--ease-out);
     transform-origin: top left;
-  }
-  body.menu aside {
-    animation: open-rail .24s var(--ease-out);
   }
   .cal-donut.revealed circle[class] {
     animation: draw-sector max(90ms, var(--share) * 7ms) linear calc(var(--start) * 7ms) backwards;
@@ -198,9 +216,6 @@
 }
 @keyframes open-list {
   from { opacity: 0; transform: translateY(-5px) scale(.98); }
-}
-@keyframes open-rail {
-  from { transform: translateX(-100%); }
 }
 @keyframes draw-sector {
   from { stroke-dasharray: 0 100; }

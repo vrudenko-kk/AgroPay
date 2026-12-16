@@ -300,14 +300,19 @@ function quotePanel() {
   }
   const basket = state.basket
   const data = quoteDemo ? basket.example : basket.quotes
+  // Only fictional quotes follow the example season. Never move real offers.
+  const shift = quoteDemo ? (s.live_origin?.days || 0) * DAY_MS : 0
+  const rows = shift ? data.rows.map(q => q.error ? q : {
+    ...q, start: dayKey(Date.parse(q.start) + shift), end: dayKey(Date.parse(q.end) + shift),
+  }) : data.rows
   const today = iso(s.time).slice(0, 10)
   const groups = [], errors = []
-  for (const q of data.rows) {
+  for (const q of rows) {
     if (q.error) errors.push('Строка ' + q.line + ' · условия несопоставимы — ' + esc(q.error))
   }
   let covered = 0
   basket.rows.forEach(({ item }, i) => {
-    const offers = data.rows.filter((q) => !q.error && q.item === item)
+    const offers = rows.filter((q) => !q.error && q.item === item)
     if (!offers.length) return
     const active = (q) => today >= q.start && today <= q.end
     const eligible = offers.filter((q) => active(q) && (quoteDemo || q.checked))
@@ -364,7 +369,7 @@ function quotePanel() {
   return `<section class="quote-panel">
     ${section('Предложения с доставкой', '<select aria-label="Источник предложений" id="quote-mode">' +
       options({ quotes: 'Реальные данные', example: 'Учебный пример' }, quoteDemo ? 'example' : 'quotes') + '</select>')}
-    <div aria-live="polite">${today} МСК · ${quoteDemo ? 'Учебные данные без подтверждения' : 'Реальные данные'} ·
+    <div aria-live="polite">${quoteDemo ? 'Учебные данные без подтверждения' : 'Реальные данные'} ·
     покрытие ${covered} из ${basket.rows.length} позиций. Сравнение не меняет договор и не запускает оплату.
     ${data.error ? '<p class="shortfall">' + esc(data.error) + '</p>' : ''}
     ${errors.map((message) => '<p class="shortfall">' + message + '</p>').join('')}

@@ -11,10 +11,51 @@ const views = {
   demo,
   runs,
 }
+const mobileMenu = matchMedia('(max-width: 980px)')
+let compactMenu = false
+try {
+  compactMenu = JSON.parse(localStorage.getItem('agropay.sidebar'))?.compact === true
+} catch {
+  // Keep the menu usable when browser storage is blocked or corrupt.
+}
+function updateMenu() {
+  const compact = !mobileMenu.matches && compactMenu
+  document.body.classList.toggle('rail-compact', compact)
+  const toggle = $('.rail-toggle')
+  if (!toggle) return
+  toggle.title = mobileMenu.matches ? 'Закрыть меню' : compact ? 'Развернуть меню' : 'Свернуть меню'
+  toggle.setAttribute('aria-label', toggle.title)
+  toggle.setAttribute('aria-expanded', String(!compact))
+  // Keep the selected section in view on short displays, including after a re-render.
+  $('nav .active')?.scrollIntoView({ block: 'nearest' })
+}
+function toggleRail() {
+  if (mobileMenu.matches) return
+  compactMenu = !compactMenu
+  updateMenu()
+  try {
+    localStorage.setItem('agropay.sidebar', JSON.stringify({ compact: compactMenu }))
+  } catch {
+    // The choice still applies to this session.
+  }
+}
+function setDrawer(open) {
+  if (document.body.classList.contains('menu') === open) return
+  document.body.classList.toggle('menu', open)
+  const opener = $('header [data-act=menu]')
+  opener.setAttribute('aria-expanded', String(open))
+  $('main').inert = open
+  if (mobileMenu.matches) (open ? $('.rail-toggle') : opener).focus({ preventScroll: true })
+}
+mobileMenu.addEventListener('change', () => {
+  setDrawer(false)
+  updateMenu()
+})
 function render() {
   if (!allowedPages().includes(page)) page = allowedPages()[0]
   const previous = $('main')
   $('#app').innerHTML = layout(views[page]())
+  updateMenu()
   animateView(previous)
   document.title = 'AgroPay · ' + (page === 'analytics' ? insightNames[insight] : pages[page][1])
 }
@@ -116,7 +157,7 @@ async function api(b = null, to = null) {
     const data = await r.json()
     if (!r.ok) throw Error(data.error === 'INVALID_REQUEST' ? 'Проверьте значения полей.' : data.error)
     if (!s) await finishSplash()
-    if (b?.action === 'preview') return preview(data.event, b)
+    if (b?.action === 'preview') return preview(data.event, b, data.s.invoices)
     const copyRefusal = b?.action === 'new' && b.type === 'copy' && !free &&
       (dialog.open ? $('#sheet [data-copy-invoice]')?.dataset.copyInvoice :
         page === 'demo' && s.events.at(-1)?.code === 'CATEGORY_LIMIT' && s.events.at(-1).invoice)
@@ -155,6 +196,7 @@ async function api(b = null, to = null) {
       render()
       return error(data.event.text)
     }
+    const resumePayment = b?.kind === 'ASK_EXPENSE' && $('#sheet [data-act=resumePayment]')
     dialog.close()
     if (b?.action === 'role') to = supplier ? 'invoices' : 'home'
     if (to) go(to)
@@ -168,6 +210,7 @@ async function api(b = null, to = null) {
         modal(
           'Результат операции',
           decision(data.event) + '<footer>' +
+            (resumePayment ? btn('К платежу', 'resumePayment') : '') +
             (retryInvoice ? btn('Новый платёж · ' + esc(retryInvoice), 'pay', '', 'outline', retryInvoice) : '') +
             btn('Готово', 'close', '', 'primary') + '</footer>',
         )
@@ -185,8 +228,8 @@ async function api(b = null, to = null) {
     document.body.classList.remove('busy')
   }
 }
-function act(a, v) {
-  document.body.classList.remove('menu')
+function act(a, v, trigger) {
+  setDrawer(false)
   switch (a) {
     case 'downloadInvoice':
       return downloadInvoice(v)
@@ -219,8 +262,12 @@ function act(a, v) {
     case 'openMonitor':
       return go('monitor', v ? { status: v } : {})
     case 'menu':
-      return document.body.classList.add('menu')
+      return setDrawer(true)
+    case 'toggleRail':
+      return toggleRail()
     case 'close':
+      if (dialog.dataset.view === 'ASK_EXPENSE' && $('#sheet [data-act=resumePayment]'))
+        return act('resumePayment')
       return dialog.close()
     case 'retry':
       return api()
@@ -261,31 +308,20 @@ function act(a, v) {
       return go(page)
     case 'role':
       return chooseRole()
-    case 'clock':
-      return modal(
-        'Время модели',
-        free
-          ? form(
-              '',
-              when('Дата и время, МСК', 'value', s.time) +
-                btn('К концу срока', 'end', 'Calendar', 'link') +
-                note(
-                  'Часы движутся только вперёд. При переходе через конец срока система рассчитает остаток и закроет аванс.',
-                ),
-              'Перевести часы',
-              'clock',
-            )
-          : note('Время меняется при выполнении шагов. ' + link('К сценарию', 'go', 'demo')),
-      )
-    case 'end':
-      $('#sheet [name=value]').value = iso(p.end)
-      return
     case 'pay':
       return pay(v)
     case 'manualPay':
       return manualPay(v)
+    case 'paymentExpense':
+      booking = Object.fromEntries(new FormData($('#sheet form')))
+      return expenseForm('', true)
+    case 'resumePayment':
+      pay(booking.invoice, booking)
+      return ($('#payment-cat') || $('#sheet [name=invoice]'))?.focus()
     case 'editPay':
-      return pay(booking.invoice, { ...booking, date: iso(booking.date), keyField: booking.key })
+      return pay(booking.invoice, { ...booking, keyField: booking.key })
+    case 'checkInvoice':
+      return api({ ...booking, action: 'preview', invoice: v, revision: Number(trigger.dataset.revision) })
     case 'confirm':
       return api({ ...booking, action: 'execute' })
     case 'calCategory':
@@ -401,16 +437,23 @@ function act(a, v) {
     }
   }
 }
+dialog.addEventListener('cancel', (e) => {
+  if (dialog.dataset.view === 'ASK_EXPENSE') {
+    e.preventDefault()
+    act('close')
+  }
+})
 document.addEventListener('click', (e) => {
-  if (!e.target.closest('.map-menu')) closeMapMenus()
+  if (e.target.closest('.report-menu a')) closeMapMenus(true)
+  else if (!e.target.closest('.map-menu')) closeMapMenus()
   if (e.target.dataset.slice) return mapCategory(e.target.dataset.slice)
   const el = e.target.closest('[data-act]')
-  if (el) act(el.dataset.act, el.dataset.value)
-  else if (!e.target.closest('aside')) document.body.classList.remove('menu')
+  if (el) act(el.dataset.act, el.dataset.value, el)
+  else if (!e.target.closest('aside')) setDrawer(false)
 })
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
-    document.body.classList.remove('menu')
+    setDrawer(false)
     closeMapMenus(true)
   }
   if (e.target.matches('tr[data-act]') && ['Enter', ' '].includes(e.key)) {
@@ -438,6 +481,7 @@ document.addEventListener('change', (e) => {
   if (n === 'op') updateMetric(x)
   if (n === 'outcome' || n === 'receipt_type') syncCheckDate()
   if (k === 'INVOICE' && n === 'cat') chooseInvoiceCategory(x)
+  if (k === 'PAY' && n === 'cat') paymentCategoryHint()
   if (n === 'value' && el.form.dataset.action === 'role') showSeller()
   if (n === 'invoice' && k === 'PAY') {
     if (f.fromInvoice) pay(x)
@@ -478,8 +522,8 @@ document.addEventListener('submit', (e) => {
   const f = e.target,
     b = Object.fromEntries(new FormData(f))
   b.action = f.dataset.action
-  for (const k of ['start', 'end', 'date', 'value', 'until', 'arrived', 'settled'])
-    if (f.querySelector(`input[type="datetime-local"][name="${k}"]`) && b[k]) b[k] += '+03:00'
+  for (const k of ['start', 'end', 'until', 'arrived', 'settled'])
+    if (f.elements[k]?.type === 'datetime-local' && b[k]) b[k] += '+03:00'
   if (b.kind === 'PAY') b.key = b.keyField
   if (b.kind === 'INVOICE') {
     b.lines = Array.from(f.querySelectorAll('.line'), (line) =>

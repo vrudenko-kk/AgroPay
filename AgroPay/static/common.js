@@ -4,7 +4,12 @@ let cats = {}
 const catLabel = (k, t = cats[k]) =>
   t ? `<span class="cat-label"><i class="cat-${esc(k)}"></i>${esc(t)}</span>` : 'Прочее'
 const roles = { farmer: 'Фермер', bank: 'Банк', supplier: 'Поставщик', system: 'Система' }
-const modes = { FREE: 'Свободный режим', MAIN: 'Основной сценарий', REFUND: 'Возврат товара' }
+const modes = {
+  FREE: 'Свободный режим',
+  MAIN: 'Основной сценарий',
+  REVOKE: 'Отзыв допуска',
+  REFUND: 'Возврат товара',
+}
 const states = {
   DRAFT: 'До выдачи',
   ISSUED: 'Выдан',
@@ -199,8 +204,10 @@ function layout(content) {
   const nav = groups.map(([label, keys]) => {
     const k = keys[0]
     const active = keys.includes(page) ? 'class="active" aria-current="page"' : ''
-    const text = k === 'monitor' ? monitorLabel(label, alert) : label
-    return `<button type="button" data-act="go" data-value="${k}" ${active}>${icon(pages[k][0])}${text}</button>`
+    const dot = k === 'monitor' ? monitorDot(alert) : ''
+    return `<button type="button" data-act="go" data-value="${k}" ${active}>
+      ${icon(pages[k][0])}<span class="nav-label">${label}</span>${dot}
+    </button>`
   }).join('')
   const [group, keys] = groups.find(([, items]) => items.includes(page))
   const tabs = keys.length > 1
@@ -212,17 +219,21 @@ function layout(content) {
   const farm = supplier
     ? `<span class="org inline">${company}</span>`
     : btn(company + icon('ChevronDown'), 'conditions', '', 'org')
-  const shortDate = date(s.time, { day: '2-digit', month: '2-digit', year: 'numeric' })
-  const clock = icon('Calendar') +
-    `<span><span class="clock-full">${date(s.time)}</span><span class="clock-short">${shortDate}</span><span class="clock-time">${hm(s.time)} МСК</span></span>`
   const mode = icon('Play') + modes[s.mode]
   const logo = '<img class="app-icon" src="/static/favicon.svg" alt=""><span class="wordmark">Agro<span>Pay</span></span>'
-  return `<aside class="${bank ? 'bank-nav' : ''}"><button class="brand" aria-label="AgroPay" title="AgroPay" data-act="go" data-value="${supplier ? 'invoices' : 'home'}">${logo}</button><nav aria-label="Разделы">${nav}</nav>
- <div class="rail">${btn(who, 'role', 'Person', '')}</div></aside>
- <main data-page="${page}" class="${records ? 'mobile-records' : ''}"><header class="topbar"><button type="button" class="mobile" aria-label="Открыть меню AgroPay" data-act="menu">${icon('Menu')}${logo}</button>${farm}
+  return `<aside id="sidebar" class="${bank ? 'bank-nav' : ''}">
+   <div class="rail-head">
+     <button type="button" class="brand" aria-label="AgroPay" data-act="go" data-value="${supplier ? 'invoices' : 'home'}">${logo}</button>
+     <button type="button" class="rail-toggle" data-act="toggleRail" aria-controls="sections">${icon('Fold')}</button>
+   </div>
+   <nav id="sections" aria-label="Разделы">${nav}</nav>
+   <div class="rail">
+     ${btn('<span>' + roles[role] + (supplier ? '<small>' + esc(state.actor) + '</small>' : '') + '</span>', 'role', 'Person', '')}
+   </div>
+ </aside>
+ <main data-page="${page}" class="${records ? 'mobile-records' : ''}"><header class="topbar"><button type="button" class="mobile" aria-label="Открыть меню AgroPay" aria-controls="sidebar" aria-expanded="false" data-act="menu">${icon('Menu')}${logo}</button>${farm}
  ${btn('<span>' + esc(who) + '<small>Учебный симулятор</small></span>' + icon('ChevronDown'), 'role', '', 'mobile role')}
  ${supplier ? '' : monitorShortcut(alert)}
- ${supplier ? `<span class="clock inline">${clock}</span>` : btn(clock, 'clock', '', 'clock')}
  ${supplier ? `<span class="mode inline">${mode}</span>` : btn(mode + icon('ChevronDown'), 'go', '', 'mode', 'runs')}</header>
  ${!free && !supplier && page !== 'demo' && page !== 'runs' ? note('Просмотр сценария · шаг ' + s.step + ' ' + link('К шагам', 'go', 'demo') + link('Свободная копия', 'new', 'copy')) : ''}
  ${s.audit?.errors.length ? note('Сверка остановлена. ' + esc(s.audit.errors.join(' · ')), 'bad') : ''}

@@ -14,8 +14,8 @@ function monitorStatus() {
   }
   return { key: '', label: 'Всё в порядке', tone: '', symbol: 'Monitor' }
 }
-function monitorLabel(label, { tone }) {
-  return label + (tone ? `<i aria-hidden="true" class="control-dot ${tone}"></i>` : '')
+function monitorDot({ tone }) {
+  return tone ? `<i aria-hidden="true" class="control-dot ${tone}"></i>` : ''
 }
 function monitorShortcut({ key, label, tone, symbol }) {
   return `<button class="control-link ${tone}" aria-label="Мониторинг. ${label}" data-act="openMonitor" data-value="${key}" title="Мониторинг. ${label}">${icon(symbol)}<span>${label}</span></button>`
@@ -99,7 +99,7 @@ function deadlineList() {
     .filter((r) => r.until)
     .sort((a, b) => Date.parse(a.until) - Date.parse(b.until))
   if (!dates.length) return ''
-  return `<section class="control-dates"><div><h2>Ближайшие сроки</h2><small>${stamp(s.time)} МСК</small></div>${dates
+  return `<section class="control-dates"><div><h2>Ближайшие сроки</h2></div>${dates
     .slice(0, 3)
     .map((r) =>
       btn(
@@ -290,7 +290,7 @@ const sourceLink = (text, url) =>
 function aboutChecks() {
   modal(
     'Как считаются статусы',
-    `<p>Время берётся из часов модели в МСК. Показатели пересчитываются при каждом действии и обновлении. Нажмите на число, чтобы отобрать строки.</p>
+    `<p>В свободном режиме сроки проверяются по системному времени, в демо — по шагам сценария. Сроки указаны по Москве. Нажмите на число, чтобы отобрать строки.</p>
  ${facts([
    ['Просрочено', 'Наступил момент окончания действия или пропущен срок ответа.'],
    ['Расхождение', 'Найдено отклонение или участник отметил несоответствие.'],

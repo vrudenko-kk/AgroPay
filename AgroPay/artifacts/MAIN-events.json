@@ -20,7 +20,7 @@
     "n": 1,
     "role": "bank",
     "actor": "bank",
-    "server_time": "2026-12-16T18:25:53.839460+00:00",
+    "server_time": "2026-12-16T22:34:29.139471+00:00",
     "advance": "ADV-DEMO-25",
     "result": "ACCEPTED",
     "code": "OK_ISSUE",
@@ -49,7 +49,7 @@
     "postings": [
       "L0001-1"
     ],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "T001",
@@ -72,7 +72,7 @@
     "n": 2,
     "role": "farmer",
     "actor": "FARM-DEMO-01",
-    "server_time": "2026-12-16T18:25:53.839811+00:00",
+    "server_time": "2026-12-16T22:34:29.139801+00:00",
     "advance": "ADV-DEMO-25",
     "result": "REJECTED",
     "code": "BEFORE_START",
@@ -118,7 +118,7 @@
     },
     "category_spent": 0,
     "postings": [],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "E-MAIN-ACTIVE",
@@ -141,7 +141,7 @@
     "n": 3,
     "role": "system",
     "actor": "system",
-    "server_time": "2026-12-16T18:25:53.839953+00:00",
+    "server_time": "2026-12-16T22:34:29.139950+00:00",
     "advance": "ADV-DEMO-25",
     "result": "ACCEPTED",
     "code": "OK_ACTIVATE",
@@ -168,7 +168,7 @@
     },
     "category_spent": null,
     "postings": [],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "P001",
@@ -191,7 +191,7 @@
     "n": 4,
     "role": "farmer",
     "actor": "FARM-DEMO-01",
-    "server_time": "2026-12-16T18:25:53.840100+00:00",
+    "server_time": "2026-12-16T22:34:29.140097+00:00",
     "advance": "ADV-DEMO-25",
     "result": "ACCEPTED",
     "code": "OK",
@@ -239,7 +239,7 @@
     "postings": [
       "L0004-1"
     ],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "T002",
@@ -262,7 +262,7 @@
     "n": 5,
     "role": "farmer",
     "actor": "FARM-DEMO-01",
-    "server_time": "2026-12-16T18:25:53.840251+00:00",
+    "server_time": "2026-12-16T22:34:29.140254+00:00",
     "advance": "ADV-DEMO-25",
     "result": "REJECTED",
     "code": "SUPPLIER_NOT_ALLOWED",
@@ -308,7 +308,7 @@
     },
     "category_spent": 28000000,
     "postings": [],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "T003",
@@ -331,7 +331,7 @@
     "n": 6,
     "role": "farmer",
     "actor": "FARM-DEMO-01",
-    "server_time": "2026-12-16T18:25:53.840382+00:00",
+    "server_time": "2026-12-16T22:34:29.140401+00:00",
     "advance": "ADV-DEMO-25",
     "result": "REPLAY",
     "code": "IDEMPOTENT_REPLAY",
@@ -386,7 +386,7 @@
       ],
       "after": 142000000
     },
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "T004",
@@ -409,7 +409,7 @@
     "n": 7,
     "role": "farmer",
     "actor": "FARM-DEMO-01",
-    "server_time": "2026-12-16T18:25:53.840529+00:00",
+    "server_time": "2026-12-16T22:34:29.140555+00:00",
     "advance": "ADV-DEMO-25",
     "result": "REJECTED",
     "code": "DOC_ALREADY_PAID",
@@ -455,7 +455,7 @@
     },
     "category_spent": 28000000,
     "postings": [],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "T005",
@@ -478,7 +478,7 @@
     "n": 8,
     "role": "farmer",
     "actor": "FARM-DEMO-01",
-    "server_time": "2026-12-16T18:25:53.840671+00:00",
+    "server_time": "2026-12-16T22:34:29.140703+00:00",
     "advance": "ADV-DEMO-25",
     "result": "REJECTED",
     "code": "SINGLE_LIMIT",
@@ -524,7 +524,7 @@
     },
     "category_spent": 0,
     "postings": [],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "P002",
@@ -547,7 +547,7 @@
     "n": 9,
     "role": "farmer",
     "actor": "FARM-DEMO-01",
-    "server_time": "2026-12-16T18:25:53.840812+00:00",
+    "server_time": "2026-12-16T22:34:29.140861+00:00",
     "advance": "ADV-DEMO-25",
     "result": "ACCEPTED",
     "code": "OK",
@@ -595,7 +595,7 @@
     "postings": [
       "L0009-1"
     ],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "E-REVOKE",
@@ -619,7 +619,7 @@
     "n": 10,
     "role": "bank",
     "actor": "bank",
-    "server_time": "2026-12-16T18:25:53.840961+00:00",
+    "server_time": "2026-12-16T22:34:29.141019+00:00",
     "advance": "ADV-DEMO-25",
     "result": "ACCEPTED",
     "code": "OK_REVOKE",
@@ -646,7 +646,7 @@
     },
     "category_spent": null,
     "postings": [],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "T006",
@@ -669,7 +669,7 @@
     "n": 11,
     "role": "farmer",
     "actor": "FARM-DEMO-01",
-    "server_time": "2026-12-16T18:25:53.841100+00:00",
+    "server_time": "2026-12-16T22:34:29.141171+00:00",
     "advance": "ADV-DEMO-25",
     "result": "REJECTED",
     "code": "SUPPLIER_REVOKED",
@@ -715,7 +715,7 @@
     },
     "category_spent": 53200000,
     "postings": [],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "T007",
@@ -738,7 +738,7 @@
     "n": 12,
     "role": "farmer",
     "actor": "FARM-DEMO-01",
-    "server_time": "2026-12-16T18:25:53.841243+00:00",
+    "server_time": "2026-12-16T22:34:29.141325+00:00",
     "advance": "ADV-DEMO-25",
     "result": "REJECTED",
     "code": "CATEGORY_NOT_ALLOWED",
@@ -784,7 +784,7 @@
     },
     "category_spent": null,
     "postings": [],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "T008",
@@ -807,7 +807,7 @@
     "n": 13,
     "role": "farmer",
     "actor": "FARM-DEMO-01",
-    "server_time": "2026-12-16T18:25:53.841386+00:00",
+    "server_time": "2026-12-16T22:34:29.141483+00:00",
     "advance": "ADV-DEMO-25",
     "result": "REJECTED",
     "code": "ITEM_NOT_ELIGIBLE",
@@ -853,7 +853,7 @@
     },
     "category_spent": 0,
     "postings": [],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "T009",
@@ -876,7 +876,7 @@
     "n": 14,
     "role": "farmer",
     "actor": "FARM-DEMO-01",
-    "server_time": "2026-12-16T18:25:53.841528+00:00",
+    "server_time": "2026-12-16T22:34:29.141632+00:00",
     "advance": "ADV-DEMO-25",
     "result": "REJECTED",
     "code": "MIXED_INVOICE",
@@ -929,7 +929,7 @@
     },
     "category_spent": 0,
     "postings": [],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "T010",
@@ -952,11 +952,11 @@
     "n": 15,
     "role": "farmer",
     "actor": "FARM-DEMO-01",
-    "server_time": "2026-12-16T18:25:53.841669+00:00",
+    "server_time": "2026-12-16T22:34:29.141789+00:00",
     "advance": "ADV-DEMO-25",
     "result": "REJECTED",
     "code": "DOC_MISSING",
-    "text": "Нет счёта. Выберите документ поставщика.",
+    "text": "Подходящего неоплаченного счёта нет. Сверьте реквизиты или запросите счёт у поставщика.",
     "requested_version": 2,
     "seller_version": 1,
     "catalog_version": 1,
@@ -979,7 +979,7 @@
     },
     "category_spent": 0,
     "postings": [],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "T011",
@@ -1002,7 +1002,7 @@
     "n": 16,
     "role": "farmer",
     "actor": "FARM-DEMO-01",
-    "server_time": "2026-12-16T18:25:53.841811+00:00",
+    "server_time": "2026-12-16T22:34:29.142077+00:00",
     "advance": "ADV-DEMO-25",
     "result": "REJECTED",
     "code": "DOC_SELLER_MISMATCH",
@@ -1048,7 +1048,7 @@
     },
     "category_spent": 0,
     "postings": [],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "T012",
@@ -1071,7 +1071,7 @@
     "n": 17,
     "role": "farmer",
     "actor": "FARM-DEMO-01",
-    "server_time": "2026-12-16T18:25:53.841958+00:00",
+    "server_time": "2026-12-16T22:34:29.142318+00:00",
     "advance": "ADV-DEMO-25",
     "result": "REJECTED",
     "code": "DOC_UNIT_MISMATCH",
@@ -1117,7 +1117,7 @@
     },
     "category_spent": 0,
     "postings": [],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "T013",
@@ -1140,7 +1140,7 @@
     "n": 18,
     "role": "farmer",
     "actor": "FARM-DEMO-01",
-    "server_time": "2026-12-16T18:25:53.842107+00:00",
+    "server_time": "2026-12-16T22:34:29.142579+00:00",
     "advance": "ADV-DEMO-25",
     "result": "REJECTED",
     "code": "AMOUNT_MISMATCH",
@@ -1186,7 +1186,7 @@
     },
     "category_spent": 0,
     "postings": [],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "P003",
@@ -1209,7 +1209,7 @@
     "n": 19,
     "role": "farmer",
     "actor": "FARM-DEMO-01",
-    "server_time": "2026-12-16T18:25:53.842260+00:00",
+    "server_time": "2026-12-16T22:34:29.142801+00:00",
     "advance": "ADV-DEMO-25",
     "result": "ACCEPTED",
     "code": "OK",
@@ -1257,7 +1257,7 @@
     "postings": [
       "L0019-1"
     ],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "P004",
@@ -1280,7 +1280,7 @@
     "n": 20,
     "role": "farmer",
     "actor": "FARM-DEMO-01",
-    "server_time": "2026-12-16T18:25:53.842426+00:00",
+    "server_time": "2026-12-16T22:34:29.143015+00:00",
     "advance": "ADV-DEMO-25",
     "result": "ACCEPTED",
     "code": "OK",
@@ -1328,7 +1328,7 @@
     "postings": [
       "L0020-1"
     ],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "T014",
@@ -1351,7 +1351,7 @@
     "n": 21,
     "role": "farmer",
     "actor": "FARM-DEMO-01",
-    "server_time": "2026-12-16T18:25:53.842600+00:00",
+    "server_time": "2026-12-16T22:34:29.143228+00:00",
     "advance": "ADV-DEMO-25",
     "result": "REJECTED",
     "code": "CATEGORY_LIMIT",
@@ -1397,7 +1397,7 @@
     },
     "category_spent": 64800000,
     "postings": [],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "UPD-P001",
@@ -1422,7 +1422,7 @@
     "n": 22,
     "role": "farmer",
     "actor": "FARM-DEMO-01",
-    "server_time": "2026-12-16T18:25:53.842816+00:00",
+    "server_time": "2026-12-16T22:34:29.143450+00:00",
     "advance": "ADV-DEMO-25",
     "result": "ACCEPTED",
     "code": "MATCHED",
@@ -1468,7 +1468,7 @@
     },
     "category_spent": 53200000,
     "postings": [],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "P005",
@@ -1491,7 +1491,7 @@
     "n": 23,
     "role": "farmer",
     "actor": "FARM-DEMO-01",
-    "server_time": "2026-12-16T18:25:53.842996+00:00",
+    "server_time": "2026-12-16T22:34:29.143639+00:00",
     "advance": "ADV-DEMO-25",
     "result": "ACCEPTED",
     "code": "OK",
@@ -1539,7 +1539,7 @@
     "postings": [
       "L0023-1"
     ],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "T015",
@@ -1562,7 +1562,7 @@
     "n": 24,
     "role": "farmer",
     "actor": "FARM-DEMO-01",
-    "server_time": "2026-12-16T18:25:53.843185+00:00",
+    "server_time": "2026-12-16T22:34:29.143836+00:00",
     "advance": "ADV-DEMO-25",
     "result": "REJECTED",
     "code": "ITEM_CATEGORY_MISMATCH",
@@ -1608,7 +1608,7 @@
     },
     "category_spent": 64800000,
     "postings": [],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "UPD-P002",
@@ -1633,7 +1633,7 @@
     "n": 25,
     "role": "farmer",
     "actor": "FARM-DEMO-01",
-    "server_time": "2026-12-16T18:25:53.843377+00:00",
+    "server_time": "2026-12-16T22:34:29.144034+00:00",
     "advance": "ADV-DEMO-25",
     "result": "ACCEPTED",
     "code": "MATCHED",
@@ -1679,7 +1679,7 @@
     },
     "category_spent": 53200000,
     "postings": [],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "T016",
@@ -1702,7 +1702,7 @@
     "n": 26,
     "role": "farmer",
     "actor": "FARM-DEMO-01",
-    "server_time": "2026-12-16T18:25:53.843561+00:00",
+    "server_time": "2026-12-16T22:34:29.144219+00:00",
     "advance": "ADV-DEMO-25",
     "result": "REJECTED",
     "code": "SUPPLIER_CATEGORY_NOT_ALLOWED",
@@ -1748,7 +1748,7 @@
     },
     "category_spent": 1450000,
     "postings": [],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "UPD-P003",
@@ -1773,7 +1773,7 @@
     "n": 27,
     "role": "farmer",
     "actor": "FARM-DEMO-01",
-    "server_time": "2026-12-16T18:25:53.843756+00:00",
+    "server_time": "2026-12-16T22:34:29.144422+00:00",
     "advance": "ADV-DEMO-25",
     "result": "ACCEPTED",
     "code": "MATCHED",
@@ -1819,7 +1819,7 @@
     },
     "category_spent": 64800000,
     "postings": [],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "UPD-P004",
@@ -1844,7 +1844,7 @@
     "n": 28,
     "role": "farmer",
     "actor": "FARM-DEMO-01",
-    "server_time": "2026-12-16T18:25:53.843952+00:00",
+    "server_time": "2026-12-16T22:34:29.144620+00:00",
     "advance": "ADV-DEMO-25",
     "result": "ACCEPTED",
     "code": "MATCHED",
@@ -1890,7 +1890,7 @@
     },
     "category_spent": 64800000,
     "postings": [],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "UPD-P005",
@@ -1915,7 +1915,7 @@
     "n": 29,
     "role": "farmer",
     "actor": "FARM-DEMO-01",
-    "server_time": "2026-12-16T18:25:53.844157+00:00",
+    "server_time": "2026-12-16T22:34:29.144829+00:00",
     "advance": "ADV-DEMO-25",
     "result": "ACCEPTED",
     "code": "MATCHED",
@@ -1961,7 +1961,7 @@
     },
     "category_spent": 1450000,
     "postings": [],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "P006",
@@ -1984,7 +1984,7 @@
     "n": 30,
     "role": "farmer",
     "actor": "FARM-DEMO-01",
-    "server_time": "2026-12-16T18:25:53.844363+00:00",
+    "server_time": "2026-12-16T22:34:29.145037+00:00",
     "advance": "ADV-DEMO-25",
     "result": "ACCEPTED",
     "code": "OK",
@@ -2032,7 +2032,7 @@
     "postings": [
       "L0030-1"
     ],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "UPD-P006",
@@ -2057,7 +2057,7 @@
     "n": 31,
     "role": "farmer",
     "actor": "FARM-DEMO-01",
-    "server_time": "2026-12-16T18:25:53.844582+00:00",
+    "server_time": "2026-12-16T22:34:29.145254+00:00",
     "advance": "ADV-DEMO-25",
     "result": "ACCEPTED",
     "code": "MATCHED",
@@ -2103,7 +2103,7 @@
     },
     "category_spent": 16600000,
     "postings": [],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "E-FREEZE",
@@ -2127,7 +2127,7 @@
     "n": 32,
     "role": "bank",
     "actor": "bank",
-    "server_time": "2026-12-16T18:25:53.844784+00:00",
+    "server_time": "2026-12-16T22:34:29.145471+00:00",
     "advance": "ADV-DEMO-25",
     "result": "ACCEPTED",
     "code": "OK_FREEZE",
@@ -2154,7 +2154,7 @@
     },
     "category_spent": null,
     "postings": [],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "T017",
@@ -2177,7 +2177,7 @@
     "n": 33,
     "role": "farmer",
     "actor": "FARM-DEMO-01",
-    "server_time": "2026-12-16T18:25:53.845010+00:00",
+    "server_time": "2026-12-16T22:34:29.145691+00:00",
     "advance": "ADV-DEMO-25",
     "result": "REJECTED",
     "code": "FROZEN",
@@ -2223,7 +2223,7 @@
     },
     "category_spent": 16600000,
     "postings": [],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "E-UNFREEZE",
@@ -2247,7 +2247,7 @@
     "n": 34,
     "role": "bank",
     "actor": "bank",
-    "server_time": "2026-12-16T18:25:53.845228+00:00",
+    "server_time": "2026-12-16T22:34:29.145928+00:00",
     "advance": "ADV-DEMO-25",
     "result": "ACCEPTED",
     "code": "OK_UNFREEZE",
@@ -2274,7 +2274,7 @@
     },
     "category_spent": null,
     "postings": [],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "P007",
@@ -2297,7 +2297,7 @@
     "n": 35,
     "role": "farmer",
     "actor": "FARM-DEMO-01",
-    "server_time": "2026-12-16T18:25:53.845458+00:00",
+    "server_time": "2026-12-16T22:34:29.146148+00:00",
     "advance": "ADV-DEMO-25",
     "result": "ACCEPTED",
     "code": "OK",
@@ -2345,7 +2345,7 @@
     "postings": [
       "L0035-1"
     ],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "T018",
@@ -2368,7 +2368,7 @@
     "n": 36,
     "role": "farmer",
     "actor": "FARM-DEMO-01",
-    "server_time": "2026-12-16T18:25:53.845682+00:00",
+    "server_time": "2026-12-16T22:34:29.146389+00:00",
     "advance": "ADV-DEMO-25",
     "result": "REJECTED",
     "code": "CATEGORY_LIMIT",
@@ -2414,7 +2414,7 @@
     },
     "category_spent": 33200000,
     "postings": [],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "T019",
@@ -2437,7 +2437,7 @@
     "n": 37,
     "role": "farmer",
     "actor": "FARM-DEMO-01",
-    "server_time": "2026-12-16T18:25:53.845906+00:00",
+    "server_time": "2026-12-16T22:34:29.146628+00:00",
     "advance": "ADV-DEMO-25",
     "result": "REJECTED",
     "code": "ITEM_NOT_ELIGIBLE",
@@ -2483,7 +2483,7 @@
     },
     "category_spent": 33200000,
     "postings": [],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "UPD-P007",
@@ -2508,7 +2508,7 @@
     "n": 38,
     "role": "farmer",
     "actor": "FARM-DEMO-01",
-    "server_time": "2026-12-16T18:25:53.846145+00:00",
+    "server_time": "2026-12-16T22:34:29.146884+00:00",
     "advance": "ADV-DEMO-25",
     "result": "ACCEPTED",
     "code": "MATCHED",
@@ -2554,7 +2554,7 @@
     },
     "category_spent": 33200000,
     "postings": [],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "P008",
@@ -2577,7 +2577,7 @@
     "n": 39,
     "role": "farmer",
     "actor": "FARM-DEMO-01",
-    "server_time": "2026-12-16T18:25:53.846384+00:00",
+    "server_time": "2026-12-16T22:34:29.147118+00:00",
     "advance": "ADV-DEMO-25",
     "result": "ACCEPTED",
     "code": "OK",
@@ -2625,7 +2625,7 @@
     "postings": [
       "L0039-1"
     ],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "UPD-P008",
@@ -2650,7 +2650,7 @@
     "n": 40,
     "role": "farmer",
     "actor": "FARM-DEMO-01",
-    "server_time": "2026-12-16T18:25:53.846631+00:00",
+    "server_time": "2026-12-16T22:34:29.147388+00:00",
     "advance": "ADV-DEMO-25",
     "result": "ACCEPTED",
     "code": "MATCHED",
@@ -2696,7 +2696,7 @@
     },
     "category_spent": 4650000,
     "postings": [],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "E-MAIN-EXP",
@@ -2719,7 +2719,7 @@
     "n": 41,
     "role": "system",
     "actor": "system",
-    "server_time": "2026-12-16T18:25:53.848686+00:00",
+    "server_time": "2026-12-16T22:34:29.149679+00:00",
     "advance": "ADV-DEMO-25",
     "result": "ACCEPTED",
     "code": "OK_EXPIRE",
@@ -2746,7 +2746,7 @@
     },
     "category_spent": null,
     "postings": [],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "T020",
@@ -2769,7 +2769,7 @@
     "n": 42,
     "role": "farmer",
     "actor": "FARM-DEMO-01",
-    "server_time": "2026-12-16T18:25:53.849100+00:00",
+    "server_time": "2026-12-16T22:34:29.150117+00:00",
     "advance": "ADV-DEMO-25",
     "result": "REJECTED",
     "code": "EXPIRED",
@@ -2815,7 +2815,7 @@
     },
     "category_spent": 33200000,
     "postings": [],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "E-MAIN-BANK",
@@ -2838,7 +2838,7 @@
     "n": 43,
     "role": "system",
     "actor": "system",
-    "server_time": "2026-12-16T18:25:53.849381+00:00",
+    "server_time": "2026-12-16T22:34:29.150398+00:00",
     "advance": "ADV-DEMO-25",
     "result": "ACCEPTED",
     "code": "OK_RETURN",
@@ -2867,7 +2867,7 @@
     "postings": [
       "L0043-1"
     ],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   },
   {
     "id": "E-MAIN-CLOSE",
@@ -2890,7 +2890,7 @@
     "n": 44,
     "role": "system",
     "actor": "system",
-    "server_time": "2026-12-16T18:25:53.849677+00:00",
+    "server_time": "2026-12-16T22:34:29.150700+00:00",
     "advance": "ADV-DEMO-25",
     "result": "ACCEPTED",
     "code": "OK_CLOSE",
@@ -2917,6 +2917,6 @@
     },
     "category_spent": null,
     "postings": [],
-    "run": "466dc44ec964"
+    "run": "9d7aae320965"
   }
 ]

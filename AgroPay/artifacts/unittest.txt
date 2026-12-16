@@ -1,3 +1,8 @@
+test_minimum_and_separate_payment (test_advisor.AdvisorTests.test_minimum_and_separate_payment) ... ok
+test_other_donor (test_advisor.AdvisorTests.test_other_donor) ... ok
+test_replacement_and_revocation (test_advisor.AdvisorTests.test_replacement_and_revocation) ... ok
+test_rounding_takes_one_cent_from_unchanged_share (test_advisor.AdvisorTests.test_rounding_takes_one_cent_from_unchanged_share) ... ok
+test_stale_snapshot_and_wrong_role (test_advisor.AdvisorTests.test_stale_snapshot_and_wrong_role) ... ok
 test_analytics_roles (test_analytics.Analytics.test_analytics_roles) ... ok
 test_defense_is_verified (test_analytics.Analytics.test_defense_is_verified) ... ok
 test_limits_are_separate (test_analytics.Analytics.test_limits_are_separate) ... ok
@@ -39,6 +44,18 @@ test_supplier_cannot_move_time (test_contract.Contract.test_supplier_cannot_move
 test_supplier_view (test_contract.Contract.test_supplier_view) ... ok
 test_tamper (test_contract.Contract.test_tamper) ... ok
 test_zero_balance (test_contract.Contract.test_zero_balance) ... ok
+test_csv_role_scoping_quoting_and_formula_protection (test_export_report.ExportReportTest.test_csv_role_scoping_quoting_and_formula_protection) ... ok
+test_delivery_correction_is_a_deduction_before_and_after_cash_refund (test_export_report.ExportReportTest.test_delivery_correction_is_a_deduction_before_and_after_cash_refund) ... ok
+test_draft_and_new_category_with_kopecks (test_export_report.ExportReportTest.test_draft_and_new_category_with_kopecks) ... ok
+test_numeric_workbook_reconciles_both_closed_scenarios (test_export_report.ExportReportTest.test_numeric_workbook_reconciles_both_closed_scenarios) ... ok
+test_concurrent_edits_and_replay_after_restart (test_lot_cases.LotCases.test_concurrent_edits_and_replay_after_restart) ... ok
+test_demo_scope_and_deadlines (test_lot_cases.LotCases.test_demo_scope_and_deadlines) ... ok
+test_double_click_bank_request_and_repeated_decision (test_lot_cases.LotCases.test_double_click_bank_request_and_repeated_decision) ... ok
+test_expired_while_under_review_and_after_acceptance (test_lot_cases.LotCases.test_expired_while_under_review_and_after_acceptance) ... ok
+test_http_role_boundaries_and_csv (test_lot_cases.LotCases.test_http_role_boundaries_and_csv) ... ok
+test_only_settled_refund_reduces_accepted_amount (test_lot_cases.LotCases.test_only_settled_refund_reduces_accepted_amount) ... ok
+test_request_validation_and_isolation (test_lot_cases.LotCases.test_request_validation_and_isolation) ... ok
+test_return_accept_history_no_payment_or_unlock (test_lot_cases.LotCases.test_return_accept_history_no_payment_or_unlock) ... ok
 test_bank_review_deadline_and_restart (test_monitor.Controls.test_bank_review_deadline_and_restart) ... ok
 test_custom_numeric_threshold_and_copy (test_monitor.Controls.test_custom_numeric_threshold_and_copy) ... ok
 test_demo_does_not_mutate_the_source (test_monitor.Controls.test_demo_does_not_mutate_the_source) ... ok
@@ -50,8 +67,34 @@ test_pending_version_is_replaced_atomically (test_monitor.Controls.test_pending_
 test_role_and_bank_note (test_monitor.Controls.test_role_and_bank_note) ... ok
 test_task_and_acceptance_clock (test_monitor.Controls.test_task_and_acceptance_clock) ... ok
 test_transport_and_expiry_per_lot (test_monitor.Controls.test_transport_and_expiry_per_lot) ... ok
+test_empty_policy_and_audit_warning (test_pdf_report.PDFReportTests.test_empty_policy_and_audit_warning) ... ok
+test_full_refund_and_page_references (test_pdf_report.PDFReportTests.test_full_refund_and_page_references) ... ok
+test_permissions_and_long_custom_data (test_pdf_report.PDFReportTests.test_permissions_and_long_custom_data) ... ok
+test_no_empty_section (test_pitch.Pitch.test_no_empty_section) ... ok
+test_no_script_is_not_a_release (test_pitch.Pitch.test_no_script_is_not_a_release) ... ok
+test_self_contained_and_server_policy (test_pitch.Pitch.test_self_contained_and_server_policy) ... ok
+test_bad_terms (test_quotes.Quotes.test_bad_terms) ... ok
+test_duplicates (test_quotes.Quotes.test_duplicates) ... ok
+test_file_errors (test_quotes.Quotes.test_file_errors) ... ok
+test_isolation_and_cost (test_quotes.Quotes.test_isolation_and_cost) ... ok
+test_private_fields (test_quotes.Quotes.test_private_fields) ... ok
+test_rounding_and_zero (test_quotes.Quotes.test_rounding_and_zero) ... ok
+test_boundary_priority (test_review.Review.test_boundary_priority) ... ok
+test_expired_draft (test_review.Review.test_expired_draft) ... ok
+test_future_request_and_foreign_document (test_review.Review.test_future_request_and_foreign_document) ... ok
+test_invoice_before_and_at_issue (test_review.Review.test_invoice_before_and_at_issue) ... ok
+test_match_and_confirm (test_review.Review.test_match_and_confirm) ... ok
+test_match_rechecks_before_execution (test_review.Review.test_match_rechecks_before_execution) ... ok
+test_match_scope_ambiguity_and_document_version (test_review.Review.test_match_scope_ambiguity_and_document_version) ... ok
+test_finish_and_export (test_revocation_demo.RevocationDemo.test_finish_and_export) ... ok
+test_step_resume_and_parent_isolation (test_revocation_demo.RevocationDemo.test_step_resume_and_parent_isolation) ... ok
+test_control_demo_retains_relative_deadlines (test_system_time.InteractiveTime.test_control_demo_retains_relative_deadlines) ... ok
+test_deterministic_replay_and_live_copy (test_system_time.InteractiveTime.test_deterministic_replay_and_live_copy) ... ok
+test_expiry_between_preview_and_confirm_settles_once (test_system_time.InteractiveTime.test_expiry_between_preview_and_confirm_settles_once) ... ok
+test_preview_confirmation_and_retry_across_midnight (test_system_time.InteractiveTime.test_preview_confirmation_and_retry_across_midnight) ... ok
+test_roles_and_activation (test_system_time.InteractiveTime.test_roles_and_activation) ... ok
 
 ----------------------------------------------------------------------
-Ran 52 tests in 0.791s
+Ran 95 tests in 2.325s
 
 OK

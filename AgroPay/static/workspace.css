@@ -1,7 +1,4 @@
 /* Operational screens share the expense map's type, colour and navigation. */
-aside:not(.bank-nav) {
-  --slot: clamp(54px, 7.6vh, 80px);
-}
 nav button[data-value='demo']::before {
   content: none;
 }
@@ -497,6 +494,30 @@ select {
 #sheet .grid {
   gap: 13px 16px;
 }
+#sheet .payment-category {
+  min-width: 0;
+}
+#sheet .payment-lines + .payment-category {
+  margin-top: 12px;
+}
+#sheet .payment-category .link {
+  gap: 4px;
+  padding-block: 4px;
+  margin-block: -4px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+#sheet .payment-category .link svg {
+  width: 15px;
+  height: 15px;
+}
+#payment-cat-hint {
+  margin-top: 5px;
+  overflow-wrap: anywhere;
+}
+#payment-cat-hint:empty {
+  display: none;
+}
 #sheet label:has([name='keyField']) {
   display: flex;
   align-items: center;
@@ -586,7 +607,8 @@ select {
 #payment-available .bad b {
   color: var(--red);
 }
-.payment-lines {
+.payment-lines,
+dialog[data-view='PAY'] form > label:has([name='amount']) {
   margin-top: 14px;
 }
 #sheet :is(input[name='amount'], input[name='price'], input[name='cap']) {
@@ -1127,6 +1149,7 @@ main > .advisor :is(dl, .notice) { margin: 0; }
 
 /* Demo step summary */
 main .section + .scenario-progress { display: block; margin: 0; }
+main .demo-step { background: transparent; margin: 0; padding: 0; }
 .demo-result { padding: 18px 0; border-bottom: 1px solid var(--line); }
 .demo-result > .row { flex-wrap: wrap; gap: 12px; }
 .demo-result [role=status] { min-width: 0; overflow-wrap: anywhere; }
@@ -1189,7 +1212,21 @@ main .wallet-purchase { grid-template-columns: minmax(0, 1fr) auto minmax(130px,
   .topbar:has(.control-link) [data-act=menu] .wordmark { display: none; }
 }
 @media (min-width: 761px) and (max-width: 880px) {
-  .topbar .clock .clock-full { display: none; }
-  .topbar .clock .clock-short { display: inline; }
   header.topbar { gap: 6px; }
 }
+
+.invoice-match {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  height: auto;
+  text-align: left;
+  padding: 14px 8px;
+  gap: 12px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+  white-space: normal;
+}
+.invoice-match span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.invoice-match small { display: block; margin-top: 4px; }
+.invoice-match > b { white-space: nowrap; }

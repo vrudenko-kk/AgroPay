@@ -207,15 +207,14 @@ function expenseInputs(approved, inline = false) {
         : ''),
   )
 }
-function expenseForm(taskId = '') {
+function expenseForm(taskId = '', fromPayment = false) {
   const task = taskId ? s.tasks[taskId] : null,
     x = task?.expense
   const approved = expenseSellers()
-  if (!Object.keys(approved).length)
-    return modal(
-      'Новая статья',
-      note('В реестре нет допущенных поставщиков. Банк может предоставить допуск в разделе «Реестр».'),
-    )
+  if (!Object.keys(approved).length) {
+    const text = 'Нет допущенных поставщиков. Банк может предоставить допуск в разделе «Реестр».'
+    return fromPayment ? error(text) : modal('Новая статья', note(text))
+  }
   const draft = s.status === 'DRAFT'
   const donors = Object.keys(cats)
     .filter((k) => p.limits[k] > s.spent[k])
@@ -264,7 +263,7 @@ function expenseForm(taskId = '') {
       '<div class="funding" aria-live="polite"></div>'
     : ''
   const info = farmer
-    ? 'Банк проверит заявку и предложит источник лимита. До вашего согласия смета останется прежней.'
+    ? 'Банк предложит лимит. После вашего согласия статья появится в смете. Для оплаты потребуется счёт поставщика по этой статье.'
     : draft
       ? 'Лимит переносится внутри аванса. Перед выдачей фермер примет условия.'
       : 'После согласия фермера поставщик получит допуск к статье, а позиция появится в каталоге.'
@@ -280,8 +279,11 @@ function expenseForm(taskId = '') {
         info +
         '</small>',
       farmer ? 'Направить в банк' : draft ? 'Добавить в смету' : 'Передать фермеру',
+      'execute',
+      fromPayment ? btn('К платежу', 'resumePayment', '', 'quiet') : undefined,
     ),
   )
+  if (fromPayment) $('#sheet [name=title]').focus()
   updateExpense()
 }
 function updateExpense() {

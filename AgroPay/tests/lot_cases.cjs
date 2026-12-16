@@ -1,6 +1,7 @@
 // node tests/lot_cases.cjs /path/to/shots 8111 chromium|webkit
 // Use a separate QA database. The two tabs share one simulated session.
 const assert = require('node:assert/strict')
+const { expectDecision, localDateTime } = require('./browser.cjs')
 const fs = require('node:fs')
 const path = require('node:path')
 const { chromium, webkit } = require('playwright')
@@ -39,7 +40,7 @@ async function run() {
     assert(actual.includes(value), value + ' not found in ' + actual.slice(0, 400))
   }
   const done = async () => {
-    await expectText('dialog', 'OK_CHECK')
+    await expectDecision(page, 'OK_CHECK')
     await act('close')
   }
   const role = async (value) => {
@@ -71,7 +72,7 @@ async function run() {
     await form(tab)
     await edit('reading', '10', tab)
     await edit('note', note, tab)
-    await edit('until', '2027-05-20T15:00', tab)
+    await edit('until', await localDateTime(tab, 5 * 24), tab)
   }
   try {
     await page.goto(url)
@@ -161,7 +162,7 @@ async function run() {
     await click(row('diesel:UPD-P006'))
     await click('[data-lot-request]')
     await edit('note', 'Представьте паспорт на LOT-UPD-P006')
-    await edit('until', '2027-05-17T17:00')
+    await edit('until', await localDateTime(page, 2 * 24))
     await shot('08-assign')
     await submit()
     await done()
@@ -171,12 +172,8 @@ async function run() {
     await act('showChecks', 'queue')
     assert.equal(await page.locator('.control-table tbody tr').count(), 2)
     await act('reset')
-    await act('clock')
-    await edit('value', '2027-05-20T15:00')
-    await submit()
-    await expectText(row(ref), 'Просрочено')
-    await click(row(ref))
-    await expectText('dialog', 'Обновить документ')
+    await click(row('seed:UPD-P001'))
+    await expectText('dialog', 'Просрочено')
     await shot('09-expired')
     await act('close')
     await role('supplier')

@@ -1,4 +1,4 @@
-from .domain import categories, decimal, fmt, require
+from .domain import categories, decimal, fmt, local, require, utc
 
 REASONS = {
     "UNAUTHORIZED": "Нет полномочий. Проверьте роль и владельца.",
@@ -16,7 +16,10 @@ REASONS = {
     "SUPPLIER_NOT_ALLOWED": "Поставщик не допущен. Проверьте реестр банка.",
     "RECIPIENT_MISMATCH": "ИНН или адрес не совпадает с реестром. Сверьте реквизиты.",
     "SUPPLIER_CATEGORY_NOT_ALLOWED": "У поставщика нет допуска к этой статье. Выберите другого.",
-    "DOC_MISSING": "Нет счёта. Выберите документ поставщика.",
+    "DOC_MISSING": "Документ не найден. Проверьте номер и реквизиты.",
+    "DOC_AMBIGUOUS": "Подходят несколько счетов. Выберите нужный документ для проверки.",
+    "DOC_CONFIRM_REQUIRED": "Сначала проверьте и подтвердите найденный счёт.",
+    "INVOICE_FUTURE": "Дата счёта ещё не наступила. Оплата недоступна.",
     "DOC_SELLER_MISMATCH": "Счёт выставлен другим продавцом. Сверьте поставщика.",
     "INVOICE_MISMATCH": "Проверьте владельца, адрес и редакцию счёта.",
     "MIXED_INVOICE": "В счёте разные статьи. Запросите отдельные счета по статьям.",
@@ -62,6 +65,12 @@ REASONS = {
 
 
 def explain(code, s, c):
+    if code == "DOC_MISSING" and c["kind"] == "PAY" and not c.get("invoice"):
+        return "Подходящего неоплаченного счёта нет. Сверьте реквизиты или запросите счёт у поставщика."
+    if code == "EXPIRED" and c["kind"] in ("ISSUE", "SIGN"):
+        return "Срок договора истёк. Подписание и выдача аванса недоступны."
+    if code == "INVOICE_FUTURE" and c.get("invoice") in s["invoices"]:
+        return "Счёт доступен с " + local(s["invoices"][c["invoice"]]["time"]) + " МСК."
     if code == "OK_CHECK" and c.get("measured_result"):
         return (
             "В пределах нормы."
@@ -79,8 +88,26 @@ def explain(code, s, c):
     return REASONS.get(code, code)
 
 
-def payment(s, c):
+def issued(s, doc):
+    return utc(doc["time"]) <= utc(s["time"])
+
+
+def matching_invoices(s, c):
+    """Match document headers only. The selected lines still need full validation."""
+    paid = {x["invoice"] for x in s["paid"].values()}
+    return [
+        doc["id"] for doc in s["invoices"].values()
+        if doc["id"] not in paid and doc["owner"] == s["owner"]
+        and doc["lines"] and issued(s, doc)
+        and all(doc[k] == c[k] for k in ("seller", "inn", "address", "cat", "amount"))
+    ]
+
+
+def payment(s, c, *, preview=False):
     p, k, a = s["policy"], c["cat"], c["amount"]
+    manual = not c.get("invoice") and s["mode"] == "FREE"
+    if manual and preview:
+        c.setdefault("version", p["version"])
     require(c.get("version") == p["version"], "TERMS_CHANGED")
     require(k in p["limits"], "CATEGORY_NOT_ALLOWED")
     seller = s["sellers"].get(c["seller"])
@@ -89,13 +116,27 @@ def payment(s, c):
         "SUPPLIER_REVOKED" if seller else "SUPPLIER_NOT_ALLOWED",
     )
     require(seller["status"] == "ALLOWLISTED", "SUPPLIER_NOT_ALLOWED")
+    if manual:
+        c.setdefault("address", seller["address"])
     require(
         seller["inn"] == c["inn"] and seller["address"] == c.get("address"),
         "RECIPIENT_MISMATCH",
     )
     require(k in seller["cats"], "SUPPLIER_CATEGORY_NOT_ALLOWED")
+    if manual:
+        matches = matching_invoices(s, c)
+        require(matches, "DOC_MISSING")
+        if len(matches) > 1:
+            if preview:
+                c["matches"] = matches
+            raise ValueError("DOC_AMBIGUOUS")
+        # Never debit an invoice the farmer has not seen. Confirmation must
+        # name this exact document and revision even if the match was unique.
+        require(preview, "DOC_CONFIRM_REQUIRED")
+        c.update(invoice=matches[0], revision=s["invoices"][matches[0]]["version"])
     doc = s["invoices"].get(c.get("invoice"))
     require(doc and doc["lines"], "DOC_MISSING")
+    require(issued(s, doc), "INVOICE_FUTURE")
     require(doc["seller"] == c["seller"], "DOC_SELLER_MISMATCH")
     require(
         doc["owner"] == s["owner"]
