@@ -17,7 +17,7 @@ from .export_report import report_csv, report_xlsx
 from .import_csv import Fixture
 from .monitor import export_checks, monitor
 from .pdf_report import report_pdf
-from .policy import payment
+from .policy import issued, payment
 from .reports import html, journal, signals
 from .storage import Store, encode
 from .verify import actual
@@ -159,6 +159,10 @@ def command(b, s, role, actor):
 
 def visible(s, role, actor):
     s["categories"] = categories(s["policy"])
+    s["invoices"] = {
+        key: doc for key, doc in s["invoices"].items()
+        if doc["owner"] == s["owner"] and issued(s, doc)
+    }
     if role == "farmer" and s["status"] == "ACTIVE":
         # Suggest an unpaid document using the same read-only policy as confirmation.
         for i in sorted(s["invoices"].values(), key=lambda x: x["amount"]):
@@ -338,7 +342,7 @@ class App:
         if role != "supplier":
             runs = e.store.runs()
             if s["mode"] != "FREE":
-                cmd = e.data.stream[s["mode"]].get(s["step"] + 1)
+                cmd = e.scenario_stream(s["mode"]).get(s["step"] + 1)
                 nxt = cmd.payload() if cmd else None
         return encode(
             {

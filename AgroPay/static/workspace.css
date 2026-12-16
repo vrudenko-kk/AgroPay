@@ -1140,3 +1140,18 @@ main > .advisor :is(dl, .notice) { margin: 0; }
 @media (min-width: 720px) {
   #sheet .advisor .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+.invoice-match {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  height: auto;
+  text-align: left;
+  padding: 14px 8px;
+  gap: 12px;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+  white-space: normal;
+}
+.invoice-match span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.invoice-match small { display: block; margin-top: 4px; }
+.invoice-match > b { white-space: nowrap; }

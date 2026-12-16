@@ -1,0 +1,92 @@
+// Disposable database only. Test matching through the same controls as the farmer.
+const { chromium, webkit } = require('playwright')
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+const [out, port = '8025', engine = 'chromium'] = process.argv.slice(2)
+
+;(async () => {
+  const browser = await ({ chromium, webkit })[engine].launch()
+  const desktop = { width: 1366, height: 900 }
+  const page = await browser.newPage({ viewport: desktop, reducedMotion: 'reduce', locale: 'ru-RU' })
+  const errors = []
+  page.on('pageerror', (err) => errors.push(err.message))
+  page.on('console', (msg) => { if (msg.type() === 'error') errors.push(msg.text()) })
+  page.setDefaultTimeout(5000)
+  const idle = () => page.locator('body:not(.busy) main').waitFor()
+  const click = async (q) => { await page.locator(q).first().click(); await idle() }
+  const act = (a,v) => click('[data-act="' + a + '"]' + (v ? '[data-value="' + v + '"]' : ''))
+  const field = n => page.locator('dialog [name="' + n + '"]')
+  const submit = () => click('dialog button[type=submit]')
+  const has = async (s, q = 'dialog') => {
+    const text = (await page.locator(q).innerText()).replace(/\s+/g, ' ')
+    assert.ok(text.includes(s), s + ' missing in ' + text.slice(0,250))
+  }
+  const shot = async (name) => {
+    assert.ok(await page.locator('dialog').evaluate(e => e.scrollWidth <= e.clientWidth + 1))
+    await page.screenshot({ path: path.join(out,name+'.png'), animations: 'disabled' })
+  }
+  const manual = async (seller,inn,cat,value) => {
+    await act('pay')
+    assert.equal(await field('invoice').locator('option[value="INV-T020"],option[value="INV-P008"]').count(),0)
+    await field('invoice').selectOption('')
+    await field('seller').fill(seller)
+    await field('seller').press('Tab')
+    assert.equal(await field('inn').inputValue(), inn)
+    await field('cat').selectOption(cat)
+    await field('amount').fill(value)
+    assert.equal(await page.locator('dialog input[name=date]').count(), 0)
+  }
+  try {
+    fs.mkdirSync(out, {recursive:true})
+    await page.goto('http://127.0.0.1:' + port + '/?view=home')
+    await idle()
+    // Two genuine headers coincide. The lines differ, so the user must choose.
+    await manual('D02','0000000025','FERT','24000')
+    await submit()
+    await has('Выберите счёт')
+    assert.equal(await page.locator('[data-act=checkInvoice]').count(),2)
+    assert.equal(await page.locator('[data-act=confirm]').count(),0)
+    await shot('multiple')
+    await page.setViewportSize({width: 360, height:740})
+    await shot('multiple-mobile')
+    await act('checkInvoice','INV-T012')
+    await has('DOC_UNIT_MISMATCH')
+    await act('close')
+    await page.setViewportSize(desktop)
+    await manual('D02','0000000025','FERT','24000')
+    await submit()
+    await act('checkInvoice','INV-T013')
+    await has('Условия соблюдены')
+    await has('INV-T013')
+    await act('close')
+    await has('339 500', '.wallet-card')
+    await act('go','runs')
+    await act('new','active')
+    await manual('D01','0000000018','SEEDS','280000')
+    await shot('manual')
+    await submit()
+    await has('Найден счёт')
+    await has('INV-P001')
+    await has('1 420 000')
+    await shot('single')
+    await act('confirm')
+    await has('Платёж исполнен')
+    await act('close')
+    await has('1 420 000','.wallet-card')
+    await manual('D01','0000000018','SEEDS','280000')
+    await submit()
+    await has('DOC_MISSING')
+    await shot('missing')
+    await act('confirm')
+    await has('DOC_MISSING')
+    await act('close')
+    await has('1 420 000','.wallet-card')
+    assert.deepEqual(errors,[])
+    console.log('PASS', engine, 'dated invoices, automatic match, two candidates, confirmation and no duplicate payment')
+  } catch(e) {
+    await page.screenshot({path:path.join(out,'failure.png')})
+    console.error(errors)
+    throw e
+  } finally { await browser.close() }
+})().catch(e => { console.error(e); process.exitCode=1 })

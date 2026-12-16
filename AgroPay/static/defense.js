@@ -34,7 +34,8 @@ function presentation() {
       .map((id) => {
         const e = events[id]
         const delta = e.after - e.before
-        const action = delta < 0 ? 'Списано' : delta > 0 ? 'Зачислено' : 'Движение'
+        const action = delta < 0 || (e.kind === 'PAY' && e.code === 'FROZEN')
+          ? 'Списано' : delta > 0 ? 'Зачислено' : 'Движение'
         const title = e.code === 'CATEGORY_LIMIT' ? 'Превышен лимит на удобрения' : e.text.split('.')[0]
         const refs = [e.invoice, e.seller, e.code].filter(Boolean).join(' · ')
         const amount = e.kind === 'DELIVERY_CORRECTION' ? 'Сумма корректировки' : 'Сумма заявки'
@@ -89,11 +90,11 @@ function presentation() {
     ],
     [
       180,
-      'Допуск и лимиты',
+      'Допуск и лимиты · MAIN',
       'Что изменилось после отзыва допуска?',
       () =>
         log('E-REVOKE', 'T006', 'T014') +
-        `<p>Первые две оплаты D01 сохранены. По удобрениям потрачено ${rub(t.category_spent)} из ${rub(policy.limits.FERT)}. Заявка T014 превышает остаток на ${rub(t.amount - room)}.</p>`,
+        `<p>В MAIN отзыв произошёл после двух оплат D01. В «Демо» 05 банк отзывает допуск сразу после P001. На удобрения ушло ${rub(t.category_spent)} из ${rub(policy.limits.FERT)}. Заявка T014 превышает остаток на ${rub(t.amount - room)}.</p>`,
     ],
     [
       220,
@@ -101,7 +102,7 @@ function presentation() {
       'Когда можно снова купить топливо?',
       () =>
         log('E-FREEZE', 'T017', 'E-UNFREEZE', 'P007') +
-        '<p>После снятия запрета фермер отправляет новое поручение. T017 остаётся в журнале отказов.</p>',
+        `<p>По T017 списано ${rub(events.T017.before - events.T017.after)}, в кошельке осталось ${rub(events.T017.after)}. После снятия запрета фермер отправил новое поручение P007.</p>`,
     ],
     [
       260,
@@ -117,7 +118,7 @@ function presentation() {
       'Как вернуть часть принятой партии?',
       () =>
         log('KUPD-R001', 'R001', 'R002') +
-        `<p>Копия до закрытия. Вернули ${num(Number(events.R001.qty))} л × ${rub(refund.refunds / Number(events.R001.qty))}. По P007 осталось ${num(Number(events.P007.qty) - Number(events.R001.qty))} л. Запрос на ${num(Number(events.R002.qty))} л отклонён.</p>`,
+        `<p>Вернули ${num(Number(events.R001.qty))} л × ${rub(refund.refunds / Number(events.R001.qty))}. Осталось ${num(Number(refund.quantities['FUEL-01']))} л топлива, из них ${num(Number(events.P007.qty) - Number(events.R001.qty))} л по P007. Вернуть ещё ${num(Number(events.R002.qty))} л по P007 нельзя.</p>`,
     ],
     [
       350,

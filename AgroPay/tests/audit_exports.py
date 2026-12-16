@@ -105,6 +105,10 @@ for case, a in load("audit.json").items():
             )
         )
         check(totals in doc, case + suffix)
+        if case == "REFUND":
+            check("<td>KUPD-R001</td><td>Корректировка</td>" in doc, "KUPD-R001" + suffix)
+            check("<td>-200 л</td><td>-16 600 ₽</td>" in doc, "Вычет" + suffix)
+            check("<td>3 800 л</td>" in doc and qty["FUEL-01"] == 3800, "Топливо" + suffix)
     print(
         case,
         run,

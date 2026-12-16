@@ -67,7 +67,8 @@ const url = 'http://127.0.0.1:' + (process.argv[3] || 8025) + '/'
     await act('invoiceFilter', 'no')
     assert.equal(await count('table.invoices tbody tr'), 0)
     await act('reset')
-    assert.equal(await count('table.invoices tbody tr'), 24)
+    assert.equal(await count('table.invoices tbody tr'), 19)
+    assert.doesNotMatch(await read('table.invoices tbody'), /INV-P008|INV-T020/)
 
     await go('delivery')
     assert.equal(await count('.shipments [data-value=P001] .done'), 3)
@@ -92,6 +93,11 @@ const url = 'http://127.0.0.1:' + (process.argv[3] || 8025) + '/'
     await page.selectOption('select[name=result]', 'REJECTED')
     assert.equal(await count('.entries tbody tr'), 15)
 
+    await go('runs')
+    const initial = await read('.current .run-footer small')
+    // Verify week boundaries against the reference calendar, independent of today's weekday.
+    await go('demo')
+    await act('scenario', '6')
     await go('analytics')
     const ring = await page.locator('.cal-donut').boundingBox()
     await page.mouse.move(ring.x + ring.width * .64, ring.y + ring.height * .09)
@@ -116,8 +122,6 @@ const url = 'http://127.0.0.1:' + (process.argv[3] || 8025) + '/'
     await go('report')
     assert.equal(await read('.reconcile-line div:last-child b'), '339 500 ₽')
 
-    await go('runs')
-    const initial = await read('.current .run-footer small')
     await go('demo')
     assert.equal(await count('.scenario-card .landmark'), 9)
     await act('scenario', '6')

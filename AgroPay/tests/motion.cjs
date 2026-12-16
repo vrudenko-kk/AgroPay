@@ -47,7 +47,9 @@ const url = 'http://127.0.0.1:' + (process.argv[3] || 8025) + '/'
       assert.equal(await page.locator(area + ' .app-icon').getAttribute('src'), favicon)
     }
     await page.waitForSelector('#splash', { state: 'detached' })
-    await page.locator('button.cal-day:not([aria-pressed=true])').first().click()
+    const days = page.locator('button.cal-day:not([aria-pressed=true])')
+    if (!(await days.count())) await page.locator('.month-controls button:not(:disabled)').first().click()
+    await days.first().click()
     assert.equal(await page.locator('.enter-page, .cal-donut.revealed').count(), 0)
     await page.locator('.map-period summary').click()
     await choose('calPeriod', 'week')
@@ -78,7 +80,9 @@ const url = 'http://127.0.0.1:' + (process.argv[3] || 8025) + '/'
     assert.ok(narrow < wide / 2)
     assert.equal((await page.locator('main').boundingBox()).x, narrow)
     assert.equal(await toggle.getAttribute('aria-expanded'), 'false')
-    await page.keyboard.press('Tab')
+    // With macOS keyboard navigation off, WebKit skips buttons on plain Tab.
+    await toggle.focus()
+    await page.keyboard.press(process.platform === 'darwin' && process.argv[4] === 'webkit' ? 'Alt+Tab' : 'Tab')
     assert.ok(await page.locator('nav [data-value=home]').evaluate((el) => el === document.activeElement))
     const tip = page.locator('nav [data-value=home] .nav-label')
     assert.ok((await tip.boundingBox()).x > narrow)

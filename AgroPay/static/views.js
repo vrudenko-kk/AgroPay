@@ -27,6 +27,10 @@ function advanceAction() {
     draft = s.status === 'DRAFT'
   let cta = ''
   if (free) {
+    if (draft && Date.parse(s.time) >= Date.parse(p.end))
+      return bank && !s.signed
+        ? btn('Изменить срок', 'configure', 'Settings', 'primary')
+        : btn('К запускам', 'go', 'Play', 'outline', 'runs')
     if (farmer)
       cta =
         (draft && !s.signed) || s.proposal
@@ -81,7 +85,9 @@ function home() {
   )
   const pending = Object.values(s.tasks).filter((t) => !t.resolved)
   const warnings = [
-    draft
+    draft && Date.parse(s.time) >= Date.parse(p.end)
+      ? 'Срок истёк. Подписать договор и выдать аванс нельзя.'
+      : draft
       ? s.signed
         ? 'Условия приняты. Банк может выдать аванс.'
         : 'До выдачи фермер должен принять условия.'
@@ -215,6 +221,21 @@ function deliveryPath(accepted, pending, complete) {
   return `<span class="delivery-path" role="img" aria-label="Этап ${progress} из 3 · ${steps[progress - 1][1]}">${steps.map(([symbol, label, done]) =>
     `<span class="${done ? 'done' : ''}">${icon(symbol)}${label}</span>`).join('')}</span>`
 }
+function deliveryQuantity(qty, unit) {
+  const [whole, fraction] = String(qty).split('.')
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + (fraction ? ',' + fraction : '')
+  return esc(grouped) + ' ' + esc(units[unit] || unit)
+}
+function deliveryDocuments(list, blank) {
+  return list
+    .map((d) =>
+      d.kind === 'DELIVERY_CORRECTION'
+        ? '<small>Корректировка · ' + esc(d.id) + '</small><small>−' +
+          deliveryQuantity(d.qty, d.unit) + ' · −' + money(d.amount) + '</small>'
+        : '<div>' + esc(d.id) + '</div>',
+    )
+    .join('') || blank
+}
 function delivery() {
   const wait = Object.values(s.pending)
   const all = Object.values(s.paid)
@@ -265,7 +286,7 @@ function delivery() {
                 x.id,
                 name(x.seller),
                 esc(x.invoice),
-                [...ds, ...pending].map((d) => esc(d.id)).join(', ') || '—',
+                deliveryDocuments([...ds, ...pending], '—'),
                 deliveryPath(done > 0, pending.length > 0, done === x.amount),
                 done === x.amount
                   ? status('Принято')
@@ -508,16 +529,14 @@ function report() {
     limits() +
     section('Платежи и документы', nextLink('Поставки', 'go', 'delivery')) +
     table(
-      'Оплата|Счёт|Поставщик|Документы|>Сумма|*',
+      'Оплата|Счёт|Поставщик|Документы|>Оплачено|*',
       Object.values(s.paid).map((x) =>
         row(
           [
             x.id,
             esc(x.invoice),
             name(x.seller),
-            docs(x.id)
-              .map((d) => esc(d.id))
-              .join(', ') || 'Ожидается',
+            deliveryDocuments(docs(x.id), 'Ожидается'),
             money(x.amount),
             chevron,
           ],
@@ -532,7 +551,7 @@ function report() {
       Object.entries(a.quantities).map(([k, q]) =>
         row([
           wrap(esc(s.catalog[k].name)),
-          q + ' ' + esc(units[s.catalog[k].unit] || s.catalog[k].unit),
+          deliveryQuantity(q, s.catalog[k].unit),
         ]),
       ),
     ) +
@@ -579,18 +598,18 @@ const scenarios = [
   ['Поставщик без допуска', 'Store', 'T002', ['T002']],
   ['Превышение лимита статьи', 'Budget', 'T014', ['T014']],
   ['Истечение срока и закрытие', 'Clock', 'T020', ['E-MAIN-EXP', 'T020', 'E-MAIN-BANK', 'E-MAIN-CLOSE']],
-  ['Отзыв допуска', 'Watch', 'E-REVOKE · T006', ['E-REVOKE', 'T006']],
+  ['Отзыв допуска D01', 'Watch', 'P001 → INV-P002'],
   ['Заморозка и повторная заявка', 'Snowflake', 'T017 · P007', ['E-FREEZE', 'T017', 'E-UNFREEZE', 'P007']],
   ['Возврат части топлива', 'Fuel', 'REFUND · R001 · R002'],
   ['Мониторинг и просрочки', 'Monitor', 'ГОСТ и документы · отдельная копия'],
 ]
-const stepCount = (mode) => mode === 'MAIN' ? 36 : 6
+const stepCount = (mode) => ({ MAIN: 36, REVOKE: 2, REFUND: 6 }[mode] || 0)
 const stepBar = (step, total) =>
   `<progress class="scenario-progress" aria-label="Выполненные шаги" value="${step}" max="${total}"></progress>`
 function scenarioCards() {
   const passed = new Set(s.events.filter((e) => e.sequence && e.case === s.mode).map((e) => e.id))
   return `<div class="card-grid scenarios">${scenarios.map(([title, symbol, ids, steps], i) => {
-    const checks = i === 8, mode = i === 7 ? 'REFUND' : 'MAIN'
+    const checks = i === 8, mode = i === 5 ? 'REVOKE' : i === 7 ? 'REFUND' : 'MAIN'
     const total = steps?.length || stepCount(mode)
     const done = s.mode !== mode ? 0 : steps ? steps.filter((id) => passed.has(id)).length : s.step
     const art = `<span class="scene" aria-hidden="true">
@@ -602,7 +621,7 @@ function scenarioCards() {
       </svg>
       <svg class="landmark"><use href="/static/scenes.svg#${symbol}"/></svg>${badgeIcon(symbol)}
     </span>`
-    return btn(art + `<span class="scenario-text"><small>0${i + 1} · ${esc(ids)}</small><b>${title}${chevron}</b>
+    return btn(art + `<span class="scenario-text"><small>0${i} · ${esc(ids)}</small><b>${title}${chevron}</b>
       ${checks ? '<span>Открыть пример</span>' :
         `<span>${s.mode === mode ? 'Пройдено ' + done + ' из ' + total : 'Шагов в сценарии · ' + total}</span>
         ${stepBar(done, total)}`}</span>`, checks ? 'controlDemo' : 'scenario', '', 'scenario-card', checks ? '' : i)
@@ -631,18 +650,27 @@ function demo() {
             ? btn('До конца', 'finish') + btn('Следующий шаг', 'step', 'Play', 'primary')
             : btn('Открыть отчёт', 'go', 'FileText', 'primary', 'report'),
         ) +
+        (s.mode === 'REVOKE'
+          ? summary([
+              ['Проведено оплат', s.audit.ACCEPTED],
+              ['Платёж', Object.keys(s.paid).map(esc).join(', ') || '—'],
+              ['Оплачено поставщику', money(s.audit.gross)],
+              ['Остаток кошелька', money(s.balance)],
+            ])
+          : '') +
         (nxt
           ? note(
               'Далее · ' +
                 stamp(nxt.time) +
                 ' · ' +
-                nxt.id +
+                esc(nxt.id) +
                 ' · ' +
                 kinds[nxt.kind] +
-                (nxt.invoice ? ' · ' + name(nxt.seller) + ' · ' + esc(nxt.invoice) : '') +
+                (nxt.seller ? ' · ' + esc(nxt.seller) + ' · ' + name(nxt.seller) : '') +
+                (nxt.invoice ? ' · ' + esc(nxt.invoice) : '') +
                 (nxt.amount ? ' · ' + money(nxt.amount) : ''),
             )
-          : note('Прогон завершён · ' + states[s.status], 'ok')) +
+          : note('Прогон завершён. Аванс ' + states[s.status].toLowerCase() + '.', 'ok')) +
         (e
           ? decision(e, path) +
             actions(

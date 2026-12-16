@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 
 from .budget import expense_details, extend, next_version, prepare_expense, publish
 from .domain import decimal, limits, require, uid
-from .policy import payment, source
+from .policy import issued, payment, source
 
 
 def task(s, c, kind, reason):
@@ -196,6 +196,7 @@ def change(s, c):
             if new["limits"][k] < limit
         }
     elif k == "SIGN":
+        require(s["time"] < p["end"], "EXPIRED")
         if s["status"] == "DRAFT":
             require(not s["signed"] and c["version"] == p["version"], "TERMS_CHANGED")
             s["signed"] = True
@@ -222,6 +223,8 @@ def change(s, c):
     elif k == "REQUEST":
         require(c.get("version", p["version"]) == p["version"], "TERMS_CHANGED")
         require(c["invoice"] in s["invoices"], "DOC_MISSING")
+        require(s["invoices"][c["invoice"]]["owner"] == s["owner"], "INVOICE_MISMATCH")
+        require(issued(s, s["invoices"][c["invoice"]]), "INVOICE_FUTURE")
         require(c.get("note"))
         task(s, c, "change", c["note"])
     elif k == "RESOLVE":

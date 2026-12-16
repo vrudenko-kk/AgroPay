@@ -158,7 +158,7 @@ async function api(b = null, to = null) {
     const data = await r.json()
     if (!r.ok) throw Error(data.error === 'INVALID_REQUEST' ? 'Проверьте значения полей.' : data.error)
     if (!s) await finishSplash()
-    if (b?.action === 'preview') return preview(data.event, b)
+    if (b?.action === 'preview') return preview(data.event, b, data.s.invoices)
     const copyRefusal = b?.action === 'new' && b.type === 'copy' && !free &&
       (dialog.open ? $('#sheet [data-copy-invoice]')?.dataset.copyInvoice :
         page === 'demo' && s.events.at(-1)?.code === 'CATEGORY_LIMIT' && s.events.at(-1).invoice)
@@ -229,7 +229,7 @@ async function api(b = null, to = null) {
     document.body.classList.remove('busy')
   }
 }
-function act(a, v) {
+function act(a, v, trigger) {
   setDrawer(false)
   switch (a) {
     case 'controlDemo':
@@ -319,6 +319,8 @@ function act(a, v) {
       return $('#payment-cat').focus()
     case 'editPay':
       return pay(booking.invoice, { ...booking, keyField: booking.key })
+    case 'checkInvoice':
+      return api({ ...booking, action: 'preview', invoice: v, revision: Number(trigger.dataset.revision) })
     case 'confirm':
       return api({ ...booking, action: 'execute' })
     case 'calCategory':
@@ -441,7 +443,7 @@ document.addEventListener('click', (e) => {
   else if (!e.target.closest('.map-menu')) closeMapMenus()
   if (e.target.dataset.slice) return mapCategory(e.target.dataset.slice)
   const el = e.target.closest('[data-act]')
-  if (el) act(el.dataset.act, el.dataset.value)
+  if (el) act(el.dataset.act, el.dataset.value, el)
   else if (!e.target.closest('aside')) setDrawer(false)
 })
 document.addEventListener('keydown', (e) => {

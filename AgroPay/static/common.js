@@ -4,7 +4,12 @@ let cats = {}
 const catLabel = (k, t = cats[k]) =>
   t ? `<span class="cat-label"><i class="cat-${esc(k)}"></i>${esc(t)}</span>` : 'Прочее'
 const roles = { farmer: 'Фермер', bank: 'Банк', supplier: 'Поставщик', system: 'Система' }
-const modes = { FREE: 'Свободный режим', MAIN: 'Основной сценарий', REFUND: 'Возврат товара' }
+const modes = {
+  FREE: 'Свободный режим',
+  MAIN: 'Основной сценарий',
+  REVOKE: 'Отзыв допуска',
+  REFUND: 'Возврат товара',
+}
 const states = {
   DRAFT: 'До выдачи',
   ISSUED: 'Выдан',

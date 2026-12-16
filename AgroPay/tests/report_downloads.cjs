@@ -49,7 +49,7 @@ async function run() {
       assert.match(response.headers()['content-disposition'], /^attachment;/)
       if (ext === 'csv') {
         const text = data.toString('utf8')
-        assert.ok(text.includes('Сверка') && text.includes('INV-P008'))
+        assert.ok(text.includes('Сверка') && text.includes('INV-T011'))
         assert.equal(text.includes('Проводки;'), who === 'bank')
       }
     }
@@ -64,11 +64,11 @@ async function run() {
     await go('home')
     await click('[data-act=pay]')
     assert.equal(await page.locator('dialog input[type=datetime-local],dialog [name=date]').count(),0)
-    await page.locator('dialog [name=invoice]').selectOption('INV-P008')
+    await page.locator('dialog [name=invoice]').selectOption('INV-T011')
     await snap('payment')
     await click('dialog button[type=submit]')
     await click('[data-act=editPay]')
-    assert.equal(await page.locator('dialog [name=invoice]').inputValue(),'INV-P008')
+    assert.equal(await page.locator('dialog [name=invoice]').inputValue(),'INV-T011')
     await click('dialog button[type=submit]')
     const before = Date.now()
     const [request] = await Promise.all([

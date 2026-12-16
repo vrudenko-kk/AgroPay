@@ -10,9 +10,8 @@ from xml.etree.ElementTree import Element, SubElement, tostring
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from .domain import MSK, categories, local, require
-from .reports import signals
+from .reports import UNITS, accepted_rows, delivery_rows, signals
 
-UNITS = {"t": "т", "kg": "кг", "l": "л", "pcs": "шт.", "ha": "га", "m3": "м³", "service": "усл."}
 STATES = {
     "DRAFT": "До выдачи",
     "ISSUED": "Выдан",
@@ -107,28 +106,23 @@ def report_sections(s, role):
     )
     add(
         "Поставки",
-        "УПД|Партия|Платёж|Дата|Товар|Кол-во|Ед.|Сумма, ₽|Тип",
+        "УПД|Партия|Платёж|Дата|Товар|Кол-во|Ед.|Стоимость, ₽|Вид документа",
         [
             (
                 d["id"],
                 d["batch"],
                 d["payment"],
                 local(d["time"]),
-                *product(d),
-                "Корректировка" if d["kind"] == "DELIVERY_CORRECTION" else "Приёмка",
+                s["catalog"][d["item"]]["name"],
+                qty,
+                unit,
+                _rub(amount),
+                kind,
             )
-            for d in s["docs"].values()
+            for d, qty, unit, amount, kind in delivery_rows(s)
         ],
     )
-    add(
-        "Принято",
-        "Товар|Кол-во|Ед.",
-        [
-            (item["name"], Decimal(qty), UNITS.get(item["unit"], item["unit"]))
-            for k, qty in audit["quantities"].items()
-            for item in [s["catalog"][k]]
-        ],
-    )
+    add("Принято", "Товар|Кол-во|Ед.", accepted_rows(s))
     add(
         "Возвраты",
         "Возврат|Дата|Платёж|Счёт|Товар|Кол-во|Ед.|Сумма, ₽|Корректировка|Проводка",

@@ -41,7 +41,8 @@ class PDFReportTests(unittest.TestCase):
         self.engine.step(main, n - 1, self.data.stream["REFUND"][1].time)
         rid = self.engine.create("REFUND", main)
         self.engine.step(rid, 999)
-        pdf = report_pdf(self.engine.read(rid), "bank")
+        s = self.engine.read(rid)
+        pdf = report_pdf(s, "bank")
         self.assertTrue(pdf.startswith(b"%PDF-1.4"))
         self.assertTrue(pdf.endswith(b"%%EOF\n"))
         start = int(pdf.split(b"startxref\n")[-1].splitlines()[0])
@@ -60,6 +61,10 @@ class PDFReportTests(unittest.TestCase):
         for item in ("Сверка пройдена", "Выдано, ₽", "1 700 000", "158 100",
                      "1 541 900", "16 600", "KUPD-R001", "Проводки", "OK_CLOSE"):
             self.assertIn(item, text)
+        for role_text in (text, "\n".join(page_texts(report_pdf(s, "farmer")))):
+            self.assertIn("Вид документа", role_text)
+            self.assertIn("-200\nл\n-16 600\nКорректировка", role_text)
+            self.assertIn("3 800\nл", role_text)
 
     def test_permissions_and_long_custom_data(self):
         s = self.engine.read(self.engine.create(active=True))

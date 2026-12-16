@@ -12,6 +12,7 @@ from zipfile import ZipFile
 from agropay.engine import Engine
 from agropay.export_report import report_csv, report_sections, report_xlsx
 from agropay.import_csv import Fixture
+from agropay.reports import html
 from agropay.storage import Store
 
 
@@ -81,6 +82,32 @@ class ExportReportTest(unittest.TestCase):
                     self.assertEqual(refund[2], "P007")
                     self.assertEqual(refund[8], "KUPD-R001")
                     self.assertEqual(postings[refund[9]], 16600)
+
+    def test_delivery_correction_is_a_deduction_before_and_after_cash_refund(self):
+        rid = self.engine.scenario(7)
+        self.engine.step(rid, 1, through=self.engine.data.docs["REFUND"][0].time)
+        for refund in (0, 16600):
+            if refund:
+                self.engine.step(rid, 999)
+            s = self.engine.read(rid)
+            self.assertEqual(s["audit"]["refunds"], refund * 100)
+            for role in ("bank", "farmer"):
+                with self.subTest(role=role, refund=refund):
+                    book = workbook(report_xlsx(s, role))
+                    movements = [r for r in book["Поставки"] if "Дизель" in r[4]]
+                    self.assertEqual(sum(r[5] for r in movements), 3800)
+                    self.assertEqual(sum(r[7] for r in movements), 315400)
+                    correction = next(r for r in movements if r[0] == "KUPD-R001")
+                    self.assertEqual(correction[5:], [-200, "л", -16600, "Корректировка"])
+                    self.assertEqual(sum(r[7] for r in book["Возвраты"]), refund)
+                    raw = report_csv(s, role).decode("utf-8-sig")
+                    self.assertIn(";-200;л;-16600,00;Корректировка;", raw)
+                    self.assertIn(";3800;л;", raw)
+                    doc = html(s, bank=role == "bank")
+                    self.assertIn("<td>KUPD-R001</td><td>Корректировка</td>", doc)
+                    self.assertIn("<td>-200 л</td><td>-16 600 ₽</td>", doc)
+                    self.assertIn("<td>3 800 л</td>", doc)
+            self.assertEqual(s["docs"]["KUPD-R001"]["amount"], 1660000)
 
     def test_csv_role_scoping_quoting_and_formula_protection(self):
         s = self.closed(7)

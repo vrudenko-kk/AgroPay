@@ -123,9 +123,9 @@ const errors = [],
     await go('runs')
     await act('new', 'copy')
     await act('pay')
-    await change('invoice', 'INV-P008')
+    await change('invoice', 'INV-T011')
     await shot('05-payment')
-    await fill('amount', '32001')
+    await fill('amount', '24001')
     await submit()
     await has('AMOUNT_MISMATCH', 'dialog')
     await shot('06-validation')
@@ -133,7 +133,7 @@ const errors = [],
     await done('AMOUNT_MISMATCH')
     await has('339 500')
     await act('pay')
-    await change('invoice', 'INV-P008')
+    await change('invoice', 'INV-T011')
     await submit()
     await has('Условия соблюдены', 'dialog')
     await shot('07-confirm')
@@ -143,7 +143,7 @@ const errors = [],
     await close()
     await page.reload()
     await idle()
-    await has('307 500')
+    await has('315 500')
     await go('invoices')
     await shot('09-invoices')
     await act('invoice', 'INV-T009')
@@ -168,17 +168,33 @@ const errors = [],
     })) {
       await go('demo')
       await act('scenario', num)
+      if (num === '5') {
+        await has('05 · P001 → INV-P002', '.scenario-card[data-value="5"]')
+        await has('Отзыв допуска · 0 из 2')
+        await has('P001', 'main .summary')
+      }
       for (const code of codes) {
         await act('step')
         assert.equal((await at('main .notice small').innerText()).trim(), code)
         await shot('scenario-' + num + '-' + code)
         if (num === '3') await has('19 000')
+        if (num === '5') {
+          assert.equal(await at('main .summary .stat b').innerText(), '1')
+          await has('280 000', 'main .summary')
+          await has('1 420 000', 'main .summary')
+          await has('INV-P002', code === 'OK_REVOKE' ? 'main .notice' : 'main dl')
+        }
       }
       console.log('scenario', num, codes)
       if (num === '4' || num === '7') {
         await download('comparison', num === '4' ? 'T020' : 'R002')
         await go('report')
         await has(num === '4' ? '141 500' : '158 100')
+        if (num === '7') {
+          await has('Корректировка · KUPD-R001')
+          await has('−200 л · −16 600 ₽')
+          await has('3 800 л')
+        }
         await shot(num === '4' ? '13-main' : '14-refund')
       }
     }

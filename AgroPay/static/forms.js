@@ -98,21 +98,23 @@ function pay(k = '', old = null) {
       i.id + ' · ' + name(i.seller) + ' · ' + money(i.amount) + (paid(i.id) ? ' · оплачен' : ''),
     ]),
   )
-  if (!k && !old) k = s.suggested || list[0]?.id
+  if (!k && !old) k = s.suggested || ''
   const i = s.invoices[k],
     v = i && s.sellers[i.seller]
   modal(
     'Новый платёж',
     form(
       'PAY',
-      select('Счёт поставщика', 'invoice', { '': 'Без документа', ...choices }, k) +
-        (i ? '<div class="payment-lines">' + lines(i.lines) + '</div>' : '') +
+      select('Счёт поставщика', 'invoice', { '': 'Подобрать по реквизитам', ...choices }, k) +
+        (i ? '<div class="payment-lines">' + lines(i.lines) + '</div>' :
+          '<small>Введите сумму, статью и код поставщика. Проверьте ИНН. Перед оплатой покажем подходящий неоплаченный счёт.</small>') +
         amount('Сумма платежа, ₽', 'amount', i ? i.amount / 100 : '') +
         '<div id="payment-available" class="order-summary" aria-live="polite"></div>' +
         '<h3>Реквизиты получателя</h3>' +
         grid(
           paymentCategory(i?.cat) +
-            field('Код поставщика', 'seller', i?.seller) +
+            field('Код поставщика', 'seller', i?.seller, 'text', 'required list="pay-sellers"') +
+            '<datalist id="pay-sellers">' + options(sellers()) + '</datalist>' +
             field('ИНН', 'inn', i?.inn) +
             field('Адрес получателя', 'address', v?.address || ''),
         ) +
@@ -132,17 +134,31 @@ function pay(k = '', old = null) {
   paymentBalance()
   paymentCategoryHint()
 }
-function preview(e, b) {
-  booking = b
+function preview(e, b, invoices) {
+  const found = !b.invoice && e.invoice
+  booking = found ? { ...b, invoice: e.invoice, revision: e.revision, address: e.address } : b
+  if (e.code === 'DOC_AMBIGUOUS') {
+    const choices = e.matches.map((key) => {
+      const i = invoices[key]
+      return `<button type="button" class="invoice-match" data-act="checkInvoice" data-value="${esc(key)}" data-revision="${i.version}">
+        <span><b>${esc(key)}</b> · ${date(i.time)}<small>${i.lines.map(l =>
+          esc(s.catalog[l.item]?.name || l.item) + ' · ' + esc(l.qty) + ' ' + esc(units[l.unit] || l.unit)).join(', ')}</small></span>
+        <b>${money(i.amount)}</b>${chevron}</button>`
+    })
+    return modal('Выберите счёт', '<p>' + esc(e.text) + '</p>' + choices.join('') +
+      '<footer>' + btn('Изменить реквизиты', 'editPay') + '</footer>')
+  }
   modal(
     'Проверка платежа',
     facts([
-      ['Счёт', esc(b.invoice || 'Без документа')],
+      [found ? 'Найден счёт' : 'Счёт', esc(booking.invoice || 'Не найден')],
       ['Поставщик', name(b.seller)],
+      ['ИНН', esc(b.inn)],
       ['Статья', esc(cats[b.cat] || 'Прочее')],
       ['Сумма', money(e.amount)],
-      ['Версия', b.version],
+      ['Версия сметы', b.version],
     ]) +
+      (e.document && e.code !== 'INVOICE_FUTURE' ? lines(e.document.lines) : '') +
       note(
         e.code === 'OK'
           ? 'Условия соблюдены. После оплаты останется ' + money(e.after) + '.'
@@ -268,12 +284,13 @@ function shipment(v) {
     controls = free && supplier && s.status !== 'CLOSED'
   const extra = ds.map((d) => {
     const upd = d.kind === 'DELIVERY_ACCEPTED'
+    const sign = upd ? '' : '−'
     const allow = upd ? supplier : !d.used && (s.status === 'CLOSED' ? bank : supplier)
     return row([
-      esc(d.id),
+      esc(d.id) + (upd ? '' : '<small>Корректировка к ' + esc(d.ref) + '</small>'),
       esc(d.batch),
-      esc(d.qty) + ' ' + esc(units[d.unit] || d.unit),
-      money(d.amount),
+      sign + deliveryQuantity(d.qty, d.unit),
+      sign + money(d.amount),
       d.used
         ? 'Возвращено'
         : allow && free

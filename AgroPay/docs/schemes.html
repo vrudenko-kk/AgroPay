@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>AgroPay · Участники и состояния аванса</title>
+<style>
+  :root { font:16px/1.45 system-ui,-apple-system,"Segoe UI",Arial,sans-serif; color:#1a241d; background:#f5f7f3;
+    --forest:#174e29; --green:#27722f; --rule:#dce3da; --muted:#506056 }
+  * { box-sizing:border-box }
+  body,h1,h2,p,dl,dd { margin:0 }
+  body { padding:0 3vw 32px }
+  header,main { max-width:1200px; margin:auto }
+  header,nav,.brand,.legend,.legend span { display:flex; align-items:center; gap:12px }
+  header { min-height:78px; justify-content:space-between }
+  .brand { letter-spacing:-.045em; font-size:23px; font-weight:750; gap:0 }
+  .brand b { color:var(--green) }
+  .brand svg { width:32px; margin-right:8px }
+  nav { gap:24px }
+  a,button { color:var(--forest); text-decoration:none; font:inherit; font-size:14px; font-weight:600; padding:10px 0 }
+  a:hover { text-decoration:underline; text-underline-offset:5px }
+  button { border:1px solid #b0c4b2; background:white; cursor:pointer; padding:8px 14px; border-radius:6px }
+  button:hover { background:#edf6e6 }
+  :focus-visible { outline:3px solid var(--green); outline-offset:4px }
+  section { margin-bottom:24px; background:white; border:1px solid var(--rule); padding:22px 30px; border-radius:12px; scroll-margin-top:16px }
+  .meta,footer { display:flex; justify-content:space-between; gap:12px; font-size:14px; color:var(--muted) }
+  .meta { border-bottom:1px solid var(--rule); padding-bottom:12px }
+  .meta strong { color:var(--green); font-weight:600 }
+  h1,h2 { font-size:clamp(23px,2.2vw,29px); letter-spacing:-.035em; line-height:1.18; margin:18px 0 8px }
+  p { color:var(--muted); letter-spacing:-.01em }
+  .legend { font-size:14px; gap:22px; margin:14px 0 6px; flex-wrap:wrap }
+  .legend span { gap:6px }
+  .legend span::before { content:""; display:block; width:22px; border-top:2px solid #617369 }
+  .legend span.cash::before { border-color:var(--green); border-width:3px }
+  footer { border-top:1px solid var(--rule); padding-top:14px; line-height:1.5; gap:30px }
+  footer p { flex:1 }
+  footer strong { color:var(--forest) }
+  .graph { display:block; width:100%; margin:8px auto 16px }
+  .links { stroke:#617369; stroke-width:1.8; fill:none; marker-end:url(#arrow) }
+  .links.cash { stroke:var(--green); stroke-width:2.5; marker-end:url(#money) }
+  .graph text { text-anchor:middle; font-size:16px; fill:#37473e; font-weight:500 }
+  .labels text { stroke:white; stroke-width:12px; stroke-linejoin:round; paint-order:stroke fill }
+  .labels .cash { fill:var(--green); font-weight:650 }
+  .node rect { width:230px; height:80px; rx:9px; fill:#f6f8f5; stroke:#bbcbbd; stroke-width:1.3 }
+  .node text { font-size:19px; fill:#1b2d22; font-weight:650; letter-spacing:-.35px }
+  .node .sub { font-size:15px; font-weight:450; fill:var(--muted); letter-spacing:0 }
+  .core rect { fill:var(--forest); stroke:var(--forest) }
+  .core text { fill:white }
+  .core .sub { fill:#e2f4da }
+  .ok rect { fill:#e9f5e5; stroke:#78a77d }
+  .ok text { fill:var(--forest) }
+  .warn rect { fill:#fff6da; stroke:#d2a84d }
+  .warn text { fill:#704e12 }
+  .states rect { width:190px; height:86px }
+  .states .sub { font-weight:600; font-size:14px; letter-spacing:1.1px }
+  .routes { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  @media screen and (max-width:900px) {
+    body { padding:0 0 6px }
+    header { padding:10px 16px; gap:12px; flex-wrap:wrap; min-height:64px }
+    section { padding:18px; border-radius:0; border-width:1px 0; margin-bottom:12px }
+    .graph,.legend { display:none }
+    .routes { position:static; width:auto; height:auto; clip-path:none; margin-top:12px }
+    .routes div { display:grid; grid-template-columns:1.2fr 1fr; gap:10px; align-items:baseline; border-top:1px solid var(--rule); padding:10px 0; font-size:15px }
+    .routes dt { font-weight:620; color:var(--forest) }
+    .routes dd { color:var(--muted) }
+    footer { display:grid; gap:8px }
+  }
+  @media screen and (max-width:600px) {
+    nav { width:100%; gap:8px; justify-content:space-between }
+    button { padding:7px 10px }
+    .routes div { grid-template-columns:1fr; gap:3px }
+    .meta { font-size:13px }
+  }
+  @page { size:A4 landscape; margin:12mm }
+  @media print {
+    :root { font-size:11pt; background:white; print-color-adjust:exact; -webkit-print-color-adjust:exact }
+    header { display:none }
+    body,section { padding:0; margin:0; border:0 }
+    section + section { break-before:page }
+    .graph { max-height:119mm; margin:2mm auto }
+    h1,h2 { font-size:19pt; margin:3mm 0 1mm }
+    .meta { padding-bottom:2mm }
+    .legend { margin:2mm 0 0 }
+    footer { padding-top:3mm }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="-18 -18 132 132" aria-hidden="true">
+      <rect x="-18" y="-18" width="132" height="132" rx="30" fill="#174e29"/>
+      <circle cx="28" cy="18" r="10" fill="#ffcd76"/>
+      <path fill="#86e7b3" d="M45 52C41 25 60 8 91 6c-1 29-14 48-36 49 4-12 12-23 23-34C60 32 51 49 51 67h-7c0-6-1-10 1-15Z"/>
+      <path fill="#62dec0" d="M40 58C19 58 7 47 4 30c22-1 36 6 39 22-6-6-13-10-23-13 10 5 16 11 20 19Z"/>
+      <path fill="#36c6a5" d="M7 77q41-31 82 0Q48 60 7 77Zm10 9q31-23 62 0-31-11-62 0Z"/>
+    </svg>Agro<b>Pay</b>
+  </div>
+  <nav aria-label="Схемы">
+    <a href="#purchase">Закупка</a>
+    <a href="#states">Состояния</a>
+    <button type="button" onclick="window.print()">Печать / PDF</button>
+  </nav>
+</header>
+<main>
+  <section id="purchase" aria-labelledby="actors">
+    <div class="meta"><strong>AgroPay · Кейс № 25</strong><span>Схема 1 из 2</span></div>
+    <h1 id="actors">Участники и путь закупки</h1>
+    <p>Банк задаёт условия аванса. Фермер подтверждает счёт, а контракт повторно проверяет его перед списанием.</p>
+    <div class="legend" aria-hidden="true"><span class="cash">Движение средств</span><span>Документы, решения и отчёты</span></div>
+    <svg class="graph" viewBox="0 0 1140 552" aria-hidden="true">
+      <defs>
+        <marker id="arrow" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+          <path d="M0 1L11 6 0 11Z" fill="#617369"/>
+        </marker>
+        <marker id="money" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
+          <path d="M0 1L11 6 0 11Z" fill="#27722f"/>
+        </marker>
+      </defs>
+      <g class="links cash">
+        <path d="M95 121V41Q95 27 109 27H1041Q1055 27 1055 41V119"/>
+        <path d="M963 121V90Q963 76 949 76H202Q188 76 188 90V119"/>
+        <path d="M952 201V304Q952 318 938 318H857"/>
+      </g>
+      <g class="links">
+        <path d="M98 201V450"/>
+        <path d="M206 452V260Q206 246 220 246H377Q391 246 391 232V203"/>
+        <path d="M625 318H566Q552 318 552 304V203"/>
+        <path d="M580 161H888"/>
+        <path d="M462 201V400Q462 414 476 414H650Q664 414 664 428V450"/>
+        <path d="M1069 201V478Q1069 492 1055 492H857"/>
+        <path d="M746 452V360"/>
+        <path d="M625 492H252"/>
+      </g>
+      <g class="labels">
+        <text class="cash" x="570" y="32">Возврат по номеру платежа</text>
+        <text class="cash" x="570" y="81">Оплата</text>
+        <text class="cash" x="952" y="247">Остаток</text><text class="cash" x="952" y="268">по сроку</text>
+        <text x="98" y="320">Счёт и</text><text x="98" y="341">документы</text>
+        <text x="299" y="251">Подтверждение счёта</text>
+        <text x="552" y="247">Условия</text><text x="552" y="268">и допуск</text>
+        <text x="735" y="166">Проверенное поручение</text>
+        <text x="560" y="419">Решения</text>
+        <text x="966" y="497">Проводки</text>
+        <text x="746" y="410">Отчёт</text>
+        <text x="437" y="497">История покупок</text>
+      </g>
+      <g class="node" transform="translate(20 121)"><rect/><text x="115" y="35">Поставщик</text><text class="sub" x="115" y="59">Выставляет счёт</text></g>
+      <g class="node core" transform="translate(350 121)"><rect/><text x="115" y="35">Контракт AgroPay</text><text class="sub" x="115" y="59">Проверяет условия</text></g>
+      <g class="node ok" transform="translate(890 121)"><rect/><text x="115" y="35">Имитатор переводов</text><text class="sub" x="115" y="59">Проводит платежи</text></g>
+      <g class="node" transform="translate(625 278)"><rect/><text x="115" y="35">Банк</text><text class="sub" x="115" y="59">Утверждает смету</text></g>
+      <g class="node" transform="translate(20 452)"><rect/><text x="115" y="35">Фермер</text><text class="sub" x="115" y="59">Подтверждает покупку</text></g>
+      <g class="node" transform="translate(625 452)"><rect/><text x="115" y="35">Журнал и сверка</text><text class="sub" x="115" y="59">Решения и проводки</text></g>
+    </svg>
+    <dl class="routes" aria-label="Связи участников">
+      <div><dt>Банк → Контракт AgroPay</dt><dd>Условия и допуск</dd></div>
+      <div><dt>Поставщик → Фермер</dt><dd>Счёт и документы</dd></div>
+      <div><dt>Фермер → Контракт AgroPay</dt><dd>Подтверждение счёта</dd></div>
+      <div><dt>Контракт AgroPay → Имитатор переводов</dt><dd>Проверенное поручение</dd></div>
+      <div><dt>Имитатор переводов → Поставщик</dt><dd>Оплата</dd></div>
+      <div><dt>Поставщик → Имитатор переводов</dt><dd>Возврат по номеру платежа</dd></div>
+      <div><dt>Имитатор переводов → Банк</dt><dd>Остаток по сроку</dd></div>
+      <div><dt>Контракт AgroPay → Журнал и сверка</dt><dd>Решения</dd></div>
+      <div><dt>Имитатор переводов → Журнал и сверка</dt><dd>Проводки</dd></div>
+      <div><dt>Журнал и сверка → Банк</dt><dd>Отчёт</dd></div>
+      <div><dt>Журнал и сверка → Фермер</dt><dd>История покупок</dd></div>
+    </dl>
+    <footer>
+      <p><strong>Перед оплатой.</strong> Предпросмотр не резервирует деньги. Контракт сверяет поставщика, получателя, состав счёта, срок и доступный лимит.</p>
+      <p><strong>После оплаты.</strong> Фермер подтверждает поставку отдельным документом. Проверяющий сопоставляет решения с документами и проводками учебного имитатора.</p>
+    </footer>
+  </section>
+  <section id="states" aria-labelledby="life">
+    <div class="meta"><strong>AgroPay · Кейс № 25</strong><span>Схема 2 из 2</span></div>
+    <h2 id="life">Состояния целевого аванса</h2>
+    <p>До выдачи банк готовит условия в черновике (DRAFT). Фермер принимает их, затем банк зачисляет аванс. После истечения срока подписать условия или выдать аванс нельзя.</p>
+    <svg class="graph states" viewBox="0 0 1140 482" aria-hidden="true">
+      <g class="links">
+        <path d="M34 97H64"/>
+        <path d="M256 97H474"/>
+        <path d="M666 74H884"/>
+        <path d="M886 120H668"/>
+        <path d="M108 140V340"/>
+        <path d="M571 140V194Q571 208 557 208H182Q168 208 168 222V340"/>
+        <path d="M981 140V262Q981 276 967 276H235Q221 276 221 290V340"/>
+        <path d="M256 385H474"/>
+        <path d="M666 385H884"/>
+        <path d="M1076 385H1104"/>
+      </g>
+      <circle cx="25" cy="97" r="9" fill="#174e29"/>
+      <circle cx="1119" cy="385" r="12" fill="white" stroke="#174e29" stroke-width="2"/>
+      <circle cx="1119" cy="385" r="7" fill="#174e29"/>
+      <g class="labels">
+        <text x="365" y="102">Начало закупок</text>
+        <text x="776" y="79">Банк ввёл запрет</text>
+        <text x="776" y="125">Запрет снят до срока</text>
+        <text x="108" y="234">Срок</text><text x="108" y="255">пропущен</text>
+        <text x="370" y="213">Наступил срок</text>
+        <text x="595" y="281">Срок наступил, запрет сохраняется</text>
+        <text x="365" y="352">Запрета нет или он снят</text>
+        <text x="365" y="420">Остаток урегулирован</text>
+        <text x="776" y="352">Сверка пройдена</text>
+        <text x="776" y="420">Отчёт сохранён</text>
+      </g>
+      <g class="node" transform="translate(66 54)"><rect/><text x="95" y="36">Выдан</text><text class="sub" x="95" y="63">ISSUED</text></g>
+      <g class="node ok" transform="translate(476 54)"><rect/><text x="95" y="36">Активен</text><text class="sub" x="95" y="63">ACTIVE</text></g>
+      <g class="node warn" transform="translate(886 54)"><rect/><text x="95" y="36">Заморожен</text><text class="sub" x="95" y="63">FROZEN</text></g>
+      <g class="node" transform="translate(66 342)"><rect/><text x="95" y="36">Срок истёк</text><text class="sub" x="95" y="63">EXPIRED</text></g>
+      <g class="node" transform="translate(476 342)"><rect/><text x="95" y="36">Урегулирован</text><text class="sub" x="95" y="63">RETURNED</text></g>
+      <g class="node core" transform="translate(886 342)"><rect/><text x="95" y="36">Закрыт</text><text class="sub" x="95" y="63">CLOSED</text></g>
+    </svg>
+    <dl class="routes" aria-label="Переходы между состояниями">
+      <div><dt>Выдача → ISSUED</dt><dd>Аванс зачислен</dd></div>
+      <div><dt>ISSUED → ACTIVE</dt><dd>Начало закупок</dd></div>
+      <div><dt>ACTIVE → FROZEN</dt><dd>Банк ввёл запрет</dd></div>
+      <div><dt>FROZEN → ACTIVE</dt><dd>Запрет снят до срока</dd></div>
+      <div><dt>ISSUED → EXPIRED</dt><dd>Срок пропущен</dd></div>
+      <div><dt>ACTIVE → EXPIRED</dt><dd>Наступил срок</dd></div>
+      <div><dt>FROZEN → EXPIRED</dt><dd>Срок наступил, запрет сохраняется</dd></div>
+      <div><dt>EXPIRED → RETURNED</dt><dd>Запрета нет или он снят. Остаток урегулирован.</dd></div>
+      <div><dt>RETURNED → CLOSED</dt><dd>Сверка пройдена, отчёт сохранён.</dd></div>
+      <div><dt>CLOSED → Завершение</dt><dd>История доступна для чтения.</dd></div>
+    </dl>
+    <footer>
+      <p><strong>Срок.</strong> В свободном режиме действует время сервера. В контрольном прогоне MAIN закупки открыты с 15 марта 2027 года, 10:00, до 1 июня, 00:00 по Москве. В момент окончания платёж уже отклоняется.</p>
+      <p><strong>Заморозка.</strong> Банк останавливает движение денег, срок продолжает идти. После его истечения снятие запрета разрешает только расчёт с банком. Нулевой остаток не требует перевода.</p>
+    </footer>
+  </section>
+</main>
+</body>
+</html>

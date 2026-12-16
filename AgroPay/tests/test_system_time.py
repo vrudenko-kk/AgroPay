@@ -31,10 +31,10 @@ class InteractiveTime(unittest.TestCase):
         path = "/api/action" if action else "/api/state"
         return json.loads(self.app.handle(self.session, path, body))
 
-    def pay(self, action="execute", **overrides):
-        i = self.fixture.initial["invoices"]["INV-P008"]
+    def pay(self, action="execute", invoice="INV-T011", **overrides):
+        i = self.fixture.initial["invoices"][invoice]
         command = dict(kind="PAY", key="same", invoice=i["id"], version="2", revision="1",
-                       amount="32000", seller=i["seller"], inn=i["inn"],
+                       amount=str(i["amount"] // 100), seller=i["seller"], inn=i["inn"],
                        address=i["address"], cat=i["cat"])
         return self.call(action, **(command | overrides))
 
@@ -50,7 +50,7 @@ class InteractiveTime(unittest.TestCase):
         paid = self.pay(date="1900-01-01T00:00:00Z", time="bogus")
         self.assertEqual(paid["event"]["time"], self.clock())
         self.assertNotIn("date", paid["event"])
-        self.assertEqual(paid["event"]["after"], 30750000)
+        self.assertEqual(paid["event"]["after"], 31550000)
         self.now += timedelta(days=1)
         self.app = App(Engine(self.store, self.fixture), clock=self.clock)
         retry = self.pay()
@@ -58,7 +58,7 @@ class InteractiveTime(unittest.TestCase):
         self.assertEqual(retry["event"]["time"], self.clock())
         self.assertEqual(retry["s"]["ledger"], paid["s"]["ledger"])
         self.assertEqual(retry["s"]["events"][:-1], paid["s"]["events"])
-        self.assertEqual(self.pay(amount="32000.01")["event"]["code"], "ID_CONFLICT")
+        self.assertEqual(self.pay(amount="24000.01")["event"]["code"], "ID_CONFLICT")
         with self.assertRaises(ValueError):
             self.call("clock", value="2099-01-02T01:00:00+03:00")
         self.assertEqual(self.call()["s"]["time"], self.clock())
@@ -106,9 +106,9 @@ class InteractiveTime(unittest.TestCase):
     def test_expiry_between_preview_and_confirm_settles_once(self):
         active = self.call("new", type="active")["s"]
         self.assertEqual(active["events"][0]["time"], self.clock())
-        self.assertEqual(self.pay("preview")["event"]["code"], "OK")
+        self.assertEqual(self.pay("preview", invoice="INV-P001")["event"]["code"], "OK")
         self.now = datetime.fromisoformat(active["policy"]["end"])
-        reply = self.pay()
+        reply = self.pay(invoice="INV-P001")
         self.assertEqual(reply["event"]["code"], "EXPIRED")
         self.assertEqual(reply["s"]["status"], "CLOSED")
         self.assertEqual(reply["s"]["audit"]["returned"], 170000000)
