@@ -451,6 +451,33 @@ class Engine:
             require(
                 result["result"] == "ACCEPTED", "Не удалось подготовить учебный пример"
             )
+        # Both requests start in the future. Only the demo clock moves past the first.
+        for ref, until, note in (
+            (
+                "seed:UPD-P001",
+                "2027-05-15T13:30:00+03:00",
+                "Пришлите документ о посевных качествах партии семян.",
+            ),
+            (
+                "sulphur:UPD-P006",
+                "2027-05-16T12:00:00+03:00",
+                "Сверьте партию К5 и передайте реквизиты повторного анализа серы.",
+            ),
+        ):
+            result = self.execute(
+                rid,
+                {
+                    "kind": "BANK_CHECK",
+                    "ref": ref,
+                    "revision": 1,
+                    "note": note,
+                    "outcome": "assign",
+                    "until": until,
+                },
+                "bank",
+            )
+            require(result["result"] == "ACCEPTED", "Не удалось создать поручение")
+        self.tick(rid, "2027-05-15T14:00:00+03:00")
         return rid
 
     def scenario(self, number):

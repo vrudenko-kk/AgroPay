@@ -5,6 +5,7 @@ import io
 from datetime import datetime, timedelta
 
 from .domain import categories, decimal, fmt, local, require, utc
+from .lot_cases import follow_up, purchase, queue, request, validate_evidence
 from .reports import safe, signals
 
 GROUPS = {
@@ -180,14 +181,16 @@ def register(s, role):
             continue
         item = s["catalog"][doc["item"]]
         subject = doc["batch"] + " · " + item["name"]
+        details = purchase(s, doc)
 
-        def lot(source, title, hint, doc=doc, subject=subject, **kw):
+        def lot(source, title, hint, doc=doc, subject=subject, details=details, **kw):
             add(
                 source + ":" + doc["id"],
                 source,
                 title,
                 subject,
                 hint,
+                lot=details,
                 shipment=doc["payment"],
                 invoice=doc["invoice"],
                 **kw,
@@ -291,6 +294,14 @@ def record(s, c, role):
         c.get("revision") == len(history), "Результат уже изменён. Обновите мониторинг."
     )
     outcome = c["outcome"]
+    if role == "bank" and row.get("lot") and outcome == "fail":
+        require(
+            len(c.get("note", "").strip()) >= 2, "Укажите причину возврата на доработку"
+        )
+    note = cleaned(c.get("note"), 240)
+    if outcome == "assign":
+        request(history, s["time"], role, row, c, note)
+        return "OK_CHECK"
     reading = {}
     if row.get("metric") and row["owner"] == role:
         require(
@@ -347,6 +358,7 @@ def record(s, c, role):
         )
     if outcome == "pass" and row.get("expiry"):
         require(end, "Укажите момент окончания срока годности")
+    validate_evidence(row, history, role, outcome, end, s["time"])
     history.append(
         {
             **reading,
@@ -354,7 +366,7 @@ def record(s, c, role):
             "role": role,
             "outcome": outcome,
             "until": end,
-            "note": cleaned(c["note"], 240),
+            "note": note,
         }
     )
     return "OK_CHECK"
@@ -367,11 +379,16 @@ def monitor(s, role):
     rows = register(s, role)
     for key, r in rows.items():
         log = s.get("checks", {}).get(key, [])
-        last = log[-1] if log else {}
+        last = next((h for h in reversed(log) if h["outcome"] != "assign"), {})
         result = last.get("outcome")
         end = last.get("until", "")
         base = {"pass": "ok", "fail": "issue", "skip": "skip"}.get(result, "review")
-        review = role == "bank" and last.get("role") == "farmer" and result == "pass"
+        review = (
+            role == "bank"
+            and last.get("role") == "farmer"
+            and result == "pass"
+            and log[-1] is last
+        )
         if review:
             base = "review"
         fact = OUTCOMES.get(result, "Нет сведений")
@@ -381,6 +398,8 @@ def monitor(s, role):
             fact = "Сверено банком"
         elif result == "pass":
             fact = "По данным фермера"
+        if result == "fail" and r.get("lot") and last["role"] == "bank":
+            fact = "Банк вернул подтверждение на доработку"
         if result == "wait" and end:
             fact = "Ожидается к сроку"
         if r.get("vet") and log and last["role"] == "farmer":
@@ -423,6 +442,8 @@ def monitor(s, role):
             fact=fact,
             manual=True,
         )
+        if r.get("lot"):
+            follow_up(r, now)
 
     def auto(
         key,
@@ -577,13 +598,14 @@ def monitor(s, role):
     return {
         "groups": GROUPS,
         "states": STATES,
-        "outcomes": OUTCOMES,
+        "outcomes": {**OUTCOMES, "assign": "Поручение банка"},
+        "queue": queue(rows.values()),
         "standard": SOURCES["standard"],
         "rows": sorted(
             rows.values(),
             key=lambda r: (
                 order.index(r["state"]),
-                r["until"] or "z",
+                r.get("next_due", r["until"]) or "z",
                 not r.get("expiry"),
                 r["title"],
             ),
@@ -603,10 +625,18 @@ def export_checks(s, role):
             "Раздел",
             "Основание",
             "Статус",
-            "Срок МСК",
+            "Срок проверки МСК",
             "Результат",
             "Сведения",
             "Источник",
+            "УПД",
+            "Партия",
+            "Поставщик",
+            "Счёт",
+            "Ответственный",
+            "Следующий шаг",
+            "Поручение банка",
+            "Срок поручения МСК",
         ]
     )
     for r in s["monitor"]["rows"]:
@@ -623,8 +653,23 @@ def export_checks(s, role):
                     STATES[r["state"]],
                     local(r["until"]) if r["until"] else "",
                     r["fact"],
-                    r["history"][-1]["note"] if r.get("history") else "",
+                    next(
+                        (
+                            h["note"]
+                            for h in reversed(r.get("history", []))
+                            if h["outcome"] != "assign"
+                        ),
+                        "",
+                    ),
                     r.get("url", ""),
+                    r.get("lot", {}).get("id", ""),
+                    r.get("lot", {}).get("batch", ""),
+                    r.get("lot", {}).get("seller", ""),
+                    r.get("invoice", ""),
+                    "Банк" if r.get("responsible", r["owner"]) == "bank" else "Фермер",
+                    r.get("action", ""),
+                    r.get("instruction", ""),
+                    local(r["due"]) if r.get("due") else "",
                 )
             ]
         )

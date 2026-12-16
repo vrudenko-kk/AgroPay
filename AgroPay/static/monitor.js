@@ -5,7 +5,8 @@ const flagClass = () =>
   countChecks('late') || countChecks('issue') ? 'issue' : countChecks('soon') ? 'soon' : ''
 function monitorLabel() {
   return (
-    'Мониторинг' + (flagClass() ? `<i aria-hidden="true" class="control-dot ${flagClass()}"></i>` : '')
+    'Мониторинг' +
+    (flagClass() ? `<i aria-hidden="true" class="control-dot ${flagClass()}"></i>` : '')
   )
 }
 function monitorShortcut() {
@@ -72,14 +73,136 @@ function deadlineList() {
     )
     .join('')}</section>`
 }
+function matchesCheck(r, filter) {
+  if (filter === 'queue') return !!r.due
+  if (filter === 'pending') return !!(r.submitted || r.review)
+  if (filter === 'mine')
+    return (
+      (r.responsible || r.owner) === role &&
+      (r.attention ?? ['issue', 'late', 'soon', 'review'].includes(r.state))
+    )
+  return !filter || r.state === filter
+}
+
+function lotQueue() {
+  const q = s.monitor.queue
+  if (!q.keys.length) return deadlineList()
+  const amount =
+    q.amount == null
+      ? esc(q.reason)
+      : `Закупки по УПД <strong>${money(q.amount)}</strong>${q.returned ? ' · вычтен возврат ' + money(q.returned) : ''}`
+  return `<section class="lot-queue" aria-label="Поручения банка">
+    <div class="lot-head"><h2>Поручения банка · ${q.keys.length}</h2>
+    <span>Партий · ${q.count}</span><span>${amount}</span>
+    ${btn('В реестре', 'showChecks', '', 'link', 'queue')}</div>
+    ${q.keys
+      .slice(0, 3)
+      .map((k) => {
+        const r = checkByKey(k)
+        const late = Date.parse(s.time) > Date.parse(r.due)
+        return btn(
+          `<span class="${late ? 'lot-over' : ''}">${date(r.due, { day: 'numeric', month: 'short' })} · ${hm(r.due)}
+        <small>${remaining({ until: r.due }).replace('Просрочено на', 'Опоздание')}</small></span>
+        <span>${esc(r.title)}<small>${esc(r.lot.batch)} · ${esc(r.lot.seller)}</small></span>
+        <span>${esc(r.action)}<small>${roles[r.responsible]}</small></span>
+        <span>${money(r.lot.amount)}<small>${esc(r.invoice)}</small></span>${chevron}`,
+          'check',
+          '',
+          'lot-item',
+          k,
+        )
+      })
+      .join('')}
+    <details><summary>Сроки документов и проверок</summary>${deadlineList()}</details></section>`
+}
+
+function registryActions() {
+  const actions = { mine: 'Мои действия', pending: 'На проверке' }
+  if (filters.status === 'queue') actions.queue = 'Поручения'
+  return (
+    `<div class="lot-switch">${Object.entries(actions)
+      .map(
+        ([k, title]) =>
+          `<button type="button" data-monitor-filter="${k}" aria-pressed="${filters.status === k}">${title} · ${controlRows().filter((r) => matchesCheck(r, k)).length}</button>`,
+      )
+      .join('')}</div>` + link('Как считаются статусы', 'aboutChecks')
+  )
+}
+
+function registerDeadline(r) {
+  const dateLabel = (d, label, late) =>
+    `<span class="${late ? 'late' : ''}">${stamp(d)}</span><small>${label}${remaining({ until: d, state: late ? 'late' : '' })}</small>`
+  if (r.due)
+    return (
+      dateLabel(r.due, 'Банк · ', Date.parse(s.time) > Date.parse(r.due)) +
+      (r.until ? dateLabel(r.until, 'Проверка · ', r.expired) : '')
+    )
+  return r.until
+    ? `<span class="${r.state}">${stamp(r.until)}</span><small>${remaining(r)}</small>`
+    : '—'
+}
+
+document.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-monitor-filter],[data-lot-request]')
+  if (!button || document.body.classList.contains('busy')) return
+  if (button.dataset.lotRequest) return assignLot(checkByKey(button.dataset.lotRequest))
+  const key = button.dataset.monitorFilter
+  filters.status = filters.status === key ? '' : key
+  render()
+  document.querySelector('[data-monitor-filter="' + key + '"]')?.focus({ preventScroll: true })
+})
+
+function assignLot(r) {
+  modal(
+    'Поручение фермеру',
+    form(
+      'BANK_CHECK',
+      hidden('ref', r.key) +
+        hidden('revision', r.history.length) +
+        hidden('outcome', 'assign') +
+        `<div class="order-summary"><span>${esc(r.title)}<small>${esc(r.lot.batch)} · ${esc(r.invoice)}</small></span>${esc(r.lot.seller)}</div>
+    <p>${esc(r.fact)}</p>` +
+        field(
+          'Что нужно проверить и почему',
+          'note',
+          '',
+          'text',
+          'required minlength="2" maxlength="240" placeholder="Укажите недостающие сведения или причину повторного анализа"',
+        ) +
+        field(
+          'Срок поручения, МСК',
+          'until',
+          iso(Date.parse(s.time) + 48 * 3600000),
+          'datetime-local',
+          'required step="1" min="' + iso(Date.parse(s.time) + 1000) + '"',
+        ) +
+        '<small>Банк задаёт срок до завершения сверки. Срок действия документа не изменится. Причина будет видна фермеру.</small>',
+      'Выдать поручение',
+      'execute',
+      btn('Назад', 'check', '', 'quiet', r.key),
+    ),
+  )
+  $('dialog [name=note]').focus()
+}
+
 function monitorPage() {
   const m = s.monitor
   const list = m.rows.filter(
     (r) =>
-      (!filters.status || r.state === filters.status) &&
+      matchesCheck(r, filters.status) &&
       (!filters.group || r.group === filters.group) &&
-      (!filters.owner || r.owner === filters.owner) &&
-      matchesQuery(r.title, r.subject, r.source, r.fact, r.invoice, r.history?.at(-1)?.note),
+      (!filters.owner || (r.responsible || r.owner) === filters.owner) &&
+      matchesQuery(
+        r.title,
+        r.subject,
+        r.source,
+        r.fact,
+        r.invoice,
+        r.lot?.seller,
+        r.lot?.id,
+        r.instruction,
+        ...(r.history || []).map((h) => h.note),
+      ),
   )
   const header = title(
     'Мониторинг',
@@ -90,8 +213,8 @@ function monitorPage() {
   return (
     header +
     checkCounters() +
-    deadlineList() +
-    section('Реестр проверок · ' + list.length, link('Как считаются статусы', 'aboutChecks')) +
+    lotQueue() +
+    section('Реестр проверок · ' + list.length, registryActions()) +
     `<div class="filters check-filters">${searchFilter('Документ, товар или норма')}${select('Основание', 'group', { '': 'Все основания', ...m.groups }, filters.group)}${select('Ответственный', 'owner', { '': 'Все участники', farmer: 'Фермер', bank: 'Банк' }, filters.owner)}${resetFilters()}</div>` +
     '<p class="check-help">Данные запуска и ручные отметки. Набор норм ограничен, связи с госреестрами нет.</p>' +
     table(
@@ -100,11 +223,11 @@ function monitorPage() {
         row(
           [
             `<strong>${esc(r.title)}</strong><small>${esc(r.subject)}</small>`,
-            `${esc(r.source)}<small>${roles[r.owner]} · ${r.metric || r.expiry || r.vet ? 'По данным участника' : r.manual ? 'Вручную' : 'Автоматически'}</small>`,
-            stateText(r) + `<small>${esc(r.fact)}</small>`,
-            r.until
-              ? `<span class="${r.state}">${stamp(r.until)}</span><small>${remaining(r)}</small>`
-              : '—',
+            `${esc(r.source)}<small>${roles[r.responsible || r.owner]} · ${r.metric || r.expiry || r.vet ? 'По данным участника' : r.manual ? 'Вручную' : 'Автоматически'}</small>`,
+            stateText(r) +
+              `<small>${esc(r.fact)}</small>` +
+              (r.submitted ? '<small>На проверке у банка</small>' : ''),
+            registerDeadline(r),
             chevron,
           ],
           'check',
@@ -132,11 +255,97 @@ function aboutChecks() {
    ['В порядке', 'Условие выполнено по данным запуска либо есть отметка ответственного.'],
    ['Не применимо', 'Ответственный указал основание для исключения.'],
  ])}
+ <p>Поручения отсортированы по сроку банка. В очереди показаны три ближайших, все доступны по кнопке «В реестре». Сумма охватывает принятые УПД по открытым поручениям с вычетом денежных возвратов. Один УПД учитывается один раз. Сумма не означает убыток.</p>
+ <p>Внутренний срок поручения включает момент сверки банка и не продлевает действие документа. «Мои действия» учитывают текущую роль. «На проверке» показывает полученные подтверждения, ожидающие сверки.</p>
  <p>Сроки 30 дней на приёмку и 48 часов на ответ заданы в симуляторе. Сигналы не меняют доступ к платежам. Просроченная дата имеет приоритет, результат проверки виден отдельно.</p>
  <p>Справочник РФ и ЕАЭС от 16.12.2026 охватывает часть требований. Проверьте актуальность редакции, применимость к товару и договору. Для ГОСТов учитывайте в том числе заявление изготовителя о соответствии. ${sourceLink(...s.monitor.standard)}</p>
  <p>Для остальных требований добавьте свою проверку. Сведения вносятся вручную, без автоматического запроса в госреестры. Это учебный контроль, юридического заключения он не даёт.</p>`,
   )
 }
+function lotDetails(r, log) {
+  const lot = r.lot
+  const last = r.history.at(-1)
+  const returned = last?.role === 'bank' && last.outcome === 'fail'
+  const accepted = last?.role === 'bank' && last.outcome === 'pass' && !r.expired
+  const due = r.due ? stamp(r.due) + ' МСК · ' + remaining({ until: r.due }) : ''
+  const amount =
+    lot.amount == null
+      ? esc(lot.reason)
+      : money(lot.amount) +
+        (lot.returned ? ' · ' + money(lot.gross) + ' − возврат ' + money(lot.returned) : '')
+  const next = accepted
+    ? 'Подтверждение принято'
+    : r.submitted
+      ? 'На проверке у банка'
+      : roles[r.responsible] + ' · ' + esc(r.action)
+  const description = r.instruction ? `<p>${esc(r.instruction)}</p>` : ''
+  const reason = returned ? `<p><b>На доработку</b> · ${esc(last.note)}</p>` : ''
+  const evidence = r.submitted ? `<p>${esc(last.note)}</p>` : ''
+  const assign = free && bank && !r.due && !r.submitted && !accepted
+  const editable = free && (farmer || r.review)
+  const label = r.review
+    ? 'Сверить сведения'
+    : r.due
+      ? 'Передать подтверждение'
+      : r.history.length
+        ? 'Обновить сведения'
+        : 'Внести сведения'
+  modal(
+    esc(r.title),
+    `<div class="lot-sheet"><div class="check-intro">${stateText(r)}<strong>${esc(r.fact)}</strong></div>
+    <div class="lot-next"><b>${next}</b>${description}${reason}${evidence}
+    ${r.due ? `<p class="${Date.parse(s.time) > Date.parse(r.due) ? 'lot-over' : ''}">Срок банка · ${due}</p>` : ''}</div>` +
+      facts([
+        ['Партия', esc(r.subject)],
+        ['Поставщик', esc(lot.seller) || 'Не указан'],
+        ['УПД и счёт', esc(lot.id) + ' · ' + link(esc(r.invoice), 'invoice', r.invoice)],
+        ['Сумма по УПД', amount],
+        ['Основание', sourceLink(r.source, r.url)],
+        [
+          r.vet ? 'Срок гашения, МСК' : r.expiry ? 'Срок годности, МСК' : 'Срок проверки, МСК',
+          r.until
+            ? stamp(r.until) + ' · ' + remaining({ until: r.until, state: r.expired ? 'late' : '' })
+            : 'Не указан',
+        ],
+      ]) +
+      `<details><summary>Как проверить партию</summary><p>${esc(r.hint)}</p>
+    ${r.group === 'gost' ? '<p>Уточните применимость стандарта к партии. ' + sourceLink(...s.monitor.standard) + '</p>' : ''}
+    <p>Повторный анализ уточняет данные этого УПД. Новая поставка проверяется отдельно и не закрывает замечание.</p></details>
+    ${log}</div><footer>` +
+      btn('К поставке', 'shipment', 'Truck', 'outline', r.shipment) +
+      (assign
+        ? `<button type="button" class="primary" data-lot-request="${esc(r.key)}">Выдать поручение</button>`
+        : '') +
+      (editable ? btn(label, 'newCheck', 'Check', 'primary', r.key) : '') +
+      '</footer>',
+  )
+}
+
+function checkHistoryEntry(r, h) {
+  let label = esc(s.monitor.outcomes[h.outcome])
+  if (h.value != null)
+    label =
+      esc(h.value) +
+      ' ' +
+      esc(r.metric.unit) +
+      ' · ' +
+      (h.outcome === 'pass' ? 'В пределах нормы' : 'Вне нормы')
+  else if (h.role === 'bank' && r.lot && h.outcome !== 'assign')
+    label = h.outcome === 'pass' ? 'Банк принял подтверждение' : 'Банк вернул на доработку'
+  const due =
+    h.outcome === 'assign' ? ' · до ' + stamp(h.due) : h.until ? ' · срок ' + stamp(h.until) : ''
+  const transport = h.arrived
+    ? '<small>' +
+      (h.receipt_type === 'full' ? 'Доставка ' : 'Окончание приёмки ') +
+      stamp(h.arrived) +
+      ' · срок ' +
+      stamp(h.due) +
+      (h.settled ? ' · погашен ' + stamp(h.settled) : '') +
+      '</small>'
+    : ''
+  return `<div class="check-entry"><b>${label}</b><small>${roles[h.role]} · ${stamp(h.time)} МСК${due}</small>${transport}<p>${esc(h.note)}</p></div>`
+}
+
 function checkDetails(k) {
   const r = checkByKey(k)
   const mayEdit = free && r.manual && (r.owner === role || r.review)
@@ -144,12 +353,10 @@ function checkDetails(k) {
     ? '<h3>История проверки</h3>' +
       [...r.history]
         .reverse()
-        .map(
-          (h) =>
-            `<div class="check-entry"><b>${h.value != null ? esc(h.value) + ' ' + esc(r.metric.unit) + ' · ' + (h.outcome === 'pass' ? 'В пределах нормы' : 'Вне нормы') : esc(s.monitor.outcomes[h.outcome])}</b><small>${roles[h.role]} · ${stamp(h.time)} МСК${h.until ? ' · срок ' + stamp(h.until) : ''}</small>${h.arrived ? '<small>' + (h.receipt_type === 'full' ? 'Доставка ' : 'Окончание приёмки ') + stamp(h.arrived) + ' · срок ' + stamp(h.due) + (h.settled ? ' · погашен ' + stamp(h.settled) : '') + '</small>' : ''}<p>${esc(h.note)}</p></div>`,
-        )
+        .map((h) => checkHistoryEntry(r, h))
         .join('')
     : ''
+  if (r.lot) return lotDetails(r, log)
   modal(
     esc(r.title),
     `<div class="check-intro">${stateText(r)}<strong>${esc(r.fact)}</strong></div>` +
@@ -176,7 +383,11 @@ function checkDetails(k) {
           : '') +
       (mayEdit
         ? btn(
-            r.review ? 'Сверить сведения' : r.history.length ? 'Обновить сведения' : 'Внести сведения',
+            r.review
+              ? 'Сверить сведения'
+              : r.history.length
+                ? 'Обновить сведения'
+                : 'Внести сведения',
             'newCheck',
             'Check',
             'primary',
@@ -188,7 +399,8 @@ function checkDetails(k) {
 }
 function editCheck(k) {
   const r = k ? checkByKey(k) : null
-  const last = r?.history.at(-1)
+  const last = r?.history.filter((h) => h.outcome !== 'assign').at(-1)
+  const repeat = r?.lot && !r.review && (r.due || r.expired || last?.outcome === 'fail')
   const opts = { ...s.monitor.groups }
   if (!bank) delete opts.internal
   const states = {
@@ -206,12 +418,17 @@ function editCheck(k) {
   if (r?.review) {
     delete states.wait
     delete states.skip
-    states.pass = 'Сведения сверены'
+    states.pass = r.lot ? 'Принять подтверждение' : 'Сведения сверены'
+    if (r.lot) states.fail = 'Вернуть на доработку'
   }
   if (r?.metric && !r.review) {
     delete states.pass
     delete states.fail
     states.measure = 'Сравнить с нормой'
+  }
+  if (repeat) {
+    delete states.skip
+    delete states.wait
   }
   const measurement = r?.review
     ? ''
@@ -239,7 +456,13 @@ function editCheck(k) {
           'text',
           'required minlength="2" maxlength="80" placeholder="Например, декларация"',
         ) +
-          field('Объект или партия', 'subject', '', 'text', 'required minlength="2" maxlength="100"') +
+          field(
+            'Объект или партия',
+            'subject',
+            '',
+            'text',
+            'required minlength="2" maxlength="100"',
+          ) +
           select('Раздел', 'group', opts, 'law') +
           field(
             'Норма, пункт или договор',
@@ -256,7 +479,15 @@ function editCheck(k) {
       hidden('ref', k || '') +
         hidden('revision', r?.history.length || 0) +
         details +
-        measurement +
+        (repeat
+          ? '<p class="lot-reminder">' +
+            esc(r.instruction || r.action) +
+            (last?.role === 'bank' && last.outcome === 'fail'
+              ? '<br>Замечание банка · ' + esc(last.note)
+              : '') +
+            '<br>Укажите данные того же УПД. Для новой партии нужна отдельная приёмка.</p>'
+          : '') +
+        (repeat && r.metric ? '' : measurement) +
         (r?.vet && !r.review ? vetFields(r) : '') +
         (r?.review
           ? '<p>' +
@@ -268,28 +499,49 @@ function editCheck(k) {
             '.</p>'
           : '') +
         grid(
-          select(
-            'Результат',
-            'outcome',
-            states,
-            r?.review || r?.expiry ? 'pass' : r?.metric ? 'measure' : 'wait',
-          ) +
+          (repeat && r.metric ? measurement : '') +
+            (Object.keys(states).length === 1
+              ? hidden('outcome', Object.keys(states)[0])
+              : select(
+                  'Результат',
+                  'outcome',
+                  states,
+                  r?.review || r?.expiry
+                    ? 'pass'
+                    : r?.metric
+                      ? 'measure'
+                      : repeat
+                        ? 'pass'
+                        : 'wait',
+                )) +
             (r?.review || r?.vet
               ? ''
               : field(
-                  r?.expiry ? 'Окончание срока годности, МСК' : 'Контрольный срок, МСК',
+                  r?.expiry
+                    ? 'Окончание срока годности, МСК'
+                    : repeat
+                      ? r.needs_expiry
+                        ? 'Документ действует до, МСК'
+                        : 'Срок документа, МСК (если есть)'
+                      : 'Контрольный срок, МСК',
                   'until',
-                  last?.until ? iso(last.until) : '',
+                  last?.until && last.outcome !== 'wait' && !r?.expired ? iso(last.until) : '',
                   'datetime-local',
                   'step="1"',
                 )),
         ) +
         field(
-          'Документ или основание',
+          r?.review && r?.lot
+            ? 'Обоснование решения для фермера'
+            : repeat
+              ? 'Реквизиты нового подтверждения'
+              : 'Документ или основание',
           'note',
           '',
           'text',
-          'required minlength="2" maxlength="240" placeholder="Номер документа, причина или что запросили"',
+          r?.review && r.lot
+            ? 'required minlength="2" maxlength="240" placeholder="Объясните, что сверили или что нужно исправить"'
+            : 'required minlength="2" maxlength="240" placeholder="Номер документа, причина или что запросили"',
         ) +
         '<small>' +
         (r?.review
@@ -298,7 +550,7 @@ function editCheck(k) {
             ? 'Запись доступна только банку.'
             : 'Сведения будут видны банку.') +
         ' Используйте учебные реквизиты без персональных данных.</small>',
-      'Сохранить',
+      r?.review && r?.lot ? 'Передать решение' : repeat ? 'Передать сведения' : 'Сохранить',
       'execute',
       r ? btn('Назад', 'check', '', 'quiet', k) : undefined,
     ),
@@ -324,7 +576,8 @@ function syncCheckDate() {
   }
   if (!fields.until) return
   fields.until.disabled = fields.outcome.value === 'skip'
-  fields.until.required = fields.outcome.value === 'pass' && !!checkByKey(fields.ref.value)?.expiry
+  const r = checkByKey(fields.ref.value)
+  fields.until.required = ['pass', 'measure'].includes(fields.outcome.value) && !!r?.needs_expiry
 }
 function readingField(metric) {
   return field(
