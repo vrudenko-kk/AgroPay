@@ -21,49 +21,9 @@
   .rail button[data-act='role'] { background: var(--selected); color: var(--forest); }
   .rail button[data-act='role']:hover { background: #e0f0d1; }
   .rail button[data-act='role'] svg { color: var(--green); }
-  @media (min-width: 981px) and (max-width: 1259px) {
-    aside .brand { min-height: 74px; margin-bottom: 2px; }
-  }
+  .rail-compact .control-dot { right: 7px; top: 7px; }
   @media (min-width: 1260px) {
-    --rail: clamp(208px, 15.5vw, 254px);
     --gap: clamp(24px, 2.22vw, 42px);
-  }
-  @media (min-width: 1260px), (max-width: 980px) {
-    aside { padding: 0 14px 16px; }
-    aside .brand, body.menu aside .brand {
-      flex-direction: row;
-      justify-content: center;
-      padding: 0;
-      gap: 11px;
-      font-size: 24px;
-      margin-bottom: clamp(10px, 2vh, 24px);
-      border-bottom: 1px solid var(--edge);
-    }
-    .brand .app-icon { width: 40px; }
-    aside nav button, aside .rail button {
-      height: clamp(39px, 5.2vh, 50px);
-      margin-block: 2px;
-      flex-direction: row;
-      justify-content: start;
-      padding-inline: 15px;
-      gap: 12px;
-      font-size: 15px;
-    }
-    nav svg, .rail svg { width: 21px; height: 21px; }
-    nav .active::after { left: -14px; height: 55%; width: 4px; }
-    nav button[data-value='report'] { margin-bottom: 20px; }
-    nav button[data-value='demo']::before { left: 0; right: 0; top: -12px; }
-    .control-dot { left: auto; right: 16px; top: calc(50% - 3px); }
-    .rail button[data-act='role'] { margin-top: 10px; font-weight: 640; }
-    .rail button[data-act='role']::after {
-      content: '';
-      width: 6px;
-      height: 6px;
-      margin: 0 3px 4px auto;
-      border: solid currentColor;
-      border-width: 0 1.5px 1.5px 0;
-      transform: rotate(45deg);
-    }
   }
 
   /* Wallet */

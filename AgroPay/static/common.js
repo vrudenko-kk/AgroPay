@@ -192,9 +192,11 @@ function layout(content) {
   )
   const nav = allowedPages()
     .map((k) => {
-      const label = k === 'monitor' ? monitorLabel() : k === 'demo' ? 'Демо' : pages[k][1]
+      const label = k === 'demo' ? 'Демо' : pages[k][1]
       const active = page === k ? 'class="active" aria-current="page"' : ''
-      return `<button type="button" data-act="go" data-value="${k}" ${active}>${icon(pages[k][0])}${label}</button>`
+      return `<button type="button" data-act="go" data-value="${k}" ${active}>
+        ${icon(pages[k][0])}<span class="nav-label">${label}</span>${k === 'monitor' ? monitorDot() : ''}
+      </button>`
     })
     .join('')
   const who = roles[role] + (supplier ? ' · ' + state.actor : '')
@@ -205,9 +207,17 @@ function layout(content) {
     : btn(company + icon('ChevronDown'), 'conditions', '', 'org')
   const mode = icon('Play') + modes[s.mode]
   const logo = '<img class="app-icon" src="/static/favicon.svg" alt=""><span class="wordmark">Agro<span>Pay</span></span>'
-  return `<aside class="${bank ? 'bank-nav' : ''}"><button class="brand" aria-label="AgroPay" title="AgroPay" data-act="go" data-value="${supplier ? 'invoices' : 'analytics'}">${logo}</button><nav aria-label="Разделы">${nav}</nav>
- <div class="rail">${btn(who, 'role', 'Person', '')}</div></aside>
- <main data-page="${page}" class="${records ? 'mobile-records' : ''}"><header class="topbar"><button type="button" class="mobile" aria-label="Открыть меню AgroPay" data-act="menu">${icon('Menu')}${logo}</button>${farm}
+  return `<aside id="sidebar" class="${bank ? 'bank-nav' : ''}">
+   <div class="rail-head">
+     <button type="button" class="brand" aria-label="AgroPay" data-act="go" data-value="${supplier ? 'invoices' : 'analytics'}">${logo}</button>
+     <button type="button" class="rail-toggle" data-act="toggleRail" aria-controls="sections">${icon('Fold')}</button>
+   </div>
+   <nav id="sections" aria-label="Разделы">${nav}</nav>
+   <div class="rail">
+     ${btn('<span>' + roles[role] + (supplier ? '<small>' + esc(state.actor) + '</small>' : '') + '</span>', 'role', 'Person', '')}
+   </div>
+ </aside>
+ <main data-page="${page}" class="${records ? 'mobile-records' : ''}"><header class="topbar"><button type="button" class="mobile" aria-label="Открыть меню AgroPay" aria-controls="sidebar" aria-expanded="false" data-act="menu">${icon('Menu')}${logo}</button>${farm}
  ${btn('<span>' + esc(who) + '<small>Учебный симулятор</small></span>' + icon('ChevronDown'), 'role', '', 'mobile role')}
  ${supplier ? '' : monitorShortcut()}
  ${supplier ? `<span class="mode inline">${mode}</span>` : btn(mode + icon('ChevronDown'), 'go', '', 'mode', 'runs')}</header>

@@ -22,7 +22,7 @@
   --light: #f5f7f3;
   --selected: #edf6e6;
   --red: #ba3c22;
-  --rail: 108px;
+  --rail: clamp(208px, 15.5vw, 254px);
   --gap: clamp(24px, 2.6vw, 42px);
   font:
     15px/1.45 Inter,
@@ -105,61 +105,91 @@ svg {
   stroke-width: 1.75;
 }
 aside {
-  --slot: clamp(58px, 8.16vh, 86px);
+  --row-height: clamp(40px, 5.2vh, 50px);
   position: fixed;
   inset: 0 auto 0 0;
   z-index: 3;
   display: flex;
   flex-direction: column;
-  overflow: auto;
-  scrollbar-width: thin;
+  overflow: clip;
   width: var(--rail);
-  padding: 0 7px 16px;
+  padding: 0 14px 16px;
   background: white;
   border-right: 1px solid var(--edge);
   color: #414940;
 }
-.bank-nav {
-  --slot: clamp(54px, 6.3vh, 75px);
+.rail-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 76px;
+  flex: none;
+  margin-bottom: clamp(10px, 2vh, 24px);
+  border-bottom: 1px solid var(--edge);
 }
 .brand {
-  min-height: 76px;
-  margin-bottom: 8px;
-  color: var(--text);
-  flex-direction: column;
-  gap: 5px;
-  font-size: 14px;
-  font-weight: 720;
-  letter-spacing: -.045em;
+  padding-left: 5px;
+  gap: 9px;
+  font-size: 20px;
+}
+.brand .app-icon {
+  width: 33px;
+  padding: 4px;
+}
+.rail-toggle {
+  position: absolute;
+  right: 2px;
+  width: 32px;
+  height: 32px;
+  color: #3e6745;
+  background: #f0f5ed;
+  border-radius: 9px;
+}
+.rail-toggle svg {
+  width: 18px;
+  height: 18px;
+}
+.rail-toggle:hover {
+  background: #dbeed5;
 }
 nav {
   display: flex;
   flex-direction: column;
   flex: auto;
+  overflow: clip auto;
+  margin: 0 -14px;
+  padding: 0 14px;
+  scrollbar-width: thin;
 }
 nav button,
 .rail button {
-  width: 100%;
-  padding: 5px 0;
-  gap: clamp(4px, 0.8vh, 9px);
-  flex-direction: column;
+  position: relative;
+  padding: 0 15px;
+  gap: 12px;
+  justify-content: start;
   border-radius: 11px;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 550;
   line-height: 1.3;
-  height: calc(var(--slot) - 10px);
-  margin: 5px 0;
+  height: var(--row-height);
+  margin: 2px 0;
   flex: none;
 }
 nav svg,
 .rail svg {
-  width: 23px;
-  height: 23px;
+  width: 21px;
+  height: 21px;
   stroke-width: 1.7;
   color: #687566;
 }
-aside :focus-visible {
-  outline-color: var(--green);
+.nav-label {
+  position: absolute;
+  left: 48px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+nav button:focus-visible {
+  outline-offset: -2px;
 }
 nav button:hover,
 .rail button:hover {
@@ -172,16 +202,15 @@ nav button:hover svg,
 }
 nav .active,
 nav .active:hover {
-  position: relative;
   background: var(--green);
   color: white;
 }
 nav .active::after {
   content: '';
   position: absolute;
-  left: -7px;
-  width: 3px;
-  height: 48%;
+  left: -14px;
+  width: 4px;
+  height: 55%;
   border-radius: 0 4px 4px 0;
   background: var(--gold);
 }
@@ -189,23 +218,96 @@ nav .active svg,
 nav .active:hover svg {
   color: inherit;
 }
-nav button[data-value='demo'] {
-  margin-top: auto;
-  position: relative;
-}
-nav button[data-value='demo']:before {
+nav button[data-value='demo']::before {
   content: '';
   position: absolute;
-  left: 12px;
-  right: 12px;
+  left: 0;
+  right: 0;
   top: -12px;
   border-top: 1px solid var(--line);
 }
 nav button[data-value='report'] {
-  margin-bottom: 24px;
+  margin-bottom: 20px;
 }
 .rail {
+  flex: none;
   margin-top: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding-top: 10px;
+}
+.rail button[data-act='role'] {
+  padding-inline: 15px;
+  text-align: left;
+  font-weight: 620;
+}
+.rail button[data-act='role'] span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.rail button[data-act='role'] small {
+  display: block;
+  font-size: .9em;
+  font-weight: 500;
+}
+.rail button[data-act='role']::after {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin: 0 2px 4px auto;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+.rail-compact {
+  --rail: 80px;
+}
+.rail-compact .brand {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateX(-12px);
+}
+.rail-compact .rail-toggle {
+  right: calc(50% - 16px);
+}
+.rail-compact .rail-toggle svg {
+  transform: rotate(180deg);
+}
+.rail-compact .nav-label {
+  opacity: 0;
+  transform: translateX(-8px);
+}
+.rail-compact nav button:is(:hover, :focus-visible) .nav-label {
+  position: fixed;
+  left: calc(var(--rail) + 8px);
+  background: #203e27;
+  box-shadow: 0 4px 12px #1434241a;
+  padding: 8px 12px;
+  border-radius: 9px;
+  font-size: 13px;
+  color: white;
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+.rail-compact .rail button[data-act='role'] {
+  flex-direction: column;
+  justify-content: center;
+  padding: 6px 0;
+  gap: 3px;
+  font-size: 11px;
+  text-align: center;
+  height: auto;
+  min-height: 50px;
+  margin-inline: -8px;
+}
+.rail-compact .rail button[data-act='role']::after {
+  display: none;
+}
+@media (max-height: 810px) {
+  .bank-nav { --row-height: 39px; }
 }
 .quiet:hover {
   background: var(--light);
@@ -684,39 +786,30 @@ body.busy button {
 }
 @media (max-width: 980px) {
   aside {
-    display: none;
+    width: 224px;
+    visibility: hidden;
+    transform: translateX(-100%);
   }
   body.menu aside {
-    display: flex;
-    width: 224px;
+    visibility: visible;
+    transform: none;
   }
-  body.menu aside nav button,
-  body.menu .rail button {
-    flex-direction: row;
-    justify-content: start;
-    gap: 16px;
-    padding-left: 18px;
-    font-size: 14px;
-    height: 44px;
-    margin-block: 3px;
+  .rail-head {
+    min-height: 66px;
   }
-  body.menu nav button[data-value='demo']:before {
-    display: none;
+  .rail-toggle {
+    width: 40px;
+    height: 40px;
   }
-  body.menu .brand {
-    min-height: 62px;
-    flex-direction: row;
-    justify-content: flex-start;
-    gap: 10px;
-    padding-left: 14px;
-    font-size: 19px;
+  body.menu {
+    overflow: hidden;
   }
-  body.menu:before {
+  body.menu::before {
     content: '';
     position: fixed;
     inset: 0;
     background: #15232a66;
-    z-index: 1;
+    z-index: 2;
   }
   .mobile {
     display: inline-flex;
