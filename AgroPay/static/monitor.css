@@ -562,3 +562,205 @@ main .control-table .arrow {
 .pending-row b {
   color: var(--muted);
 }
+
+/* Work due from the two parties. The register below remains independently filterable. */
+.lot-queue {
+  margin-top: 19px;
+  border-bottom: 1px solid var(--line);
+}
+.lot-head,
+.lot-switch {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+.lot-head {
+  margin-bottom: 9px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.lot-head h2 {
+  font-size: 17px;
+}
+.lot-head strong,
+.lot-head h2 {
+  color: var(--text);
+}
+.lot-head .link {
+  margin-left: auto;
+}
+.lot-item {
+  display: grid;
+  grid-template-columns: 145px minmax(0, 1fr) minmax(0, 0.95fr) 135px 16px;
+  gap: 18px;
+  width: 100%;
+  text-align: left;
+  align-items: center;
+  padding: 11px 14px;
+  border-radius: 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  font-weight: 570;
+}
+.lot-item span {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.lot-item span:nth-child(4) {
+  text-align: right;
+}
+.lot-item small {
+  display: block;
+  color: var(--muted);
+  margin-top: 3px;
+  font-size: 12px;
+  font-weight: 460;
+}
+.lot-item:hover,
+.lot-item:focus-visible {
+  background: var(--light);
+  color: var(--green);
+}
+.lot-item svg {
+  width: 15px;
+  color: var(--muted);
+}
+.lot-item .lot-over,
+.lot-item .lot-over small,
+#sheet .lot-over {
+  color: var(--red);
+}
+.lot-queue summary,
+.lot-sheet summary {
+  cursor: pointer;
+  color: var(--green);
+  padding: 9px 0;
+  font-size: 13px;
+  font-weight: 550;
+}
+.lot-queue summary {
+  border-top: 1px solid var(--line);
+}
+.lot-queue .control-dates {
+  padding-top: 5px;
+  border: 0;
+}
+.lot-switch {
+  gap: 0;
+  align-items: stretch;
+}
+.lot-switch button {
+  border: 1px solid var(--line);
+  padding: 7px 12px;
+  font-size: 13px;
+  border-radius: 0;
+  color: var(--muted);
+}
+.lot-switch button:first-child {
+  border-radius: 5px 0 0 5px;
+}
+.lot-switch button:last-child {
+  border-radius: 0 5px 5px 0;
+}
+.lot-switch button + button {
+  margin-left: -1px;
+}
+.lot-switch button:hover {
+  background: var(--light);
+}
+.lot-switch button[aria-pressed='true'] {
+  position: relative;
+  border-color: var(--green);
+  background: var(--selected);
+  color: var(--green);
+}
+.lot-sheet,
+#sheet .lot-reminder {
+  overflow-wrap: anywhere;
+}
+.lot-next {
+  margin-top: 16px;
+  padding-left: 12px;
+  border-left: 2px solid var(--green);
+}
+#sheet .lot-reminder {
+  margin-bottom: 14px;
+}
+#sheet .lot-next p {
+  margin: 4px 0;
+  font-size: 14px;
+}
+#sheet .lot-sheet dl {
+  margin: 14px 0 4px;
+  row-gap: 6px;
+  font-size: 14px;
+}
+.lot-sheet .check-entry {
+  padding-block: 10px;
+  font-size: 14px;
+}
+#sheet .lot-sheet h3 {
+  margin: 12px 0 8px;
+}
+#sheet .lot-sheet .check-entry p {
+  font-size: 14px;
+}
+@media (max-width: 1050px) {
+  .lot-item {
+    grid-template-columns: 110px minmax(0, 1fr) minmax(0, 1fr) 112px 14px;
+    gap: 10px;
+    padding-inline: 5px;
+  }
+}
+@media (max-width: 760px) {
+  .lot-head {
+    gap: 5px 10px;
+    align-items: center;
+    font-size: 12px;
+  }
+  .lot-head h2 {
+    font-size: 15px;
+  }
+  .lot-head span:nth-child(3) {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .lot-item {
+    grid-template-columns: minmax(0, 1fr) 110px;
+    row-gap: 7px;
+    font-size: 13px;
+    padding-inline: 0;
+  }
+  .lot-item span:first-child {
+    grid-column: 2;
+    grid-row: 1;
+    text-align: right;
+  }
+  .lot-item small {
+    font-size: 11px;
+  }
+  .lot-item svg {
+    display: none;
+  }
+  .lot-switch button {
+    padding: 7px 8px;
+    font-size: 12px;
+  }
+  main[data-page='monitor'] .section:has(.lot-switch) {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  main[data-page='monitor'] .section .actions:has(.lot-switch) {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+  .lot-sheet .check-intro {
+    font-size: 14px;
+  }
+  #sheet .lot-sheet + footer button {
+    min-width: 0;
+    padding-inline: 8px;
+    white-space: normal;
+  }
+}

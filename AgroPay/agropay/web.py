@@ -178,6 +178,8 @@ def visible(s, role, actor):
         s.pop("proposal_needs", None)
         for e in s["events"]:
             if e["kind"] == "BANK_CHECK":
+                # Only the shared lot history contains the bank's public instructions.
+                e["key"] = ""
                 for key in (
                     "ref",
                     "check_title",
