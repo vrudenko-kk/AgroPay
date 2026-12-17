@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 184" stroke="none">
+ <defs>
+  <linearGradient id="alloy">
+   <stop stop-color="#293762"/><stop offset=".09" stop-color="#6987aa"/><stop offset=".24" stop-color="#ecfdff"/>
+   <stop offset=".44" stop-color="#b7d9f2"/><stop offset=".66" stop-color="#6982ad"/><stop offset=".9" stop-color="#263665"/><stop offset="1" stop-color="#6c9fd2"/>
+  </linearGradient>
+  <linearGradient id="rim">
+   <stop stop-color="#ae521a"/><stop offset=".26" stop-color="#fff3a7"/><stop offset=".4" stop-color="#ffbf36"/>
+   <stop offset=".8" stop-color="#c56d1a"/><stop offset="1" stop-color="#ffd95a"/>
+  </linearGradient>
+  <radialGradient id="core"><stop stop-color="white"/><stop offset=".52" stop-color="#71fff0"/><stop offset="1" stop-color="#05738c"/></radialGradient>
+  <radialGradient id="pearl" cx=".27" cy=".15" r=".76"><stop stop-color="#fff"/><stop offset=".3" stop-color="#d6f4ff"/><stop offset=".6" stop-color="#8db6da"/><stop offset=".95" stop-color="#38416e"/><stop offset="1" stop-color="#273253"/></radialGradient>
+ </defs>
+ <g id="pod" stroke="none">
+  <g id="shell" stroke="none">
+   <path d="M12 89h136v30c0 66-136 66-136 0Z" fill="url(#alloy)" stroke="#112342" stroke-width="3"/>
+   <path fill="#182942" d="M14 124q65 33 132 0v9q-65 39-132 0ZM39 142h7l7 18-7-3ZM114 142h7l-7 15-7 3Z"/>
+   <path d="M9 88h142v22c0 25-142 25-142 0Z" fill="#101937" stroke="#212c58" stroke-width="4"/>
+   <path d="M11 104q64 35 138 0v9q-69 36-138 0Z" fill="url(#rim)"/>
+   <ellipse cx="80" cy="91" rx="70" ry="22" fill="#15223c" stroke="url(#rim)" stroke-width="4"/>
+   <ellipse cx="80" cy="92" rx="59" ry="16" fill="url(#core)" stroke="#94fff3" stroke-width="3"/>
+   <path d="M58 117v14l11 11h23l10-11v-14Z" fill="#223251"/>
+   <path d="M68 127h24" stroke="#97ffff" stroke-width="5" stroke-linecap="round"/>
+  </g>
+  <g id="lid" stroke="none">
+   <path d="M10 82V66C10-9 150-9 150 66v16z" fill="url(#pearl)" stroke="#a4cce9" stroke-width="2"/>
+   <path d="M12 54q0 20 68 23t68-23v17c0 28-136 28-136 0Z" fill="url(#rim)"/>
+   <path d="M10 67c0 27 140 27 140 0v20c0 30-140 30-140 0Z" fill="#172142" stroke="#263052" stroke-width="3"/>
+   <path d="M11 80c0 29 138 29 138 0" stroke="#6ffff5" fill="none" stroke-width="5"/>
+   <path d="M41 36q20-17 47-15" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+   <circle cx="80" cy="87" r="22" fill="url(#rim)"/><circle cx="80" cy="87" r="17" fill="#212d52"/>
+   <path d="M80 74 91 87 80 100 69 87Z" fill="url(#core)"/>
+  </g>
+ </g>
+</svg>

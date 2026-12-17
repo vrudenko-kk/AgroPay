@@ -33,7 +33,8 @@ const url = 'http://127.0.0.1:' + (process.argv[3] || 8025) + '/'
 
     await go('home')
     assert.equal(await read('.wallet-card strong'), '339 500 ₽')
-    assert.equal(await count('nav button'), 6)
+    assert.equal(await count('nav button'), 7)
+    assert.equal(await read('nav [data-value=games]'), 'Игры')
     await click('.wallet-queue [data-value=monitor]')
     assert.equal(await read('main h1'), 'Мониторинг')
     await role('bank')

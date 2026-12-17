@@ -26,6 +26,8 @@ const results = {
   MANUAL_REVIEW: 'На проверке',
 }
 const kinds = {
+  GAME_WIN: 'Промокод за игру',
+  REDEEM: 'Счёт со скидкой',
   FARM_CHECK: 'Контроль хозяйства',
   BANK_CHECK: 'Контроль банка',
   PAY: 'Оплата',
@@ -58,6 +60,7 @@ const units = { t: 'т', l: 'л', kg: 'кг', pcs: 'шт.', ha: 'га', m3: 'м�
 const pages = {
   home: ['Overview', 'Главная'],
   invoices: ['Invoice', 'Закупки'],
+  games: ['Gamepad', 'Игры'],
   registry: ['Directory', 'Реестр'],
   monitor: ['Watch', 'Мониторинг'],
   terms: ['Budget', 'Смета'],
@@ -77,8 +80,8 @@ let state,
   bank,
   farmer,
   supplier,
-  page = entryView === 'scenarios' ? 'demo' : ['invoices', 'analytics'].includes(entryView) ? entryView : 'home',
-  filters = {},
+  page = entryView === 'scenarios' ? 'demo' : ['invoices', 'analytics', 'games'].includes(entryView) ? entryView : 'home',
+  filters = page === 'games' ? { game: location.hash.slice(1) } : {},
   last,
   booking
 const esc = (v) =>
@@ -183,6 +186,7 @@ function navigationGroups() {
     ['Главная', ['home']], purchases, ['Смета', ['terms', 'tasks']],
     ['Мониторинг', ['monitor']],
     ['Журнал', ['journal', 'analytics', 'report']], [pages.demo[1], ['demo', 'runs']],
+    ['Игры', ['games']],
   ]
   return [
     ['Финансирование', ['home']],

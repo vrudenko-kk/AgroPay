@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 
 from .clock import display_history, live_target
 from .domain import decimal, require, uid, utc
+from .games import game_action
 from .ledger import movements, reconcile
 from .monitor import record as record_check
 from .operations import change, document, task
@@ -15,7 +16,7 @@ from .storage import encode
 ROLES = {
     k: r
     for r, cmds in {
-        "farmer": "FARM_CHECK PAY REQUEST ASK_EXPENSE ACCEPT SIGN DELIVERY_ACCEPTED",
+        "farmer": "FARM_CHECK PAY REQUEST ASK_EXPENSE ACCEPT SIGN DELIVERY_ACCEPTED GAME_WIN REDEEM",
         "bank": "BANK_CHECK CONFIG ADD_EXPENSE WITHDRAW ISSUE PROPOSE FREEZE UNFREEZE REVOKE_SUPPLIER ALLOW RESOLVE",
         "supplier": "INVOICE SUBMIT DELIVERY_CORRECTION REFUND",
         "system": "ACTIVATE EXPIRE RETURN_TO_BANK CLOSE SNAPSHOT",
@@ -58,6 +59,8 @@ def fingerprint(c):
 
 def apply(s, c, audit, role, *, preview=False):
     k, status, p = c["kind"], s["status"], s["policy"]
+    if k in ("GAME_WIN", "REDEEM"):
+        return game_action(s, c, audit)
     if k in ("FARM_CHECK", "BANK_CHECK"):
         return record_check(s, c, role)
     if k in ("PAY", "REFUND"):

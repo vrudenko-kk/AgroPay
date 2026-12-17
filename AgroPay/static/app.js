@@ -1,4 +1,5 @@
 const views = {
+  games: arcade.view,
   home,
   invoices,
   registry,
@@ -55,6 +56,7 @@ function render() {
   if (!allowedPages().includes(page)) page = allowedPages()[0]
   const previous = $('main')
   $('#app').innerHTML = layout(views[page]())
+  if (page === 'games') arcade.mount()
   updateMenu()
   animateView(previous)
   document.title = 'AgroPay · ' + (page === 'analytics' ? insightNames[insight] : pages[page][1])
@@ -157,7 +159,6 @@ async function api(b = null, to = null) {
     const data = await r.json()
     if (!r.ok) throw Error(data.error === 'INVALID_REQUEST' ? 'Проверьте значения полей.' : data.error)
     if (!s) await finishSplash()
-    if (b?.action === 'supplier_check') return showSupplierResult(data, b)
     if (b?.action === 'preview') return preview(data.event, b, data.s.invoices)
     const copyRefusal = b?.action === 'new' && b.type === 'copy' && !free &&
       (dialog.open ? $('#sheet [data-copy-invoice]')?.dataset.copyInvoice :
@@ -174,6 +175,7 @@ async function api(b = null, to = null) {
     farmer = role === 'farmer'
     bank = role === 'bank'
     supplier = role === 'supplier'
+    if (b?.kind === 'GAME_WIN' || b?.kind === 'REDEEM') return arcade.result(b, data.event)
     if (
       b?.action === 'execute' &&
       [
@@ -231,15 +233,8 @@ async function api(b = null, to = null) {
 }
 function act(a, v, trigger) {
   setDrawer(false)
+  if (a.startsWith('game-')) return arcade.action(a.slice(5), v)
   switch (a) {
-    case 'checkInn':
-      return checkInn()
-    case 'checkPayee':
-      return checkPayee(trigger.form)
-    case 'applyPayee':
-      return applyPayee(trigger.form, v)
-    case 'supplierInvoices':
-      return go('invoices', { seller: v, cat: $('#sheet [name=cat]').value })
     case 'downloadInvoice':
       return downloadInvoice(v)
     case 'controlDemo':

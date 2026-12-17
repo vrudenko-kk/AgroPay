@@ -108,6 +108,7 @@ function invoice(id) {
         ['ИНН', esc(i.inn)],
         ['Статья', catLabel(i.cat)],
         ['Сумма счёта', '<b>' + money(i.amount) + '</b>'],
+        i.promo && ['Промокод', esc(i.promo) + ' · скидка ' + money(i.saving)],
         x && ['Оплачено', money(x.amount) + ' · ' + stamp(x.time)],
         x && ['Принято по УПД', money(accepted)],
         returned > 0 && ['Возвращено', money(returned)],
@@ -182,6 +183,7 @@ function pay(k = '', old = null) {
     '<details><summary>Загрузить счёт AgroPay</summary><label>Файл поставщика из этого запуска (.json)<input type="file" id="invoice-file" accept=".json,application/json"></label></details>' +
     select('Неоплаченный счёт', 'invoice', choices, i.id) +
     '<div class="payment-lines">' + lines(i.lines) + '</div>' +
+    (i.promo ? note('Промокод ' + esc(i.promo) + ' · скидка ' + money(i.saving) + ' учтена в цене.', 'ok') : '') +
     '<div class="payment-category"><div class="row">' + catLabel(i.cat) + paymentExpenseButton() +
     '</div><small id="payment-cat-hint" aria-live="polite"></small></div>' +
     amount('Сумма по счёту, ₽', 'amount', i.amount / 100) +
@@ -219,7 +221,6 @@ function manualPay(k = '', old = null) {
             field('ИНН', 'inn', i?.inn) +
             field('Адрес получателя', 'address', v?.address || ''),
         ) +
-        btn('Проверить ИНН', 'checkPayee', 'Search') + supplierResultBox +
         hidden('revision', i?.version || 1) +
         hidden('version', p.version) +
         field('Ключ операции', 'keyField', id()) +

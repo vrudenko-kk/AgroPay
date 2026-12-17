@@ -14,13 +14,13 @@ from .defense import browser_page
 from .domain import BANK, categories, cents, decimal, require, utc
 from .engine import ROLES, SCENARIOS, Engine, hide_invoice
 from .export_report import report_csv, report_xlsx
+from .games import daily
 from .import_csv import Fixture
 from .monitor import export_checks, monitor
 from .pdf_report import report_pdf
 from .policy import explain, issued, payment
 from .reports import html, journal, signals
 from .storage import Store, encode
-from .supplier_check import supplier_check
 from .verify import actual
 
 STATIC = Path(__file__).resolve().parents[1] / "static"
@@ -60,6 +60,11 @@ def command(b, s, role, actor):
         if key in b
     }
     require(c.get("key"))
+    if k == "GAME_WIN":
+        require(isinstance(b["steps"], list) and len(b["steps"]) <= 49)
+        return dict(kind=k, key=c["key"], game=b["game"], day=b["day"], steps=b["steps"])
+    if k == "REDEEM":
+        return dict(kind=k, key=c["key"], promo=b["promo"].strip().upper())
     if "version" in b:
         c["version"] = int(b["version"])
     if k in ("FARM_CHECK", "BANK_CHECK"):
@@ -166,6 +171,10 @@ def command(b, s, role, actor):
 
 
 def visible(s, role, actor):
+    if role == "farmer":
+        s["games"] = daily(s)
+    else:
+        s.pop("promos", None)
     s["categories"] = categories(s["policy"])
     invoices = s["invoices"]
     s["invoices"] = {
@@ -324,8 +333,6 @@ class App:
                 role != "supplier" or action in ("execute", "preview"),
                 "Переключите роль",
             )
-            if action == "supplier_check":
-                return encode(supplier_check(s, e.data, b.get("inn"), b.get("cat", "")))
             if action == "monitor_demo":
                 rid = e.control_demo()
             elif action == "scenario":

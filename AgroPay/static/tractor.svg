@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+ <defs>
+  <linearGradient id="hood" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".48"/><stop offset=".38" stop-color="#fff" stop-opacity="0"/><stop offset=".74" stop-color="#271540" stop-opacity=".06"/><stop offset="1" stop-color="#42152c" stop-opacity=".44"/></linearGradient>
+  <linearGradient id="glass" x2=".7" y2="1"><stop stop-color="#bffbff"/><stop offset=".48" stop-color="#5ca7ac"/><stop offset=".51" stop-color="#203e52"/></linearGradient>
+  <g id="tyre"><rect width="38" height="19" rx="4" fill="#14132a" stroke="#08091c" stroke-width="3"/><path fill="none" stroke="#545064" stroke-width="3" d="M4 1l4 8-4 9m9-17 4 8-4 9m9-17 4 8-4 9m9-17 4 8-4 9"/></g>
+  <rect id="motor" x="36" y="30" width="56" height="40" rx="6"/>
+  <rect id="roof" x="9" y="20" width="36" height="60" rx="5"/>
+ </defs>
+ <g id="machine" stroke="none">
+ <path d="M16 21h59v57H16z" fill="#231e31"/>
+ <use href="#tyre" x="8" y="6"/><use href="#tyre" x="8" y="75"/>
+ <use href="#tyre" transform="translate(63 14) scale(.8)"/><use href="#tyre" transform="translate(63 71) scale(.8)"/>
+ <use href="#motor" fill="#ffca19" stroke="#26243b" stroke-width="3"/><use href="#motor" fill="url(#hood)"/>
+ <path stroke="#512f2d" stroke-width="3" d="M74 39v22m-5-22v22m-5-22v22"/>
+ <rect x="17" y="21" width="41" height="58" rx="6" stroke="#241934" stroke-width="4" fill="url(#glass)"/>
+ <use href="#roof" fill="#ffca19" stroke="#212738" stroke-width="2"/><use href="#roof" fill="url(#hood)"/>
+ <path stroke="#ffffff" opacity=".68" stroke-width="3" d="M15 26h23M15 32h23"/>
+ <path stroke="#fd4c24" stroke-width="6" d="M9 29v12m0 18v12"/>
+ <path stroke="#ffffc3" stroke-width="7" d="M90 33v10m0 14v10"/>
+ <circle cx="54" cy="27" r="5.5" fill="#172036" stroke="#b4bed0" stroke-width="2"/>
+ <path fill="none" d="M24 43 37 50 24 57 30 50Z" stroke="#fffcce" stroke-width="2.5"/>
+ <circle cx="19" cy="71" r="4" fill="#ff8700" stroke="#623a28" stroke-width="1.5"/>
+ </g>
+</svg>
