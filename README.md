@@ -8,16 +8,28 @@
 
 ## Быстрый запуск
 
-Нужны [Python 3.11 или новее](https://www.python.org/downloads/) с SQLite и браузер. Устанавливать пакеты через pip, собирать фронтенд и настраивать БД не требуется.
-
-**Если проект уже скачан**, откройте терминал в папке с `AgroPay.command` и `index.html`. Если скачали ZIP, сначала распакуйте его целиком. Для клонирования через Git выполните один раз
+**macOS и Linux** · Если проект уже лежит в `~/uni/agropay/AgroPay-local`, вставьте эту команду в терминал из любой папки.
 
 ```bash
-git clone https://github.com/vrudenko-kk/AgroPay.git agropay-local
-cd agropay-local
+cd ~/uni/agropay/AgroPay-local/AgroPay && python3 -m agropay serve --port 0 --open
 ```
 
-**Выберите команду для своей системы.** Если в текущей папке уже виден `demo_data.csv`, пропустите строку `cd AgroPay`.
+AgroPay выберет свободный порт и откроет сайт в браузере. Если вкладка не открылась, скопируйте адрес из терминала. Оставьте терминал открытым, пока работаете с сайтом. Для остановки нажмите **Ctrl+C**.
+
+Нужны [Python 3.11 или новее](https://www.python.org/downloads/) с SQLite и браузер. На macOS можно также дважды нажать [AgroPay.command](AgroPay.command). Для постоянного адреса [127.0.0.1:8000](http://127.0.0.1:8000/) замените `--port 0` на `--port 8000`.
+
+### Если проекта ещё нет на компьютере
+
+На macOS или Linux выполните один раз, затем используйте команду быстрого запуска выше.
+
+```bash
+mkdir -p ~/uni/agropay
+git clone https://github.com/vrudenko-kk/AgroPay.git ~/uni/agropay/AgroPay-local
+```
+
+### Если проект лежит в другой папке
+
+Если скачали ZIP, сначала распакуйте его целиком. Откройте терминал в корне проекта рядом с `AgroPay.command`. Если вы уже в папке с `demo_data.csv`, пропустите строку `cd AgroPay`.
 
 **macOS / Linux**
 
@@ -32,10 +44,6 @@ python3 -m agropay serve --port 0 --open
 cd AgroPay
 py -3 -m agropay serve --port 0 --open
 ```
-
-Сервер выберет свободный порт и откроет браузер. Если вкладка не открылась, скопируйте полный адрес из строки `AgroPay http://127.0.0.1:…/` в терминале. Оставьте терминал открытым. Для остановки нажмите **Ctrl+C**.
-
-На macOS можно также дважды нажать [AgroPay.command](AgroPay.command). Для постоянного адреса [127.0.0.1:8000](http://127.0.0.1:8000/) замените `--port 0` на `--port 8000`.
 
 ### Если не запускается
 
