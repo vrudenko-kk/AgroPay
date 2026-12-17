@@ -209,7 +209,7 @@ class Controls(unittest.TestCase):
 
     def test_task_and_acceptance_clock(self):
         key = self.submit(
-            {"kind": "REQUEST", "invoice": "INV-P008", "note": "Сверьте назначение"}
+            {"kind": "REQUEST", "invoice": "INV-T011", "note": "Сверьте назначение"}
         )["task"]
         due = self.read()["tasks"][key]["due"]
         self.e.tick(self.rid, due)

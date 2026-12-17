@@ -53,10 +53,13 @@ function chooseInvoiceCategory(k) {
   row.querySelector('[name=qty]').value = k.startsWith('EXT') ? item.plan : 1
   updateInvoice()
 }
+document.addEventListener('change', (event) => {
+  if (event.target.id === 'invoice-file') loadInvoice(event.target)
+})
 function paymentBalance() {
   const field = $('dialog [name=amount]')
   if (!field || !$('#payment-available')) return
-  const k = $('dialog [name=cat]').value
+  const k = field.form.elements.cat?.value ?? s.invoices[field.form.elements.invoice.value]?.cat
   const max = s.available[k] || 0
   const amount = Number(fixedValue(field.value))
   const diff = max - amount

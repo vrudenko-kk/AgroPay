@@ -1,24 +1,24 @@
 'use strict'
 const controlRows = () => s.monitor.rows
 const countChecks = (k) => controlRows().filter((r) => !k || r.state === k).length
-const flagClass = () =>
-  countChecks('late') || countChecks('issue') ? 'issue' : countChecks('soon') ? 'soon' : ''
-function monitorDot() {
-  const flag = flagClass()
-  return flag ? `<i aria-hidden="true" class="control-dot ${flag}"></i>` : ''
+function monitorStatus() {
+  // Show the most urgent group. The number and the shortcut use the same filter.
+  for (const [key, title, tone, symbol] of [
+    ['late', 'Просрочено', 'issue', 'CircleAlert'],
+    ['issue', 'Расхождения', 'issue', 'CircleAlert'],
+    ['soon', 'До 7 дней', 'soon', 'Clock'],
+    ['review', 'К проверке', 'soon', 'Watch'],
+  ]) {
+    const count = countChecks(key)
+    if (count) return { key, label: title + ' · ' + count, tone, symbol }
+  }
+  return { key: '', label: 'Всё в порядке', tone: '', symbol: 'Monitor' }
 }
-function monitorShortcut() {
-  const late = countChecks('late'),
-    other = countChecks('issue'),
-    soon = countChecks('soon')
-  const label = late
-    ? 'Просрочено · ' + late
-    : other
-      ? 'Расхождения · ' + other
-      : soon
-        ? 'До 7 дней · ' + soon
-        : 'Мониторинг'
-  return `<button class="control-link ${flagClass()}" aria-label="Мониторинг. ${label}" data-act="openMonitor" title="${label}">${icon('Monitor')}<span>${label}</span></button>`
+function monitorDot({ tone }) {
+  return tone ? `<i aria-hidden="true" class="control-dot ${tone}"></i>` : ''
+}
+function monitorShortcut({ key, label, tone, symbol }) {
+  return `<button class="control-link ${tone}" aria-label="Мониторинг. ${label}" data-act="openMonitor" data-value="${key}" title="Мониторинг. ${label}">${icon(symbol)}<span>${label}</span></button>`
 }
 // Use the same priority order on the overview and in the filtered register.
 function priorityChecks(rows) {
@@ -99,7 +99,7 @@ function deadlineList() {
     .filter((r) => r.until)
     .sort((a, b) => Date.parse(a.until) - Date.parse(b.until))
   if (!dates.length) return ''
-  return `<section class="control-dates"><div><h2>Ближайшие сроки</h2><small>${stamp(s.time)} МСК</small></div>${dates
+  return `<section class="control-dates"><div><h2>Ближайшие сроки</h2></div>${dates
     .slice(0, 3)
     .map((r) =>
       btn(
@@ -246,7 +246,8 @@ function monitorPage() {
   const top = priorityChecks(list).slice(0, 3)
   const header = title(
     'Мониторинг',
-    btn('Обновить', 'retry', 'RotateCcw', 'quiet') +
+    btn('Пример по ГОСТу', 'controlDemo', 'Play', 'quiet') +
+      btn('Обновить', 'retry', 'RotateCcw', 'quiet') +
       download('Реестр CSV', 'monitor.csv') +
       (free ? btn('Добавить проверку', 'newCheck', 'Plus', 'primary') : ''),
   )
@@ -290,7 +291,7 @@ const sourceLink = (text, url) =>
 function aboutChecks() {
   modal(
     'Как считаются статусы',
-    `<p>Время берётся из часов модели в МСК. Показатели пересчитываются при каждом действии и обновлении. Нажмите на число, чтобы отобрать строки.</p>
+    `<p>В свободном режиме сроки проверяются по системному времени, в сценариях — по шагам. Сроки указаны по Москве. Нажмите на число, чтобы отобрать строки.</p>
  ${facts([
    ['Просрочено', 'Наступил момент окончания действия или пропущен срок ответа.'],
    ['Расхождение', 'Найдено отклонение или участник отметил несоответствие.'],

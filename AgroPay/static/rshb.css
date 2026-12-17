@@ -103,7 +103,7 @@
   .reconcile-line div:last-child { background: var(--forest); color: #e5f3d2; }
   .card-grid > button:hover { border-color: #acc995; }
   .run-card.current { background: linear-gradient(130deg, white, var(--selected)); border-color: #8bb770; }
-  .scene, .scenario-card:nth-child(9) .scene { --ink: var(--green); }
+  .scene { --ink: var(--green); }
   .scenario-card:nth-child(3n) .scene { --ink: #637d1a; }
   .scenario-card:nth-child(5n) .scene { --ink: var(--forest); }
   .scene::before { background: var(--gold); }

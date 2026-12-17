@@ -1,8 +1,11 @@
 import csv
 import io
+from decimal import Decimal
 from html import escape
 
 from .domain import categories, fmt, local, rub
+
+UNITS = {"t": "т", "kg": "кг", "l": "л", "pcs": "шт.", "ha": "га", "m3": "м³", "service": "усл."}
 
 LABELS = {
     "issued": "Выдано",
@@ -100,6 +103,30 @@ def table(title, cols, rows):
     )
 
 
+def delivery_rows(s):
+    """Signed document movements. A correction need not have a cash refund yet."""
+    for d in s["docs"].values():
+        correction = d["kind"] == "DELIVERY_CORRECTION"
+        sign = -1 if correction else 1
+        yield (
+            d,
+            sign * Decimal(d["qty"]),
+            UNITS.get(d["unit"], d["unit"]),
+            sign * d["amount"],
+            "Корректировка" if correction else "Приёмка",
+        )
+
+
+def accepted_rows(s):
+    for key, qty in s["audit"]["quantities"].items():
+        item = s["catalog"][key]
+        yield item["name"], Decimal(qty), UNITS.get(item["unit"], item["unit"])
+
+
+def volume(qty, unit):
+    return format(qty, ",f").replace(",", " ").replace(".", ",") + " " + unit
+
+
 def html(s, bank=True):
     a, p = s["audit"], s["policy"]
     cats = categories(p)
@@ -153,7 +180,7 @@ def html(s, bank=True):
                 e["invoice"],
                 cats[e["cat"]],
                 s["catalog"][l["item"]]["name"],
-                l["qty"] + " " + l["unit"],
+                volume(Decimal(l["qty"]), UNITS.get(l["unit"], l["unit"])),
                 fmt(l["amount"]),
                 ", ".join(
                     d["id"]
@@ -170,19 +197,25 @@ def html(s, bank=True):
     )
     out += table(
         "Поставки",
-        "УПД|Партия|Платёж|Дата|Позиция|Объём|Стоимость",
+        "УПД|Вид документа|Партия|Платёж|Дата|Позиция|Объём|Стоимость",
         [
             [
                 d["id"],
+                kind,
                 d["batch"],
                 d["payment"],
                 local(d["time"]),
                 d["item"],
-                d["qty"] + " " + d["unit"],
-                fmt(d["amount"]),
+                volume(qty, unit),
+                fmt(amount),
             ]
-            for d in s["docs"].values()
+            for d, qty, unit, amount, kind in delivery_rows(s)
         ],
+    )
+    out += table(
+        "Принято с учётом корректировок",
+        "Товар|Количество",
+        [[name, volume(qty, unit)] for name, qty, unit in accepted_rows(s)],
     )
     out += table(
         "Обращения",

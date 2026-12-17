@@ -9,17 +9,29 @@ from threading import RLock
 from urllib.parse import urlsplit
 
 from .analytics import basket
+from .clock import system_time
 from .defense import browser_page
 from .domain import BANK, categories, cents, decimal, require, utc
-from .engine import ROLES, Engine
+from .engine import ROLES, SCENARIOS, Engine, hide_invoice
+from .export_report import report_csv, report_xlsx
 from .import_csv import Fixture
 from .monitor import export_checks, monitor
-from .policy import payment
+from .pdf_report import report_pdf
+from .policy import explain, issued, payment
 from .reports import html, journal, signals
 from .storage import Store, encode
+from .supplier_check import supplier_check
 from .verify import actual
 
 STATIC = Path(__file__).resolve().parents[1] / "static"
+REPORTS = {
+    "/export/report.pdf": ("application/pdf", report_pdf),
+    "/export/report.xlsx": (
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        report_xlsx,
+    ),
+    "/export/report.csv": ("text/csv; charset=utf-8", report_csv),
+}
 
 
 def command(b, s, role, actor):
@@ -50,8 +62,6 @@ def command(b, s, role, actor):
     require(c.get("key"))
     if "version" in b:
         c["version"] = int(b["version"])
-    if "date" in b:
-        c["date"] = utc(b["date"])
     if k in ("FARM_CHECK", "BANK_CHECK"):
         c.update(
             outcome=b["outcome"], revision=int(b["revision"]), until=b.get("until", "")
@@ -75,9 +85,15 @@ def command(b, s, role, actor):
                 basis=b["basis"],
             )
     if k == "PAY":
-        require(c.get("date"))
         c["amount"] = cents(b["amount"])
         c["revision"] = int(b.get("revision", 1))
+        if b.get("fromInvoice") == "yes":
+            require(role == "farmer" and actor == s["owner"], "Нет доступа к оплате")
+            doc = s["invoices"].get(c.get("invoice"))
+            require(doc and doc["owner"] == actor, "Выберите счёт своего хозяйства")
+            require("version" in c and "revision" in b)
+            # Preserve the reviewed amount and versions for the engine's mismatch checks.
+            c.update({key: doc[key] for key in ("seller", "inn", "address", "cat")})
     inline = k in ("CONFIG", "PROPOSE") and b.get("extra") == "yes"
     if k in ("ASK_EXPENSE", "ADD_EXPENSE") or inline:
         c.update(
@@ -151,23 +167,38 @@ def command(b, s, role, actor):
 
 def visible(s, role, actor):
     s["categories"] = categories(s["policy"])
-    if role == "farmer" and s["status"] == "ACTIVE":
-        # Suggest an unpaid document using the same read-only policy as confirmation.
+    invoices = s["invoices"]
+    s["invoices"] = {
+        key: doc for key, doc in invoices.items()
+        if doc["owner"] == s["owner"] and issued(s, doc)
+    }
+    # Older saved runs may already contain details in rejected payments or replays.
+    hidden = invoices.keys() - s["invoices"].keys()
+    for event in s["events"]:
+        if event.get("invoice") in hidden:
+            hide_invoice(event)
+    if role in ("farmer", "bank") and s["status"] == "ACTIVE":
+        # Rank unpaid invoices using the same read-only policy as confirmation.
+        s["payable"] = []
+        s["invoice_checks"] = {}
+        paid = {p["invoice"] for p in s["paid"].values()}
         for i in sorted(s["invoices"].values(), key=lambda x: x["amount"]):
-            try:
-                payment(
-                    s,
-                    dict(
-                        i,
-                        invoice=i["id"],
-                        version=s["policy"]["version"],
-                        revision=i["version"],
-                    ),
-                )
-            except ValueError:
+            if i["id"] in paid:
                 continue
-            s["suggested"] = i["id"]
-            break
+            candidate = dict(
+                i, kind="PAY", invoice=i["id"],
+                version=s["policy"]["version"], revision=i["version"],
+            )
+            try:
+                payment(s, candidate)
+            except ValueError as exc:
+                code = str(exc)
+                s["invoice_checks"][i["id"]] = dict(code=code, reason=explain(code, s, candidate))
+                continue
+            if not s.get("hold") and not s["audit"]["errors"]:
+                s["payable"].append(i["id"])
+        if role == "farmer" and s["payable"]:
+            s["suggested"] = s["payable"][0]
     if role != "supplier":
         s["monitor"] = monitor(s, role)
     s.pop("checks", None)
@@ -233,19 +264,22 @@ def visible(s, role, actor):
 
 
 class App:
-    def __init__(self, engine, defense=None):
+    def __init__(self, engine, defense=None, *, clock=system_time):
         self.defense = defense
+        self.clock = clock
         self.engine = engine
         self.basket = basket(engine.data)
         self.sessions = {}
         self.lock = RLock()
         runs = engine.store.runs()
         self.start = runs[0]["id"] if runs else engine.scenario(8)
+        if not runs:
+            engine.read(self.start, clock=self.clock)
 
     def handle(self, session, path, b):
         e = self.engine
         rid, role, actor = session
-        s = e.read(rid)
+        s = e.read(rid, clock=self.clock)
         event = None
         if path.startswith("/export/"):
             require(role != "supplier", "Нет доступа")
@@ -262,6 +296,9 @@ class App:
                 return export_checks(s, role)
             if path == "/export/report.html":
                 return html(s, role == "bank")
+            if path in REPORTS:
+                _, export = REPORTS[path]
+                return export(s, role)
             if path == "/export/journal.csv":
                 return journal(s)
             require(path == "/export/comparison.json")
@@ -287,15 +324,26 @@ class App:
                 role != "supplier" or action in ("execute", "preview"),
                 "Переключите роль",
             )
+            if action == "supplier_check":
+                return encode(supplier_check(s, e.data, b.get("inn"), b.get("cat", "")))
             if action == "monitor_demo":
                 rid = e.control_demo()
             elif action == "scenario":
-                rid = e.scenario(int(b["number"]))
+                number = b.get("number")
+                require(
+                    type(number) is int and number in SCENARIOS,
+                    "Выберите сценарий от 1 до 6",
+                )
+                rid = e.scenario(number)
+            elif action == "season":
+                require(b["variant"] in ("main", "refund"))
+                rid = e.scenario(7 if b["variant"] == "refund" else 0)
             elif action == "new":
                 require(b["type"] in ("draft", "active", "copy"))
                 rid = e.create(
                     parent=rid if b["type"] == "copy" else None,
                     active=b["type"] == "active",
+                    clock=self.clock,
                 )
                 if b["type"] == "draft":
                     role, actor = "bank", BANK
@@ -304,13 +352,10 @@ class App:
             elif action == "step":
                 require(int(b["step"]) == s["step"], "Шаг уже обработан")
                 event = e.step(rid, 999 if b.get("all") else None)
-            elif action == "clock":
-                e.tick(rid, b["value"])
             elif action in ("execute", "preview"):
                 cmd = command(b, s, role, actor)
-                target = cmd.get("date") if cmd["kind"] == "PAY" else None
                 event = e.execute(
-                    rid, cmd, role, actor, target, preview=action == "preview"
+                    rid, cmd, role, actor, preview=action == "preview", clock=self.clock
                 )
                 if role == "supplier":
                     event = {
@@ -319,13 +364,14 @@ class App:
                     }
             else:
                 raise ValueError("Неизвестное действие")
-        s = e.read(rid)
+        if action:
+            s = e.read(rid, clock=self.clock)
         session[:] = rid, role, actor
         runs, nxt = [], None
         if role != "supplier":
             runs = e.store.runs()
             if s["mode"] != "FREE":
-                cmd = e.data.stream[s["mode"]].get(s["step"] + 1)
+                cmd = e.scenario_stream(s["mode"], s.get("scenario")).get(s["step"] + 1)
                 nxt = cmd.payload() if cmd else None
         return encode(
             {
@@ -341,6 +387,7 @@ class App:
                 "role": role,
                 "actor": actor,
                 "runs": runs,
+                "scenarios": SCENARIOS if role != "supplier" else {},
                 "next": nxt,
                 "event": event,
             }
@@ -349,7 +396,8 @@ class App:
 
 class Handler(BaseHTTPRequestHandler):
     def reply(
-        self, body, status=200, mime="application/json; charset=utf-8", cookie=None
+        self, body, status=200, mime="application/json; charset=utf-8", cookie=None,
+        attachment=None,
     ):
         if isinstance(body, str):
             body = body.encode()
@@ -364,6 +412,8 @@ class Handler(BaseHTTPRequestHandler):
             "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'",
         )
         self.send_header("Content-Type", mime)
+        if attachment:
+            self.send_header("Content-Disposition", f'attachment; filename="{attachment}"')
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -417,6 +467,12 @@ class Handler(BaseHTTPRequestHandler):
                         app.engine.data.initial["owner"],
                     ]
                 data = app.handle(app.sessions[sid], path, body)
+                run = app.sessions[sid][0]
+            if path in REPORTS:
+                return self.reply(
+                    data, mime=REPORTS[path][0], cookie=sid,
+                    attachment=f"AgroPay-{run}-{Path(path).name}",
+                )
             mime = (
                 mimetypes.guess_type(path)[0]
                 if path.startswith("/export/")

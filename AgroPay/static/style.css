@@ -18,8 +18,8 @@
   --forest: #174e29;
   --text: #1a1b19;
   --muted: #626b62;
-  --line: #e2e6df;
-  --light: #f5f7f3;
+  --line: #dfe6db;
+  --light: #edf1ea;
   --selected: #edf6e6;
   --red: #ba3c22;
   --rail: clamp(208px, 15.5vw, 254px);
@@ -114,7 +114,7 @@ aside {
   overflow: clip;
   width: var(--rail);
   padding: 0 14px 16px;
-  background: white;
+  background: var(--canvas);
   border-right: 1px solid var(--edge);
   color: #414940;
 }
@@ -397,7 +397,7 @@ strong {
 }
 .outline {
   border: 1px solid #ced6d5;
-  background: white;
+  background: var(--surface);
 }
 .outline:hover {
   background: #f6faf7;
@@ -617,6 +617,7 @@ tr[data-act]:focus-visible {
 }
 dialog {
   border: 0;
+  background: var(--surface);
   border-radius: 10px;
   padding: 0;
   width: min(670px, 95vw);

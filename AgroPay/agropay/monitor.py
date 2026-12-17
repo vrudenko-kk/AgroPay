@@ -336,7 +336,7 @@ def record(s, c, role):
             completed = utc(c["settled"])
             require(
                 start <= completed <= s["time"],
-                "Время гашения должно быть между началом отсчёта и текущим временем модели",
+                "Время гашения должно быть между началом отсчёта и текущим временем",
             )
             end = ""
             reading.update(settled=completed)

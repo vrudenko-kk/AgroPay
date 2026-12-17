@@ -1,7 +1,6 @@
 const views = {
   home,
   invoices,
-  delivery,
   registry,
   terms,
   monitor: monitorPage,
@@ -81,7 +80,7 @@ function animateView(previous) {
   const tabChanged = previous?.dataset.tab !== tab
   if (pageChanged) {
     main.classList.add('enter-page')
-    const from = previous && $(`nav [data-value="${previous.dataset.page}"]`)
+    const from = previous && $(`nav [data-value="${navigationRoot(previous.dataset.page)}"]`)
     const active = $('nav .active')
     if (from && active) {
       active.style.setProperty('--travel', from.offsetTop - active.offsetTop + 'px')
@@ -110,10 +109,10 @@ function animateView(previous) {
     else chartObserver.observe(chart)
   })
 }
-function go(key) {
+function go(key, initialFilters = {}) {
   dialog.close()
   page = key
-  filters = {}
+  filters = initialFilters
   render()
   window.scrollTo(0, 0)
 }
@@ -158,7 +157,8 @@ async function api(b = null, to = null) {
     const data = await r.json()
     if (!r.ok) throw Error(data.error === 'INVALID_REQUEST' ? 'Проверьте значения полей.' : data.error)
     if (!s) await finishSplash()
-    if (b?.action === 'preview') return preview(data.event, b)
+    if (b?.action === 'supplier_check') return showSupplierResult(data, b)
+    if (b?.action === 'preview') return preview(data.event, b, data.s.invoices)
     const copyRefusal = b?.action === 'new' && b.type === 'copy' && !free &&
       (dialog.open ? $('#sheet [data-copy-invoice]')?.dataset.copyInvoice :
         page === 'demo' && s.events.at(-1)?.code === 'CATEGORY_LIMIT' && s.events.at(-1).invoice)
@@ -197,6 +197,7 @@ async function api(b = null, to = null) {
       render()
       return error(data.event.text)
     }
+    const resumePayment = b?.kind === 'ASK_EXPENSE' && $('#sheet [data-act=resumePayment]')
     dialog.close()
     if (b?.action === 'role') to = supplier ? 'invoices' : 'home'
     if (to) go(to)
@@ -210,6 +211,7 @@ async function api(b = null, to = null) {
         modal(
           'Результат операции',
           decision(data.event) + '<footer>' +
+            (resumePayment ? btn('К платежу', 'resumePayment') : '') +
             (retryInvoice ? btn('Новый платёж · ' + esc(retryInvoice), 'pay', '', 'outline', retryInvoice) : '') +
             btn('Готово', 'close', '', 'primary') + '</footer>',
         )
@@ -227,9 +229,19 @@ async function api(b = null, to = null) {
     document.body.classList.remove('busy')
   }
 }
-function act(a, v) {
+function act(a, v, trigger) {
   setDrawer(false)
   switch (a) {
+    case 'checkInn':
+      return checkInn()
+    case 'checkPayee':
+      return checkPayee(trigger.form)
+    case 'applyPayee':
+      return applyPayee(trigger.form, v)
+    case 'supplierInvoices':
+      return go('invoices', { seller: v, cat: $('#sheet [name=cat]').value })
+    case 'downloadInvoice':
+      return downloadInvoice(v)
     case 'controlDemo':
       return api({ action: 'monitor_demo' }, 'monitor')
     case 'aboutChecks':
@@ -242,9 +254,11 @@ function act(a, v) {
       filters.status = v
       render()
       return $(`[data-act="showChecks"][data-value="${v}"]`)?.focus({ preventScroll: true })
+    case 'purchases':
+      return go('invoices', { stage: v })
     case 'invoiceFilter':
     case 'logFilter':
-      if (a === 'invoiceFilter') filters.paid = v
+      if (a === 'invoiceFilter') filters.stage = v
       else {
         delete filters.fromAnalytics
         delete filters.group
@@ -255,16 +269,14 @@ function act(a, v) {
       render()
       return $(`[data-act="${a}"][data-value="${v}"]`).focus({ preventScroll: true })
     case 'openMonitor':
-      dialog.close()
-      page = 'monitor'
-      filters = {}
-      render()
-      return window.scrollTo(0, 0)
+      return go('monitor', v ? { status: v } : {})
     case 'menu':
       return setDrawer(true)
     case 'toggleRail':
       return toggleRail()
     case 'close':
+      if (dialog.dataset.view === 'ASK_EXPENSE' && $('#sheet [data-act=resumePayment]'))
+        return act('resumePayment')
       return dialog.close()
     case 'retry':
       return api()
@@ -305,29 +317,20 @@ function act(a, v) {
       return go(page)
     case 'role':
       return chooseRole()
-    case 'clock':
-      return modal(
-        'Время модели',
-        free
-          ? form(
-              '',
-              when('Дата и время, МСК', 'value', s.time) +
-                btn('К концу срока', 'end', 'Calendar', 'link') +
-                note(
-                  'Часы движутся только вперёд. При переходе через конец срока система рассчитает остаток и закроет аванс.',
-                ),
-              'Перевести часы',
-              'clock',
-            )
-          : note('Время меняется при выполнении шагов. ' + link('К сценарию', 'go', 'demo')),
-      )
-    case 'end':
-      $('#sheet [name=value]').value = iso(p.end)
-      return
     case 'pay':
       return pay(v)
+    case 'manualPay':
+      return manualPay(v)
+    case 'paymentExpense':
+      booking = Object.fromEntries(new FormData($('#sheet form')))
+      return expenseForm('', true)
+    case 'resumePayment':
+      pay(booking.invoice, booking)
+      return ($('#payment-cat') || $('#sheet [name=invoice]'))?.focus()
     case 'editPay':
-      return pay(booking.invoice, { ...booking, date: iso(booking.date), keyField: booking.key })
+      return pay(booking.invoice, { ...booking, keyField: booking.key })
+    case 'checkInvoice':
+      return api({ ...booking, action: 'preview', invoice: v, revision: Number(trigger.dataset.revision) })
     case 'confirm':
       return api({ ...booking, action: 'execute' })
     case 'calCategory':
@@ -339,7 +342,9 @@ function act(a, v) {
     case 'event':
       return eventDetails(s.events[+v - 1])
     case 'shipment':
-      return shipment(v)
+      return invoice(s.paid[v].invoice)
+    case 'deliveryIssue':
+      return deliveryIssue(v)
     case 'request':
       return request(v)
     case 'expense':
@@ -399,9 +404,16 @@ function act(a, v) {
       )
     }
     case 'new':
-      return api({ action: 'new', type: v }, 'home')
+      return api({ action: 'new', type: v }, v === 'copy' && page === 'invoices' ? 'invoices' : 'home')
     case 'open':
       return api({ action: 'open', value: v }, 'home')
+    case 'seasonMenu':
+      return modal('Контрольный прогон',
+        '<p>Выберите данные для сверки. Текущий запуск сохранится.</p>' +
+        actions(btn('Весь сезон', 'season', 'Wheat', 'outline', 'main') +
+          btn('С возвратом топлива', 'season', 'Fuel', 'outline', 'refund')))
+    case 'season':
+      return api({ action: 'season', variant: v }, 'demo')
     case 'scenario':
       return api({ action: 'scenario', number: +v }, 'demo')
     case 'step':
@@ -426,6 +438,7 @@ function act(a, v) {
       const d = s.pending[v]
       return modal(
         'Приёмка партии',
+        note('При отправке УПД система сверила товар, объём и сумму с оплатой. Подтвердите только фактически полученную партию.', 'ok') +
         facts([
           ['УПД', esc(v)],
           ['Партия', esc(d.batch)],
@@ -434,16 +447,24 @@ function act(a, v) {
           ['Сумма', money(d.amount)],
         ]) +
           (checkByKey('food:' + v) ? shipmentChecks(d.payment) : '') +
-          form('ACCEPT', hidden('ref', v), 'Подтвердить приёмку'),
+          form('ACCEPT', hidden('ref', v), 'Товар получен',
+            'execute', link('Сообщить о проблеме', 'deliveryIssue', d.payment)),
       )
     }
   }
 }
+dialog.addEventListener('cancel', (e) => {
+  if (dialog.dataset.view === 'ASK_EXPENSE') {
+    e.preventDefault()
+    act('close')
+  }
+})
 document.addEventListener('click', (e) => {
-  if (!e.target.closest('.map-menu')) closeMapMenus()
+  if (e.target.closest('.report-menu a')) closeMapMenus(true)
+  else if (!e.target.closest('.map-menu')) closeMapMenus()
   if (e.target.dataset.slice) return mapCategory(e.target.dataset.slice)
   const el = e.target.closest('[data-act]')
-  if (el) act(el.dataset.act, el.dataset.value)
+  if (el) act(el.dataset.act, el.dataset.value, el)
   else if (!e.target.closest('aside')) setDrawer(false)
 })
 document.addEventListener('keydown', (e) => {
@@ -476,8 +497,12 @@ document.addEventListener('change', (e) => {
   if (n === 'op') updateMetric(x)
   if (n === 'outcome' || n === 'receipt_type') syncCheckDate()
   if (k === 'INVOICE' && n === 'cat') chooseInvoiceCategory(x)
+  if (k === 'PAY' && n === 'cat') paymentCategoryHint()
   if (n === 'value' && el.form.dataset.action === 'role') showSeller()
-  if (n === 'invoice' && k === 'PAY') pay(x, { invoice: x })
+  if (n === 'invoice' && k === 'PAY') {
+    if (f.fromInvoice) pay(x)
+    else manualPay(x, { invoice: x })
+  }
   if (n === 'seller' && k === 'PAY' && s.sellers[x]) {
     f.inn.value = s.sellers[x].inn
     f.address.value = s.sellers[x].address
@@ -490,7 +515,7 @@ document.addEventListener('change', (e) => {
   }
   if ((n === 'item' || n === 'qty') && ['SUBMIT', 'DELIVERY_CORRECTION'].includes(k)) {
     const d = s.docs[f.ref.value],
-      l = d || s.paid[f.ref.value].lines.find((l) => l.item === f.item.value)
+      l = d || outstandingLines(s.paid[f.ref.value]).find((line) => line.item === f.namedItem('item').value)
     f.unit.value = l.unit
     if ($('#doc-info'))
       $('#doc-info').innerHTML =
@@ -513,7 +538,7 @@ document.addEventListener('submit', (e) => {
   const f = e.target,
     b = Object.fromEntries(new FormData(f))
   b.action = f.dataset.action
-  for (const k of ['start', 'end', 'date', 'value', 'until', 'arrived', 'settled'])
+  for (const k of ['start', 'end', 'until', 'arrived', 'settled'])
     if (f.elements[k]?.type === 'datetime-local' && b[k]) b[k] += '+03:00'
   if (b.kind === 'PAY') b.key = b.keyField
   if (b.kind === 'INVOICE') {

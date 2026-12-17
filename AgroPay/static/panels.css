@@ -1,8 +1,8 @@
 /* Shared surfaces and spacing for the live workspace. */
 :root {
-  --surface: #fff;
-  --canvas: #f5f6f3;
-  --edge: #e6eae3;
+  --surface: #f8faf7;
+  --canvas: #f1f4ef;
+  --edge: #e1e7de;
   --pad: clamp(16px, 1.6vw, 26px);
   --space: clamp(14px, 1.3vw, 20px);
   --radius: 16px;
@@ -16,7 +16,7 @@ body { background: var(--canvas); }
   gap: clamp(12px, 1.8vw, 34px);
   margin-inline: calc(-1 * var(--gap));
   padding: 10px var(--gap);
-  background: var(--surface);
+  background: var(--canvas);
   border-bottom: 1px solid var(--edge);
   font-size: 14px;
   white-space: nowrap;
@@ -30,24 +30,20 @@ body { background: var(--canvas); }
 .farm-name small { margin-top: 2px; font-size: 12px; color: var(--muted); font-weight: 450; }
 .org > svg, .mode svg:last-child, .mobile.role svg { width: 15px; height: 15px; }
 .org > svg { color: var(--muted); }
-.topbar :is(.clock, .mode, .control-link, .role) {
+.topbar :is(.mode, .control-link, .role) {
   gap: 8px;
   min-height: 38px;
   padding-inline: 12px;
   font-weight: 570;
 }
-.topbar .clock { color: var(--muted); font-weight: 490; padding-inline: 5px; }
-.clock-time { margin-left: 8px; color: var(--text); font-weight: 600; }
 .topbar .mode, .topbar .role { background: #e6f5ef; color: #086354; border-radius: 11px; }
 .mode svg:first-child { width: 16px; height: 16px; }
 .topbar .control-link { background: #eef7f4; color: var(--green); font-size: 13px; }
 .topbar .control-link.issue { background: #fff0eb; color: #ac4222; }
 .topbar .control-link.soon { background: #fff4d8; color: #8a580c; }
 .topbar button:is(.mode,.role):hover { background: #d4efe4; }
-.topbar button.clock:hover { background: var(--canvas); }
 .topbar .control-link:hover { box-shadow: 0 0 0 1px currentColor inset; }
 .topbar button.org:hover .badge-icon { background: #d2f0e5; }
-.topbar .clock-short { display: none; }
 @media (max-width: 1200px) {
   .topbar { font-size: 13px; gap: 10px; }
   .topbar :is(.control-link, .mode, .role) { padding-inline: 9px; gap: 6px; }
@@ -76,20 +72,14 @@ body { background: var(--canvas); }
   .topbar [data-act=menu] { justify-self: start; }
   .topbar .role { grid-column: 2; min-height: 32px; }
   .topbar .control-link { grid-column: 3; }
-  .topbar .clock, .topbar .mode { grid-column: 1/-1; grid-row: 2; padding: 0; min-height: 28px; }
-  .topbar .clock { justify-self: start; gap: 5px; }
+  .topbar .mode { grid-column: 1/-1; grid-row: 2; padding: 0; min-height: 28px; }
   .topbar .mode { justify-self: end; background: none; gap: 4px; }
-  .topbar .clock svg { width: 15px; height: 15px; }
-  .clock-time { margin-left: 5px; }
-  .topbar .clock-full { display: none; }
-  .topbar .clock-short { display: inline; }
 }
 @media (max-width: 510px) {
   .topbar .mobile.role small, .topbar .mode svg:first-child { display: none; }
 }
 @media (max-width: 370px) {
-  .topbar .clock, .topbar .mode { font-size: 11px; }
-  .topbar .clock svg { display: none; }
+  .topbar .mode { font-size: 11px; }
 }
 /* Role switcher */
 dialog:has(.role-options) {
@@ -385,6 +375,36 @@ main .flow-card .reconcile-heading { margin-top: 0; }
 main .flow-card .register-info { margin-bottom: 0; }
 main .flow-card .section { margin-top: 18px; }
 main[data-page=report] .summary .stat b { font-size: clamp(20px, 2.1vw, 32px); }
+.report-menu summary, .report-menu[open] summary, .report-menu summary:hover {
+  padding: 0 14px;
+  min-height: 40px;
+  color: white;
+  background: var(--green);
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.report-menu summary:hover, .report-menu[open] summary { background: var(--forest); }
+.report-menu summary svg:last-child { color: inherit; }
+.report-menu > div { left: auto; right: 0; z-index: 5; width: 244px; }
+.report-menu a {
+  display: grid;
+  grid-template-columns: 55px 1fr;
+  align-items: center;
+  min-height: 42px;
+  padding: 8px 10px;
+  color: var(--text);
+  text-decoration: none;
+  border-radius: 8px;
+  font-weight: 470;
+}
+.report-menu a b { color: var(--green); font-size: 13px; }
+.report-menu a:last-child { border-top: 1px solid var(--line); margin-top: 3px; }
+.report-menu a:hover, .report-menu a:focus-visible { background: var(--selected); }
+@media (max-width: 535px) {
+  main[data-page=report] .title { align-items: flex-start; flex-direction: column; }
+  .report-menu > div { right: auto; left: 0; }
+}
 .reconcile-line { gap: 5px; }
 .reconcile-line > div {
   display: grid;
@@ -488,10 +508,10 @@ main .budget-card .bar i { background: var(--cat); }
 }
 .scene > svg { position: absolute; inset: 0; width: 100%; height: 100%; stroke: none; }
 .scene .landmark { left: auto; right: 4%; width: 42%; height: 83%; }
-.scenario-card:nth-child(5) .scene::before { top: 33%; height: 50%; }
-.scenario-card:nth-child(7) .scene { --ink: #468394; }
-.scenario-card:nth-child(7) .scene::before { background: white; }
-.scenario-card:nth-child(9) .scene { --ink: #287660; }
+.scenario-card:nth-child(4) .scene::before { top: 33%; height: 50%; }
+.scenario-card:nth-child(6) .scene { --ink: #468394; }
+.scenario-card:nth-child(6) .scene::before { background: white; }
+.card-grid .scenario-card.current { border-color: var(--green); }
 .scene .badge-icon {
   position: absolute;
   left: 20px;
@@ -519,7 +539,8 @@ main .budget-card .bar i { background: var(--cat); }
   letter-spacing: -.025em;
 }
 .scenario-text > span, .scenario-text small { font-size: 12px; color: var(--muted); }
-.scenario-text > span { margin-top: auto; }
+.scenario-text > span { font-size: 14px; line-height: 1.45; }
+.scenario-text b svg { flex: none; }
 .scenario-progress {
   margin: 8px 0 0;
   display: block;
@@ -707,9 +728,11 @@ main .quote-panel { margin-top: 0; }
   .expense-map .cal-details .cal-head h2 { font-size: 16px; }
   .map-heading .map-balance { max-width: 39%; }
   .cal-donut { width: 185px; }
-  .scenarios { grid-template-columns: 1fr; }
-  .scene { height: 72px; }
-  .scene .badge-icon { top: 12px; }
+  .scenarios { grid-template-columns: 1fr; gap: 8px; }
+  .scenario-card .scene { display: none; }
+  .scenario-text { padding: 11px 14px; }
+  .scenario-text b { margin: 3px 0; }
+  .scenario-text > span { font-size: 13px; }
 }
 @media (max-width: 460px) {
   :root { --pad: 12px; --gap: 12px; }

@@ -1,13 +1,15 @@
 import hashlib
 import json
 from copy import deepcopy
-from datetime import UTC, datetime
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
 
+from .clock import display_history, live_target
 from .domain import decimal, require, uid, utc
 from .ledger import movements, reconcile
 from .monitor import record as record_check
 from .operations import change, document, task
-from .policy import explain, payment, refund
+from .policy import explain, issued, payment, refund
 from .storage import encode
 
 ROLES = {
@@ -20,6 +22,26 @@ ROLES = {
     }.items()
     for k in cmds.split()
 }
+
+# Inclusive stream positions. Preparation is replayed but is not part of the check.
+# Number 5 uses the separate REVOKE stream after the first accepted payment.
+SCENARIOS = {
+    1: (4, 4),
+    2: (5, 5),
+    3: (21, 21),
+    4: (33, 36),
+    5: (1, 2),
+    6: (26, 27),
+}
+
+
+def hide_invoice(event):
+    # Preserve the decision and key while withholding invoice-derived details.
+    event["document"] = None
+    if event["kind"] == "PAY":
+        for field in ("seller", "inn", "address", "cat"):
+            event.pop(field, None)
+        event["seller_version"] = event["category_spent"] = None
 
 
 def fingerprint(c):
@@ -34,7 +56,7 @@ def fingerprint(c):
     return hashlib.sha256(json.dumps(fields, sort_keys=True).encode()).hexdigest()
 
 
-def apply(s, c, audit, role):
+def apply(s, c, audit, role, *, preview=False):
     k, status, p = c["kind"], s["status"], s["policy"]
     if k in ("FARM_CHECK", "BANK_CHECK"):
         return record_check(s, c, role)
@@ -53,7 +75,7 @@ def apply(s, c, audit, role):
         if k == "REFUND":
             require(status != "CLOSED" or role == "bank", "SETTLEMENT_PENDING")
             return refund(s, c)
-        code = payment(s, c)
+        code = payment(s, c, preview=preview)
         require(c["id"] not in s["paid"])
         s["balance"] -= c["amount"]
         s["spent"][c["cat"]] += c["amount"]
@@ -89,6 +111,7 @@ def apply(s, c, audit, role):
     if k in ("ISSUE", "CLOSE", "RETURN_TO_BANK"):
         require(not audit["errors"], "RECONCILIATION_ERROR")
     if k == "ISSUE":
+        require(s["time"] < p["end"], "EXPIRED")
         require(status == "DRAFT" and s["signed"], "INVALID_TRANSITION")
         require(c.get("amount", p["amount"]) == p["amount"], "AMOUNT_MISMATCH")
         c["amount"] = s["balance"] = p["amount"]
@@ -134,6 +157,7 @@ class Run:
         self.db, self.rid = db, rid
         self.s = store.state(db, rid)
         self.events, self.ledger = store.read(db, rid)
+        display_history(self.s, self.events)
 
     def audit(self):
         return reconcile(self.s, self.events, self.ledger)
@@ -153,7 +177,6 @@ class Run:
         remember = False
         signature = ""
         sid = c.get("seller")
-        doc = deepcopy(s["invoices"].get(c.get("invoice")))
         current = deepcopy(s)
         initial = deepcopy(s) if preview else None
         try:
@@ -183,7 +206,7 @@ class Run:
                 require(cmd.get("key"))
             if c.get("date"):
                 require(utc(c["date"]) <= s["time"])
-            code = apply(current, c, self.audit(), role)
+            code = apply(current, c, self.audit(), role, preview=preview)
             result = "ACCEPTED"
             self.s = current
         except (ValueError, KeyError, TypeError, ArithmeticError) as exc:
@@ -199,6 +222,7 @@ class Run:
             }.get(code, "REJECTED")
             if result == "MANUAL_REVIEW":
                 task(self.s, c, "review", explain(code, s, c))
+        doc = s["invoices"].get(c.get("invoice"))
         s = self.s
         event = dict(
             c,
@@ -215,7 +239,7 @@ class Run:
             requested_version=c.get("version"),
             seller_version=s["sellers"].get(sid, {}).get("version"),
             catalog_version=s["catalog_version"],
-            document=doc,
+            document=deepcopy(doc),
             original=original,
             before=before,
             after=s["balance"],
@@ -225,6 +249,8 @@ class Run:
             category_spent=s["spent"].get(cat),
             postings=[],
         )
+        if doc and (doc["owner"] != s["owner"] or not issued(s, doc) or code == "UNAUTHORIZED"):
+            hide_invoice(event)
         if original:
             prior = self.events[original - 1]
             event["receipt"] = {
@@ -300,14 +326,14 @@ class Engine:
                 db.rollback()
             return output
 
-    def execute(self, rid, cmd, role, actor=None, target=None, preview=False):
+    def execute(self, rid, cmd, role, actor=None, target=None, preview=False, *, clock=None):
         def perform(r):
             require(r.s["mode"] == "FREE", "Для ручного ввода откройте свободную копию")
             # Signed instructions may be retransmitted after the model clock moved.
             # Never let a foreign role move time as a side effect of its request.
-            now = r.s["time"]
+            now = live_target(r.s, r.events, clock) if clock else r.s["time"]
             if (
-                target
+                not clock and target
                 and role == "farmer"
                 and actor == r.s["owner"]
                 and cmd["kind"] == "PAY"
@@ -329,10 +355,11 @@ class Engine:
 
         self.run(rid, update)
 
-    def read(self, rid):
+    def read(self, rid, *, clock=None):
         def view(r):
             if r.s["mode"] == "FREE":
-                r.advance(r.s["time"])
+                now = live_target(r.s, r.events, clock) if clock else r.s["time"]
+                r.advance(now)
             audit = r.audit()
             return dict(
                 r.s,
@@ -353,18 +380,38 @@ class Engine:
 
         return self.run(rid, view)
 
-    def create(self, mode="FREE", parent=None, active=False):
+    def create(self, mode="FREE", parent=None, active=False, *, clock=None, scenario=None):
         start = dict(self.data.initial, signed=mode != "FREE" or active)
-        rid = self.store.create(start, parent, mode)
+        rid = self.store.create(start, parent, mode, scenario=scenario)
         if active:
-            self.execute(rid, {"kind": "ISSUE"}, "bank")
-            self.tick(rid, start["policy"]["start"])
+            self.execute(rid, {"kind": "ISSUE"}, "bank", clock=clock)
+            if not clock:
+                self.tick(rid, start["policy"]["start"])
         return rid
+
+    def scenario_stream(self, mode, number=None):
+        if mode != "REVOKE":
+            stream = self.data.stream.get(mode, {})
+            if number is None:
+                return stream
+            # Keep the original sequence numbers used by the ledger and exports.
+            end = SCENARIOS[number][1]
+            return {n: cmd for n, cmd in stream.items() if n <= end}
+        # Fork after P001. Bring the bank order forward, but keep the next
+        # invoice and its original date. The reference MAIN stream is immutable.
+        main = self.data.stream["MAIN"]
+        revoke_at = datetime.fromisoformat(main[4].time) + timedelta(minutes=1)
+        return {
+            1: replace(
+                main[10], id="E-REVOKE-05", key="E-REVOKE-05", time=revoke_at.isoformat()
+            ),
+            2: replace(main[9], id="TRY-05", key="REQ-TRY-05"),
+        }
 
     def step(self, rid, until=None, through=None):
         def play(r):
             case = r.s["mode"]
-            stream = self.data.stream[case]
+            stream = self.scenario_stream(case, r.s.get("scenario"))
             require(stream and r.s["step"] < len(stream), "Прогон завершён")
 
             def send(cmd, n=0):
@@ -373,7 +420,9 @@ class Engine:
                 if c["kind"] not in ("ACTIVATE", "EXPIRE", "RETURN_TO_BANK", "CLOSE"):
                     r.advance(c["time"], False)
                 r.s["time"] = c["time"]
-                if c["kind"] in ("FREEZE", "UNFREEZE", "REVOKE_SUPPLIER"):
+                if c["kind"] == "FREEZE" and r.s.get("scenario") == 6:
+                    c["note"] = "Подозрение в мошенничестве"
+                elif c["kind"] in ("FREEZE", "UNFREEZE", "REVOKE_SUPPLIER"):
                     c["note"] = "Распоряжение банка · " + c["id"]
                 role = ROLES[c["kind"]]
                 actor = (
@@ -386,7 +435,7 @@ class Engine:
                 return r.record(dict(c, sequence=n, case=case), role, actor)
 
             def documents(bound):
-                for d in self.data.docs[case]:
+                for d in self.data.docs.get(case, ()):
                     if d.time <= bound and not any(e["id"] == d.id for e in r.events):
                         send(d)
 
@@ -481,16 +530,22 @@ class Engine:
         return rid
 
     def scenario(self, number):
+        require(number in SCENARIOS or number in (0, 7, 8), "Неизвестный сценарий")
+        if number in SCENARIOS and number != 5:
+            rid = self.create("MAIN", scenario=number)
+            self.step(rid, SCENARIOS[number][0] - 1)
+            return rid
         rid = self.create("MAIN")
+        if number == 5:
+            self.step(rid, SCENARIOS[1][1])
+            return self.create("REVOKE", rid, scenario=number)
         if number == 7:
             boundary = next(
                 n for n, c in self.data.stream["MAIN"].items() if c.kind == "EXPIRE"
             )
             self.step(rid, boundary - 1, self.data.stream["REFUND"][1].time)
             return self.create("REFUND", rid)
-        start = {0: 1, 1: 4, 2: 5, 3: 21, 4: 33, 5: 10, 6: 26, 8: 26}[number]
-        if start > 1:
-            self.step(rid, start - 1)
         if number == 8:
+            self.step(rid, 25)
             return self.create(parent=rid)
         return rid

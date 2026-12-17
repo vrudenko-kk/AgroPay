@@ -180,7 +180,8 @@ class Contract(unittest.TestCase):
             (23, "ITEM_CATEGORY_MISMATCH"),
             (24, "SUPPLIER_CATEGORY_NOT_ALLOWED"),
         ]:
-            self.assertEqual(self.send(self.cmd(n))["code"], code)
+            command = self.cmd(n)
+            self.assertEqual(self.send(command, target=command["time"])["code"], code)
         self.assertEqual(self.send(self.invoice(q=100, count=2))["code"], "OK")
 
     def test_manual(self):

@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
+const { season } = require('./browser.cjs')
 const { pathToFileURL } = require('node:url')
 const { chromium, webkit } = require('playwright')
 
@@ -87,26 +88,33 @@ async function live(browser) {
     [3, '2', ['SUPPLIER_NOT_ALLOWED']],
     [4, '5', ['OK_REVOKE', 'SUPPLIER_REVOKED']],
     [4, '3', ['CATEGORY_LIMIT']],
-    [5, '6', ['OK_FREEZE', 'FROZEN', 'OK_UNFREEZE', 'OK']],
+    [5, '6', ['OK_FREEZE', 'FROZEN']],
     [6, '4', ['OK_EXPIRE', 'EXPIRED', 'OK_RETURN', 'OK_CLOSE']],
-    [7, '7', ['OK_SNAPSHOT', 'OK_REFUND', 'REFUND_EXCEEDS_ORIGINAL', 'OK_EXPIRE', 'OK_RETURN', 'OK_CLOSE']],
+    [7, 'refund', ['OK_SNAPSHOT', 'OK_REFUND', 'REFUND_EXCEEDS_ORIGINAL', 'OK_EXPIRE', 'OK_RETURN', 'OK_CLOSE']],
   ]) {
     await deck.bringToFront()
     await deck.keyboard.press(String(slide))
     await app.bringToFront()
-    await act('go', 'demo')
-    await act('scenario', scenario)
+    if (scenario === 'refund') await season(app, 'refund')
+    else {
+      await act('go', 'demo')
+      await act('scenario', scenario)
+    }
     for (const code of codes) {
       await act('step')
-      assert.equal(await text(app, 'main .notice small'), code)
+      assert.equal(await text(app, '.demo-result [role=status] small'), code)
     }
-    if (scenario === '4' || scenario === '7') {
+    if (scenario === '5') {
+      assert.match(await text(app, 'main .summary'), /Проведено оплат\s*1 .*P001.*280 000 ₽.*1 420 000 ₽/)
+      assert.match(await text(app, 'main'), /INV-P002/)
+    }
+    if (scenario === '4' || scenario === 'refund') {
       await act('go', 'report')
       assert.ok((await text(app, 'main')).includes(scenario === '4' ? '141 500' : '158 100'))
       await shot(app, 'report-' + scenario)
     }
   }
-  console.log('Технический прогон 19 шагов и двух отчётов, мс', Date.now() - started)
+  console.log('Технический прогон 17 шагов и двух отчётов, мс', Date.now() - started)
   await deck.bringToFront()
   const beforeReload = await text(deck, '#elapsed')
   await deck.reload()
@@ -159,6 +167,9 @@ async function offline(browser) {
       })
       assert.deepEqual(layout, [width, height, true], 'Экран ' + (i + 1) + ' ' + layout)
       await shot(page, width + '-' + (i + 1))
+      if (i === 3) assert.match(await text(page, '#slide'), /MAIN.*двух оплат.*сценарии 05.*после P001/)
+      if (i === 4) assert.match(await text(page, '#slide'), /По T017 списано 0 ₽, в кошельке осталось 339 500 ₽/)
+      if (i === 6) assert.match(await text(page, '#slide'), /3 800 л топлива.*1 800 л по P007/)
       if (i === 2) {
         const row = page.locator('.log summary').nth(1)
         await row.focus()

@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 
 from .budget import expense_details, extend, next_version, prepare_expense, publish
 from .domain import decimal, limits, require, uid
-from .policy import payment, source
+from .policy import issued, payment, source
 
 
 def task(s, c, kind, reason):
@@ -27,6 +27,7 @@ def delivery(s, c):
     correction = c["kind"] == "DELIVERY_CORRECTION"
     require(c["id"] not in s["docs"])
     if correction:
+        require(c["id"] not in s["pending"])
         original = s["docs"].get(c["ref"])
         require(original and original["kind"] == "DELIVERY_ACCEPTED", "DOC_MISSING")
         require(
@@ -196,6 +197,7 @@ def change(s, c):
             if new["limits"][k] < limit
         }
     elif k == "SIGN":
+        require(s["time"] < p["end"], "EXPIRED")
         if s["status"] == "DRAFT":
             require(not s["signed"] and c["version"] == p["version"], "TERMS_CHANGED")
             s["signed"] = True
@@ -221,9 +223,27 @@ def change(s, c):
             publish(s, new)
     elif k == "REQUEST":
         require(c.get("version", p["version"]) == p["version"], "TERMS_CHANGED")
-        require(c["invoice"] in s["invoices"], "DOC_MISSING")
-        require(c.get("note"))
-        task(s, c, "change", c["note"])
+        require(c.get("note") and c["note"].strip())
+        if c.get("ref"):
+            paid = s["paid"].get(c["ref"])
+            require(paid, "PAYMENT_NOT_FOUND")
+            require(c.get("invoice", paid["invoice"]) == paid["invoice"], "INVOICE_MISMATCH")
+            c["invoice"] = paid["invoice"]
+        doc = s["invoices"].get(c.get("invoice"))
+        require(doc, "DOC_MISSING")
+        require(doc["owner"] == s["owner"], "INVOICE_MISMATCH")
+        require(issued(s, doc), "INVOICE_FUTURE")
+        if c.get("ref"):
+            require(
+                not any(
+                    t["type"] == "delivery" and t["invoice"] == c["invoice"] and not t["resolved"]
+                    for t in s["tasks"].values()
+                ),
+                "Обращение по этой поставке уже рассматривается",
+            )
+            task(s, c, "delivery", "Проблема с поставкой · " + c["note"])
+        else:
+            task(s, c, "change", c["note"])
     elif k == "RESOLVE":
         t = s["tasks"][c["task"]]
         require(
@@ -289,7 +309,10 @@ def document(s, c):
         require(c["id"] not in s["pending"] and c["id"] not in s["docs"])
         copy = dict(c, kind="DELIVERY_ACCEPTED")
         temp = deepcopy(s)
+        # Reserve pending quantities and batch IDs without recording a receipt.
+        temp["docs"].update(temp["pending"])
         delivery(temp, copy)
+        copy.pop("task", None)  # A shortage task can be opened only at acceptance.
         s["pending"][c["id"]] = copy
     elif k == "ACCEPT":
         doc = s["pending"][c["ref"]]

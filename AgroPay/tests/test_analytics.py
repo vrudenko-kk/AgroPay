@@ -68,7 +68,7 @@ class Analytics(unittest.TestCase):
 
     def test_analytics_roles(self):
         engine = Engine(Store(self.folder / "tmp.sqlite"), self.data)
-        app = App(engine, "example")
+        app = App(engine, "example", clock=lambda: "2026-12-17T07:00:00+00:00")
         before = engine.read(app.start)
         for role, actor in [
             ("farmer", before["owner"]),

@@ -1,5 +1,6 @@
 // Run against a separate QA server, like calendar.cjs.
 const assert = require('node:assert/strict')
+const { navigate } = require('./browser.cjs')
 const { chromium, webkit } = require('playwright')
 const url = 'http://127.0.0.1:' + (process.argv[3] || 8025) + '/'
 
@@ -25,7 +26,7 @@ const url = 'http://127.0.0.1:' + (process.argv[3] || 8025) + '/'
       await pending
       await route.continue()
     }, { times: 1 })
-    await page.goto(url)
+    await page.goto(url + '?view=analytics')
     await played('reveal-track')
     const favicon = await page.locator('link[rel=icon]').getAttribute('href')
     assert.equal(favicon, '/static/favicon.svg')
@@ -47,7 +48,9 @@ const url = 'http://127.0.0.1:' + (process.argv[3] || 8025) + '/'
       assert.equal(await page.locator(area + ' .app-icon').getAttribute('src'), favicon)
     }
     await page.waitForSelector('#splash', { state: 'detached' })
-    await choose('calDay', '2027-04-15')
+    const days = page.locator('button.cal-day:not([aria-pressed=true])')
+    if (!(await days.count())) await page.locator('.month-controls button:not(:disabled)').first().click()
+    await days.first().click()
     assert.equal(await page.locator('.enter-page, .cal-donut.revealed').count(), 0)
     await page.locator('.map-period summary').click()
     await choose('calPeriod', 'week')
@@ -60,7 +63,7 @@ const url = 'http://127.0.0.1:' + (process.argv[3] || 8025) + '/'
     await played('show-point')
     await choose('insight', 'decisions')
     await played('extend-bar')
-    await page.locator('nav [data-value=analytics]').click()
+    await navigate(page, 'analytics')
     await page.locator('nav [data-value=home]').click()
     await played('move-indicator')
     assert.equal(await page.locator('nav [aria-current=page]').getAttribute('data-value'), 'home')
@@ -78,7 +81,9 @@ const url = 'http://127.0.0.1:' + (process.argv[3] || 8025) + '/'
     assert.ok(narrow < wide / 2)
     assert.equal((await page.locator('main').boundingBox()).x, narrow)
     assert.equal(await toggle.getAttribute('aria-expanded'), 'false')
-    await page.keyboard.press('Tab')
+    // With macOS keyboard navigation off, WebKit skips buttons on plain Tab.
+    await toggle.focus()
+    await page.keyboard.press(process.platform === 'darwin' && process.argv[4] === 'webkit' ? 'Alt+Tab' : 'Tab')
     assert.ok(await page.locator('nav [data-value=home]').evaluate((el) => el === document.activeElement))
     const tip = page.locator('nav [data-value=home] .nav-label')
     assert.ok((await tip.boundingBox()).x > narrow)
