@@ -1,8 +1,8 @@
 /* Shared surfaces and spacing for the live workspace. */
 :root {
-  --surface: #fff;
-  --canvas: #f5f6f3;
-  --edge: #e6eae3;
+  --surface: #f8faf7;
+  --canvas: #f1f4ef;
+  --edge: #e1e7de;
   --pad: clamp(16px, 1.6vw, 26px);
   --space: clamp(14px, 1.3vw, 20px);
   --radius: 16px;
@@ -16,7 +16,7 @@ body { background: var(--canvas); }
   gap: clamp(12px, 1.8vw, 34px);
   margin-inline: calc(-1 * var(--gap));
   padding: 10px var(--gap);
-  background: var(--surface);
+  background: var(--canvas);
   border-bottom: 1px solid var(--edge);
   font-size: 14px;
   white-space: nowrap;

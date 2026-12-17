@@ -157,6 +157,7 @@ async function api(b = null, to = null) {
     const data = await r.json()
     if (!r.ok) throw Error(data.error === 'INVALID_REQUEST' ? 'Проверьте значения полей.' : data.error)
     if (!s) await finishSplash()
+    if (b?.action === 'supplier_check') return showSupplierResult(data, b)
     if (b?.action === 'preview') return preview(data.event, b, data.s.invoices)
     const copyRefusal = b?.action === 'new' && b.type === 'copy' && !free &&
       (dialog.open ? $('#sheet [data-copy-invoice]')?.dataset.copyInvoice :
@@ -231,6 +232,14 @@ async function api(b = null, to = null) {
 function act(a, v, trigger) {
   setDrawer(false)
   switch (a) {
+    case 'checkInn':
+      return checkInn()
+    case 'checkPayee':
+      return checkPayee(trigger.form)
+    case 'applyPayee':
+      return applyPayee(trigger.form, v)
+    case 'supplierInvoices':
+      return go('invoices', { seller: v, cat: $('#sheet [name=cat]').value })
     case 'downloadInvoice':
       return downloadInvoice(v)
     case 'controlDemo':

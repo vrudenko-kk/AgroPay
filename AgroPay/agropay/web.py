@@ -20,6 +20,7 @@ from .pdf_report import report_pdf
 from .policy import explain, issued, payment
 from .reports import html, journal, signals
 from .storage import Store, encode
+from .supplier_check import supplier_check
 from .verify import actual
 
 STATIC = Path(__file__).resolve().parents[1] / "static"
@@ -323,6 +324,8 @@ class App:
                 role != "supplier" or action in ("execute", "preview"),
                 "Переключите роль",
             )
+            if action == "supplier_check":
+                return encode(supplier_check(s, e.data, b.get("inn"), b.get("cat", "")))
             if action == "monitor_demo":
                 rid = e.control_demo()
             elif action == "scenario":

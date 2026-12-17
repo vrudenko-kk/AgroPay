@@ -219,6 +219,7 @@ function manualPay(k = '', old = null) {
             field('ИНН', 'inn', i?.inn) +
             field('Адрес получателя', 'address', v?.address || ''),
         ) +
+        btn('Проверить ИНН', 'checkPayee', 'Search') + supplierResultBox +
         hidden('revision', i?.version || 1) +
         hidden('version', p.version) +
         field('Ключ операции', 'keyField', id()) +
