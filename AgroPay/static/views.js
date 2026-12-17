@@ -698,13 +698,10 @@ function demo() {
   return (
     title(
       pages.demo[1],
-      (state.defense
-        ? `<a class="outline" target="_blank" rel="noopener" href="/export/defense.html">${icon('Play')}Показ для жюри</a><a class="outline" target="_blank" rel="noopener" href="/export/notebook.html">${icon('FileText')}Проверка расчётов</a>`
-        : '') +
-        (!free
-          ? (path && !purchaseBlock(s.invoices[e.invoice]) ? '' : btn('Свободная копия', 'new', 'Copy', 'outline', 'copy')) +
-            download('Шаги JSON', 'comparison.json')
-          : ''),
+      !free
+        ? (path && !purchaseBlock(s.invoices[e.invoice]) ? '' : btn('Свободная копия', 'new', 'Copy', 'outline', 'copy')) +
+          download('Шаги JSON', 'comparison.json')
+        : '',
     ) +
     (!free
       ? section(

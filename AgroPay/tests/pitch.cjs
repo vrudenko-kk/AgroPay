@@ -60,11 +60,10 @@ async function live(browser) {
   }
   await app.goto(origin)
   await act('go', 'demo')
-  const response = ctx.waitForEvent('response', r => r.url() === origin + '/export/defense.html')
-  const opened = app.waitForEvent('popup')
-  await app.locator('a[href="/export/defense.html"]').click()
-  const deck = await opened
-  const headers = (await response).headers()
+  assert.equal(await app.locator('a[href="/export/defense.html"], a[href="/export/notebook.html"]').count(), 0)
+  const deck = await ctx.newPage()
+  const response = await deck.goto(origin + '/export/defense.html')
+  const headers = response.headers()
   assert.match(headers['content-security-policy'], /default-src 'self'; style-src 'self' 'unsafe-inline'/)
   await deck.waitForSelector('#slide .numbers')
   assert.deepEqual(JSON.parse(await deck.locator('#data').textContent()), expected)
