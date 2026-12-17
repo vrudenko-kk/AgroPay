@@ -184,6 +184,7 @@ async function api(b = null, to = null) {
         'INVOICE',
         'FARM_CHECK',
         'BANK_CHECK',
+        'VERIFY_DELIVERY',
       ].includes(b.kind) &&
       data.event.result === 'REJECTED' &&
       dialog.open
@@ -363,8 +364,6 @@ function act(a, v, trigger) {
       return toggleCategory(a === 'addCategory')
     case 'configure':
       return configure(v)
-    case 'advise':
-      return applyTransfer()
     case 'resolve':
       return resolve(v)
     case 'conditions':
@@ -373,7 +372,7 @@ function act(a, v, trigger) {
       return modal(
         'Принять условия',
         conditions(s.proposal || p) +
-          form('SIGN', hidden('version', (s.proposal || p).version) + linkedInvoice(), 'Принять условия'),
+          form('SIGN', hidden('version', (s.proposal || p).version), 'Принять условия'),
       )
     case 'issue':
       return modal('Выдача аванса', conditions(p) + form('ISSUE', '', 'Выдать аванс'))
@@ -499,6 +498,7 @@ document.addEventListener('change', (e) => {
   if (k === 'INVOICE' && n === 'cat') chooseInvoiceCategory(x)
   if (k === 'PAY' && n === 'cat') paymentCategoryHint()
   if (n === 'value' && el.form.dataset.action === 'role') showSeller()
+  if (n === 'invoice' && k === 'REQUEST') updateRequestGap()
   if (n === 'invoice' && k === 'PAY') {
     if (f.fromInvoice) pay(x)
     else manualPay(x, { invoice: x })

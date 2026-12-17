@@ -1,0 +1,113 @@
+// node tests/evidence.cjs OUT PORT chromium|webkit (disposable database)
+const assert = require('node:assert/strict')
+const path = require('node:path')
+const { navigate } = require('./browser.cjs')
+const [out, port, engine = 'chromium'] = process.argv.slice(2)
+
+async function test() {
+  const browser = await require('playwright')[engine].launch()
+  const page = await browser.newPage({ locale: 'ru-RU', reducedMotion: 'reduce' })
+  const errors = []
+  page.on('pageerror', e => errors.push(e.message))
+  page.setDefaultTimeout(6000)
+  const idle = () => page.locator('body:not(.busy) main').waitFor()
+  const click = async selector => { await page.locator(selector).first().click(); await idle() }
+  const field = name => page.locator('dialog [name=' + name + ']')
+  const submit = () => click('dialog button[type=submit]')
+  const role = async value => {
+    await click('aside [data-act=role]')
+    await page.locator('dialog input[value=' + value + ']').check()
+    await submit()
+  }
+  const check = 'tr[data-value="evidence:UPD-P001"]'
+  const record = async (number, sku, lot = "LOT-UPD-P001", qty = "10", unit = "t") => {
+    await field('source').selectOption('warehouse')
+    await field('number').fill(number)
+    await field('item').selectOption(sku)
+    await field('batch').fill(lot)
+    await field('qty').fill(qty)
+    await field('unit').selectOption(unit)
+    await submit()
+  }
+  const shot = async name => {
+    assert.ok(await page.locator('dialog').evaluate(d => d.scrollWidth <= d.clientWidth + 1))
+    await page.screenshot({ path: path.join(out, name + '.png'), animations: 'disabled' })
+  }
+  try {
+    await page.goto('http://127.0.0.1:' + port + '/')
+    await idle()
+    const amounts = () => page.evaluate(() => [s.balance, s.ledger.length])
+    await role('bank')
+    const before = await amounts()
+    await navigate(page, 'monitor')
+    await click(check)
+    await shot('evidence')
+    await record('WH-001', 'OUT-01')
+    assert.match(await page.locator('dialog').innerText(), /EVIDENCE_MISMATCH/)
+    await click('dialog [data-act=close]')
+    await page.reload()
+    await idle()
+    await navigate(page, 'monitor')
+    assert.match(await page.locator(check).innerText(), /Расхождение/)
+    await click(check)
+    await page.setViewportSize({ width: 390, height: 844 })
+    assert.equal(await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor),
+      'rgb(241, 244, 237)')
+    await shot('evidence-mobile')
+    await record('WH-002', 'SEED-01')
+    assert.match(await page.locator('dialog').innerText(), /OK_EVIDENCE/)
+    await click('dialog [data-act=close]')
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await click(check)
+    assert.equal(await page.locator('dialog .check-entry').count(), 2)
+    await click('dialog [data-act=close]')
+    assert.deepEqual(await amounts(), before)
+    await role('farmer')
+    await navigate(page, 'monitor')
+    assert.equal(await page.locator(check).count(), 0)
+    // A mismatch discovered before acceptance must also change the farmer's available actions.
+    const fuel = 'tr[data-act=invoice][data-value="INV-P006"]'
+    const receipt = 'tr[data-value="evidence:UPD-TEST"]'
+    const close = () => click('dialog [data-act=close]')
+    await role('supplier')
+    await click(fuel + ' [data-act=submitDoc]')
+    await field('number').fill('UPD-TEST')
+    await field('batch').fill('LOT-TEST')
+    await submit()
+    await close()
+    await role('bank')
+    await navigate(page, 'monitor')
+    await click(receipt)
+    await record('WH-003', 'OUT-01', 'LOT-TEST', '2000', 'l')
+    await close()
+    await role('farmer')
+    await navigate(page, 'invoices')
+    assert.equal(await page.locator(fuel + ' [data-act=accept]').count(), 0)
+    await click(fuel + ' [data-act=check]')
+    assert.match(await page.locator('dialog').innerText(), /Приёмка приостановлена/)
+    assert.equal(await page.locator('dialog form').count(), 0)
+    await close()
+    await role('bank')
+    await navigate(page, 'monitor')
+    await click(receipt)
+    await record('WH-004', 'FUEL-01', 'LOT-TEST', '2000', 'l')
+    await close()
+    await role('farmer')
+    await navigate(page, 'invoices')
+    await click(fuel + ' [data-act=accept]')
+    await submit()
+    assert.match(await page.locator('dialog').innerText(), /Поставка принята/)
+    await close()
+    await role('bank')
+    assert.deepEqual(await amounts(), before)
+    assert.deepEqual(errors, [])
+    console.log('PASS', engine, 'bank evidence, mismatch, revision, mobile view, isolation and ledger')
+  } catch (err) {
+    await page.screenshot({ path: path.join(out, 'error.png') })
+    console.error(errors)
+    throw err
+  } finally {
+    await browser.close()
+  }
+}
+test().catch(err => { console.error(err); process.exitCode = 1 })

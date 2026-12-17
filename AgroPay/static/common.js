@@ -28,6 +28,7 @@ const results = {
 const kinds = {
   FARM_CHECK: 'Контроль хозяйства',
   BANK_CHECK: 'Контроль банка',
+  VERIFY_DELIVERY: 'Сверка поставки',
   PAY: 'Оплата',
   ACTIVATE: 'Активация',
   ISSUE: 'Выдача',
@@ -123,7 +124,7 @@ const empty = (t) => `<div class="empty">${t}</div>`
 const status = (t, cl = '') => `<span class="status ${cl}">${t}</span>`
 const phase = (v) => status(states[v], v === 'ACTIVE' ? '' : v === 'FROZEN' ? 'bad' : 'wait')
 const verdict = (e) =>
-  status(
+  e.code === 'EVIDENCE_MISMATCH' ? status('Расхождение', 'bad') : status(
     e.kind === 'PAY' && e.result === 'ACCEPTED' ? 'Оплачено' : results[e.result],
     e.result === 'REJECTED' ? 'bad' : e.result !== 'ACCEPTED' ? 'wait'
       : ['ACCEPT', 'DELIVERY_ACCEPTED', 'SUBMIT'].includes(e.kind) ? 'document' : '',

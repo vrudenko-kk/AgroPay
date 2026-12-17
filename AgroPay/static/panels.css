@@ -1,7 +1,7 @@
 /* Shared surfaces and spacing for the live workspace. */
 :root {
   --surface: #f8faf7;
-  --canvas: #f1f4ef;
+  --canvas: #F1F4ED;
   --edge: #e1e7de;
   --pad: clamp(16px, 1.6vw, 26px);
   --space: clamp(14px, 1.3vw, 20px);

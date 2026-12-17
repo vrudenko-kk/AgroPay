@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 
 from .budget import expense_details, extend, next_version, prepare_expense, publish
 from .domain import decimal, limits, require, uid
+from .evidence import latest
 from .policy import issued, payment, source
 
 
@@ -316,6 +317,7 @@ def document(s, c):
         s["pending"][c["id"]] = copy
     elif k == "ACCEPT":
         doc = s["pending"][c["ref"]]
+        require(not latest(s, doc["id"]).get("differences"), "DELIVERY_MISMATCH")
         decision = delivery(s, doc)
         del s["pending"][c["ref"]]
         c.update(

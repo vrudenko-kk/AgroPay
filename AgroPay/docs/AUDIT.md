@@ -20,6 +20,10 @@
 | Поиск и подтверждение | policy.matching_invoices, Run.record, forms.js | test_review.py и invoice_match.cjs. Один документ проверяется до подтверждения, несколько требуют выбора. Нет совпадений или допуск отозван — списание 0 ₽. |
 | Отзыв после первой оплаты | Engine.scenario_stream | test_revocation_demo.py. После P001 отклонён INV-P002, остаётся ровно одна оплата. Независимая ветка REVOKE исключена из итогов MAIN и REFUND. |
 | Корректировка поставки | reports.delivery_rows, export_report.report_sections | audit_exports.py, test_export_report.py, test_pdf_report.py. Для KUPD-R001 отражены −200 л и −16 600 ₽. Принято 3 800 л. Сама корректировка не переводит деньги. |
+| Расчёт и согласие | budget.js, operations.change | test_advisor.py и advisor.cjs. Подбор переноса учитывает будущие расходы. Подпись сохраняет 520 000 ₽. Отдельная оплата уменьшает кошелёк до 452 000 ₽. |
+| Подтверждение поставки | evidence.verify_delivery, operations.document, web.visible | test_evidence.py и evidence.cjs. Расхождение блокирует приёмку конкретного УПД. История уточнений доступна банку. Проводок нет. |
+| Проверка объёма | reports.signals | test_plan_is_shared_between_sellers. Два поставщика по 4 т дают 8 т при общем плане 6 т. |
+| Проверка ИНН | supplier_check.supplier_check | test_supplier_check.py и supplier_check.cjs. Справочная запись не даёт допуска. Отзыв учитывается при следующей проверке. |
 
 ## Независимые проверки
 

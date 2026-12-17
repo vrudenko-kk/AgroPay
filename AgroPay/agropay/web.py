@@ -62,6 +62,10 @@ def command(b, s, role, actor):
     require(c.get("key"))
     if "version" in b:
         c["version"] = int(b["version"])
+    if k == "VERIFY_DELIVERY":
+        # Only accept the observed facts. Resolve invoice and differences in the transaction.
+        return dict(kind=k, key=c["key"], ref=c["ref"], revision=int(b["revision"]),
+                    evidence={f: b[f] for f in ("source", "number", "batch", "item", "unit", "qty")})
     if k in ("FARM_CHECK", "BANK_CHECK"):
         c.update(
             outcome=b["outcome"], revision=int(b["revision"]), until=b.get("until", "")
@@ -206,8 +210,13 @@ def visible(s, role, actor):
     if role == "bank":
         s["signals"] = signals(s)
     if role != "bank":
+        s.pop("delivery_checks", None)
         s.pop("proposal_needs", None)
         for e in s["events"]:
+            if e["kind"] == "VERIFY_DELIVERY":
+                e.pop("evidence", None)
+                e.pop("revision", None)
+                e["key"] = ""
             if e["kind"] == "BANK_CHECK":
                 # Only the shared lot history contains the bank's public instructions.
                 e["key"] = ""

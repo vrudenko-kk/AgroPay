@@ -6,7 +6,10 @@ let insight = 'map',
 const sum = (values) => values.reduce((a, b) => a + b, 0)
 const percentOf = (value, total) => (total ? (100 * value) / total : 0)
 const ratio = (value, total) =>
-  percentOf(value, total).toLocaleString('ru', { maximumFractionDigits: 1 }) + ' %'
+  value > 0 && value < total && percentOf(value, total) >= 99.95
+    ? (percentOf(value, total) >= 99.995 ? '&gt; 99,99 %' :
+        percentOf(value, total).toLocaleString('ru', { maximumFractionDigits: 2 }) + ' %')
+    : percentOf(value, total).toLocaleString('ru', { maximumFractionDigits: 1 }) + ' %'
 const switcher = (labels, action, current) =>
   `<div class="switcher ${action}">${Object.entries(labels)
     .map(

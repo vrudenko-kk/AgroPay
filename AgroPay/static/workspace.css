@@ -1124,27 +1124,56 @@ dialog[data-view='PAY'] input[name='amount'] {
 .advisor > button { justify-self: start; }
 main > .advisor { margin-block: 12px 20px; }
 main > .advisor :is(dl, .notice) { margin: 0; }
-.variant, .impact-row {
+.limit-inputs {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-  gap: 6px 12px;
-  padding: 10px 0;
-  border-bottom: 1px solid #d6e3e8;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 10px 14px;
+}
+#sheet .limit-inputs label, #sheet .limit-inputs :is(input, select) { min-width: 0; margin: 0; }
+#sheet .limit-inputs select, #sheet .limit-inputs input { margin-top: 6px; width: 100%; }
+.limit-invoice, .transfer-result, .limit-detail {
   font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  min-width: 0;
 }
-.variant b, .impact-row span:nth-child(2), .impact-row span:last-child { text-align: right; }
-.impact-row span:nth-child(3) { grid-column: 1 / -1; }
-#impact:focus-visible { outline: 2px solid #0f7464; outline-offset: 3px; }
-@media (max-width: 500px) {
-  .variant, .impact-row { grid-template-columns: minmax(0, 1fr); }
-  .variant b, .impact-row span:nth-child(2), .impact-row span:last-child { text-align: left; }
+.limit-line, .limit-detail > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px 12px;
+  padding-block: 9px;
+  border-bottom: 1px solid var(--line);
 }
-
-#sheet .advisor :is(h3, dl, .grid), #sheet #impact :is(h3, .notice) { margin: 0; }
-#sheet .advisor dl :is(dt, dd) { padding-block: 6px; }
-#sheet .advisor button, #impact { scroll-margin-block: 90px; }
-@media (min-width: 720px) {
-  #sheet .advisor .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.limit-line > span, .limit-detail > div > span { min-width: 0; }
+.limit-line > :last-child, .limit-detail > div > b { flex-shrink: 0; }
+.limit-line small, .transfer-result > small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+  margin-top: 3px;
+  font-weight: 400;
+}
+.limit-line strong, .demo-result .limit-line strong { font-size: 16px; margin: 0; }
+.demo-result .limit-line.bad strong { color: inherit; }
+.limit-detail summary { color: var(--green); padding-block: 9px; cursor: pointer; font-weight: 580; }
+.limit-detail > b { display: block; margin-top: 10px; }
+.transfer-result > small { margin-block: 7px; }
+.transfer-amount { padding: 12px; border: 0; border-radius: 8px; background: var(--selected); color: var(--forest); font-weight: 620; }
+#sheet .transfer-result h3, .proposal .transfer-result h3 { margin: 14px 0 0; font-size: 16px; }
+#sheet .advisor .limit-line, #impact .limit-line:not(.transfer-amount) { padding-block: 6px; }
+#sheet .advisor { gap: 8px; }
+#sheet .advisor .limit-line small, #impact .limit-line small { margin-top: 1px; }
+#sheet #variants:empty { display: none; }
+#sheet #variants .notice { margin: 0; }
+#sheet #impact, .proposal .transfer-result, #sheet > .transfer-result { margin-top: 14px; }
+@media (max-width: 520px) {
+  .limit-line { align-items: baseline; gap: 6px; }
+  .limit-line small { font-size: 12px; }
+  .limit-line strong, .demo-result .limit-line strong { font-size: 14px; }
+  .limit-line > :last-child { flex-shrink: 1; }
+  .limit-line > span { flex: 1; }
 }
 
 /* Demo step summary */

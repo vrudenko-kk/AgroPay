@@ -233,6 +233,11 @@ if (!x) {
     return stage('issue', 'Превышен лимит', 'bad', farmer && free && 'request', 'Изменить смету', i.id)
   return stage('issue', check?.code === 'MANUAL_REVIEW' ? 'Нужна проверка банка' : check ? 'Условия не выполнены' : last ? 'Отказ в оплате' : 'Нужна проверка', 'bad')
 }
+const disputed = !supplier && [...pending, ...documents].find(
+  d => checkByKey('evidence:' + d.id)?.state === 'issue',
+)
+if (disputed)
+  return stage('issue', 'Расхождение по УПД', 'bad', 'check', 'Сверка поставки', 'evidence:' + disputed.id)
 if (pending.length)
   return stage('accept', 'К приёмке', 'wait', farmer && free && s.status !== 'CLOSED' && pending.length === 1 && 'accept',
     'Принять', pending[0].id)
@@ -698,13 +703,10 @@ function demo() {
   return (
     title(
       pages.demo[1],
-      (state.defense
-        ? `<a class="outline" target="_blank" rel="noopener" href="/export/defense.html">${icon('Play')}Показ для жюри</a><a class="outline" target="_blank" rel="noopener" href="/export/notebook.html">${icon('FileText')}Проверка расчётов</a>`
-        : '') +
-        (!free
-          ? (path && !purchaseBlock(s.invoices[e.invoice]) ? '' : btn('Свободная копия', 'new', 'Copy', 'outline', 'copy')) +
-            download('Шаги JSON', 'comparison.json')
-          : ''),
+      !free
+        ? (path && !purchaseBlock(s.invoices[e.invoice]) ? '' : btn('Свободная копия', 'new', 'Copy', 'outline', 'copy')) +
+          download('Шаги JSON', 'comparison.json')
+        : '',
     ) +
     (!free
       ? section(
@@ -767,7 +769,7 @@ function decision(e, details = '') {
   if (farmer) return note(esc(e.text), e.result === 'REJECTED' ? 'bad' : e.result === 'ACCEPTED' ? 'ok' : '') + details
   const message = note(
     `<div class="row"><strong>${esc(e.id)} · ${kinds[e.kind] || 'Операция'}</strong>${verdict(e)}</div><p>${esc(e.text)}</p><small>${esc(e.code)}</small>`,
-    e.result === 'REJECTED' ? 'bad' : 'ok',
+    e.result === 'REJECTED' || e.code === 'EVIDENCE_MISMATCH' ? 'bad' : 'ok',
   )
   if (details) return message + details
   if (e.after == null || !['PAY', 'REFUND', 'ISSUE', 'RETURN_TO_BANK'].includes(e.kind)) return message

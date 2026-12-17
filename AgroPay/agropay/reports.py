@@ -1,9 +1,11 @@
 import csv
 import io
+from collections import defaultdict
 from decimal import Decimal
 from html import escape
 
 from .domain import categories, fmt, local, rub
+from .evidence import finding, latest
 
 UNITS = {"t": "т", "kg": "кг", "l": "л", "pcs": "шт.", "ha": "га", "m3": "м³", "service": "усл."}
 
@@ -294,12 +296,28 @@ def html(s, bank=True):
     return out + "</html>"
 
 
-def signals(s):
+def signals(s, *, include_evidence=True):
     """Сигналы для разбора банком. Не участвуют в автоматическом решении."""
     from .domain import decimal
 
-    series = {}
+    series, volumes = defaultdict(dict), defaultdict(dict)
     checks = []
+    missing = defaultdict(list)
+    for doc in s["docs"].values():
+        if doc["kind"] == "DELIVERY_ACCEPTED" and not latest(s, doc["id"]):
+            missing[doc["seller"]].append(doc)
+    for seller, docs in missing.items():
+        if len(docs) >= 2:
+            checks.append([
+                ", ".join(dict.fromkeys(d["invoice"] for d in docs)),
+                s["sellers"][seller]["name"],
+                f"Нет независимого подтверждения по {len(docs)} УПД. Запросите документы третьей стороны.",
+            ])
+    if include_evidence:
+        for ref, log in s.get("delivery_checks", {}).items():
+            if log[-1]["differences"]:
+                doc = s["docs"].get(ref) or s["pending"][ref]
+                checks.append([doc["invoice"], "Сверка поставки · " + ref, finding(log[-1])])
     for pay in s["paid"].values():
         for line in pay["lines"]:
             k = pay["seller"], line["item"]
@@ -315,11 +333,11 @@ def signals(s):
                         + fmt(item["price"]),
                     ]
                 )
-            ids, qty = series.get(k, ([], 0))
-            if pay["invoice"] not in ids:
-                ids.append(pay["invoice"])
-            series[k] = ids, qty + decimal(line["qty"])
-    for (_, code), (ids, qty) in series.items():
+            # Splitting is seller-specific. The farm's plan spans all suppliers.
+            series[k][pay["invoice"]] = None
+            per_invoice = volumes[line["item"]]
+            per_invoice[pay["invoice"]] = per_invoice.get(pay["invoice"], 0) + decimal(line["qty"])
+    for (_, code), ids in series.items():
         item = s["catalog"][code]
         if len(ids) > 1:
             checks.append(
@@ -329,6 +347,9 @@ def signals(s):
                     "Несколько счетов. Проверить основания для отдельных партий.",
                 ]
             )
+    for code, ids in volumes.items():
+        item = s["catalog"][code]
+        qty = sum(ids.values())
         if decimal(item["plan"]) and qty > decimal(item["plan"]):
             checks.append(
                 [

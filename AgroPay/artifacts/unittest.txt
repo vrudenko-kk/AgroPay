@@ -44,10 +44,24 @@ test_supplier_cannot_move_time (test_contract.Contract.test_supplier_cannot_move
 test_supplier_view (test_contract.Contract.test_supplier_view) ... ok
 test_tamper (test_contract.Contract.test_tamper) ... ok
 test_zero_balance (test_contract.Contract.test_zero_balance) ... ok
+test_batch_unit_and_fraction_checked_separately (test_evidence.Evidence.test_batch_unit_and_fraction_checked_separately) ... ok
+test_discrepancy_blocks_receipt_until_corrected (test_evidence.Evidence.test_discrepancy_blocks_receipt_until_corrected) ... ok
+test_http_and_all_categories_after_acceptance (test_evidence.Evidence.test_http_and_all_categories_after_acceptance) ... ok
+test_plan_is_shared_between_sellers (test_evidence.Evidence.test_plan_is_shared_between_sellers) ... ok
+test_repeated_unverified_deliveries_and_volume_after_acceptance (test_evidence.Evidence.test_repeated_unverified_deliveries_and_volume_after_acceptance) ... ok
+test_roles_preview_and_bad_inputs (test_evidence.Evidence.test_roles_preview_and_bad_inputs) ... ok
 test_csv_role_scoping_quoting_and_formula_protection (test_export_report.ExportReportTest.test_csv_role_scoping_quoting_and_formula_protection) ... ok
 test_delivery_correction_is_a_deduction_before_and_after_cash_refund (test_export_report.ExportReportTest.test_delivery_correction_is_a_deduction_before_and_after_cash_refund) ... ok
 test_draft_and_new_category_with_kopecks (test_export_report.ExportReportTest.test_draft_and_new_category_with_kopecks) ... ok
 test_numeric_workbook_reconciles_both_closed_scenarios (test_export_report.ExportReportTest.test_numeric_workbook_reconciles_both_closed_scenarios) ... ok
+test_amount_revision_and_policy_are_checked (test_farmer_checkout.FarmerCheckout.test_amount_revision_and_policy_are_checked) ... ok
+test_checkout_cannot_advance_clock_or_pay_future_invoice (test_farmer_checkout.FarmerCheckout.test_checkout_cannot_advance_clock_or_pay_future_invoice) ... ok
+test_checkout_rechecks_freeze_after_preview (test_farmer_checkout.FarmerCheckout.test_checkout_rechecks_freeze_after_preview) ... ok
+test_delivery_issue_requires_real_payment_and_does_not_move_money (test_farmer_checkout.FarmerCheckout.test_delivery_issue_requires_real_payment_and_does_not_move_money) ... ok
+test_details_from_invoice_and_one_debit (test_farmer_checkout.FarmerCheckout.test_details_from_invoice_and_one_debit) ... ok
+test_invalid_or_foreign_invoice (test_farmer_checkout.FarmerCheckout.test_invalid_or_foreign_invoice) ... ok
+test_invoice_lists_respect_scope_and_payment_status (test_farmer_checkout.FarmerCheckout.test_invoice_lists_respect_scope_and_payment_status) ... ok
+test_pending_deliveries_reserve_quantities_and_batches (test_farmer_checkout.FarmerCheckout.test_pending_deliveries_reserve_quantities_and_batches) ... ok
 test_concurrent_edits_and_replay_after_restart (test_lot_cases.LotCases.test_concurrent_edits_and_replay_after_restart) ... ok
 test_demo_scope_and_deadlines (test_lot_cases.LotCases.test_demo_scope_and_deadlines) ... ok
 test_double_click_bank_request_and_repeated_decision (test_lot_cases.LotCases.test_double_click_bank_request_and_repeated_decision) ... ok
@@ -88,6 +102,13 @@ test_match_rechecks_before_execution (test_review.Review.test_match_rechecks_bef
 test_match_scope_ambiguity_and_document_version (test_review.Review.test_match_scope_ambiguity_and_document_version) ... ok
 test_finish_and_export (test_revocation_demo.RevocationDemo.test_finish_and_export) ... ok
 test_step_resume_and_parent_isolation (test_revocation_demo.RevocationDemo.test_step_resume_and_parent_isolation) ... ok
+test_finish_only_selected_scenario (test_scenarios.ScenarioTests.test_finish_only_selected_scenario) ... ok
+test_only_six_numbers_create_checks (test_scenarios.ScenarioTests.test_only_six_numbers_create_checks) ... ok
+test_reopen_and_copy (test_scenarios.ScenarioTests.test_reopen_and_copy) ... ok
+test_invalid_unknown_and_supplier_access (test_supplier_check.SupplierCheck.test_invalid_unknown_and_supplier_access) ... ok
+test_payment_still_rechecks_identity_and_category (test_supplier_check.SupplierCheck.test_payment_still_rechecks_identity_and_category) ... ok
+test_reference_cannot_receive_money (test_supplier_check.SupplierCheck.test_reference_cannot_receive_money) ... ok
+test_scope_and_live_status (test_supplier_check.SupplierCheck.test_scope_and_live_status) ... ok
 test_control_demo_retains_relative_deadlines (test_system_time.InteractiveTime.test_control_demo_retains_relative_deadlines) ... ok
 test_deterministic_replay_and_live_copy (test_system_time.InteractiveTime.test_deterministic_replay_and_live_copy) ... ok
 test_expiry_between_preview_and_confirm_settles_once (test_system_time.InteractiveTime.test_expiry_between_preview_and_confirm_settles_once) ... ok
@@ -95,6 +116,6 @@ test_preview_confirmation_and_retry_across_midnight (test_system_time.Interactiv
 test_roles_and_activation (test_system_time.InteractiveTime.test_roles_and_activation) ... ok
 
 ----------------------------------------------------------------------
-Ran 95 tests in 2.325s
+Ran 116 tests in 2.304s
 
 OK

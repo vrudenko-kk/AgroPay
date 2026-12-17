@@ -5,6 +5,7 @@ import io
 from datetime import datetime, timedelta
 
 from .domain import categories, decimal, fmt, local, require, utc
+from .evidence import SOURCES as EVIDENCE_SOURCES, finding, latest
 from .lot_cases import follow_up, purchase, queue, request, validate_evidence
 from .reports import safe, signals
 
@@ -561,6 +562,26 @@ def monitor(s, role):
             shipment=payment["id"],
             invoice=payment["invoice"],
         )
+    for doc in [*s["docs"].values(), *s["pending"].values()]:
+        if doc["kind"] != "DELIVERY_ACCEPTED":
+            continue
+        ref = doc["id"]
+        entry = latest(s, ref)
+        mismatch = bool(entry.get("differences"))
+        if role != "bank" and not mismatch:
+            continue
+        # The details of third-party evidence are visible only to the bank.
+        source = "Документ третьей стороны"
+        if role == "bank" and entry:
+            source = EVIDENCE_SOURCES[entry["source"]] + " · " + entry["number"]
+        auto(
+            "evidence:" + ref, "Сверка поставки · " + ref,
+            doc["batch"] + " · " + s["catalog"][doc["item"]]["name"],
+            finding(entry), "Сверьте товар, партию и объём с независимым документом.",
+            "bank", source, "issue" if mismatch else "ok" if entry else "review",
+            group="internal", shipment=doc["payment"], invoice=doc["invoice"],
+            lot=purchase(s, doc), evidence=True,
+        )
     for t in s["tasks"].values():
         done = t["resolved"]
         auto(
@@ -581,7 +602,7 @@ def monitor(s, role):
             page="tasks" if role == "bank" else "report",
         )
     if role == "bank":
-        for i, (ids, item, why) in enumerate(signals(s)):
+        for i, (ids, item, why) in enumerate(signals(s, include_evidence=False)):
             auto(
                 "signal:" + str(i),
                 "Проверка закупки",
@@ -597,6 +618,7 @@ def monitor(s, role):
     order = list(STATES)
     return {
         "groups": GROUPS,
+        "evidence_sources": EVIDENCE_SOURCES if role == "bank" else {},
         "states": STATES,
         "outcomes": {**OUTCOMES, "assign": "Поручение банка"},
         "queue": queue(rows.values()),

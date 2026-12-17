@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 
 from .clock import display_history, live_target
 from .domain import decimal, require, uid, utc
+from .evidence import verify_delivery
 from .ledger import movements, reconcile
 from .monitor import record as record_check
 from .operations import change, document, task
@@ -16,7 +17,7 @@ ROLES = {
     k: r
     for r, cmds in {
         "farmer": "FARM_CHECK PAY REQUEST ASK_EXPENSE ACCEPT SIGN DELIVERY_ACCEPTED",
-        "bank": "BANK_CHECK CONFIG ADD_EXPENSE WITHDRAW ISSUE PROPOSE FREEZE UNFREEZE REVOKE_SUPPLIER ALLOW RESOLVE",
+        "bank": "BANK_CHECK VERIFY_DELIVERY CONFIG ADD_EXPENSE WITHDRAW ISSUE PROPOSE FREEZE UNFREEZE REVOKE_SUPPLIER ALLOW RESOLVE",
         "supplier": "INVOICE SUBMIT DELIVERY_CORRECTION REFUND",
         "system": "ACTIVATE EXPIRE RETURN_TO_BANK CLOSE SNAPSHOT",
     }.items()
@@ -60,6 +61,9 @@ def apply(s, c, audit, role, *, preview=False):
     k, status, p = c["kind"], s["status"], s["policy"]
     if k in ("FARM_CHECK", "BANK_CHECK"):
         return record_check(s, c, role)
+    if k == "VERIFY_DELIVERY":
+        require(status != "CLOSED", "INVALID_TRANSITION")
+        return verify_delivery(s, c)
     if k in ("PAY", "REFUND"):
         require(c.get("seller") and c.get("cat") and c.get("amount", 0) > 0)
         require(k != "PAY" or c.get("inn"))

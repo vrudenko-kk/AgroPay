@@ -151,6 +151,8 @@ async function run() {
     assert.equal(page.url(), url)
     assert.ok((await page.title()).includes('AgroPay'))
     await has('Цифровой кошелёк', 'h1')
+    assert.equal(await page.locator('body').evaluate(el => getComputedStyle(el).backgroundColor),
+      'rgb(241, 244, 237)')
     await go('analytics')
     await has('Карта расходов', 'h1')
     await go('home')

@@ -391,8 +391,46 @@ function checkHistoryEntry(r, h) {
   return `<div class="check-entry"><b>${label}</b><small>${roles[h.role]} · ${stamp(h.time)} МСК${due}</small>${transport}<p>${esc(h.note)}</p></div>`
 }
 
+// The bank enters a separate document. Never prefill its facts from the supplier's UPD.
+function evidenceDetails(r) {
+  const ref = r.lot.id
+  const doc = s.pending[ref] || s.docs[ref]
+  const records = s.delivery_checks?.[ref] || []
+  const sources = s.monitor.evidence_sources
+  const goods = Object.fromEntries(Object.entries(s.catalog).map(([id, g]) => [id, id + ' · ' + g.name]))
+  const history = records.length ? '<h3>История сверки</h3>' + [...records].reverse().map((entry) =>
+    '<div class="check-entry"><b>' + esc(sources[entry.source]) + ' · ' + esc(entry.number) +
+    '</b><small>' + stamp(entry.time) + ' МСК</small><p>' + esc(goods[entry.item] || entry.item) +
+    ' · ' + esc(entry.batch) + ' · ' + deliveryQuantity(entry.qty, entry.unit) + '</p>' +
+    (entry.differences.length ? '<b class="bad">Расхождение · ' + esc(entry.differences.join(', ')) + '</b>'
+      : '<b>Данные совпали</b>') + '</div>').join('') : ''
+  const input = bank && free && s.status !== 'CLOSED' ?
+    '<h3>Независимый документ</h3><small>Учебный реестр. Внесите сведения третьей стороны вручную. Для каждой партии укажите отдельный номер строки документа.</small>' +
+    form('VERIFY_DELIVERY', hidden('ref', ref) + hidden('revision', records.length) +
+      grid(select('Источник', 'source', { '': 'Выберите источник', ...sources }, '', 'required') +
+        field('Номер документа или строки', 'number', '', 'text', 'required maxlength="100"')) +
+      select('Товар по документу', 'item', { '': 'Выберите товар', ...goods }, '', 'required') +
+      field('Партия по документу', 'batch', '', 'text', 'required maxlength="100"') +
+      grid(field('Количество', 'qty', '', 'number', 'min="0.000001" step="any" required') +
+        select('Единица', 'unit', { '': 'Выберите единицу', ...units, [doc.unit]: units[doc.unit] || doc.unit }, '', 'required')),
+    'Сверить с УПД') : ''
+  const next = r.state === 'issue' ? note(s.pending[ref]
+    ? 'Приёмка приостановлена. Банк должен проверить документы и внести уточнённые сведения.'
+    : 'Поставка уже принята. Банку нужно проверить расхождение. Оплата и приёмка сохранены.', 'bad') : ''
+  modal(esc(r.title),
+    '<div class="check-intro">' + stateText(r) + '<strong>' + esc(r.fact) + '</strong></div>' +
+    facts([
+      ['Поставщик', name(doc.seller)],
+      ['Счёт', link(esc(doc.invoice), 'invoice', doc.invoice)],
+      ['Товар по УПД', esc(goods[doc.item])],
+      ['Партия', esc(doc.batch)],
+      ['Объём при отгрузке', deliveryQuantity(doc.qty, doc.unit)],
+    ]) + next + input + history)
+}
+
 function checkDetails(k) {
   const r = checkByKey(k)
+  if (r.evidence) return evidenceDetails(r)
   const mayEdit = free && r.manual && (r.owner === role || r.review)
   const log = r.history?.length
     ? '<h3>История проверки</h3>' +
@@ -666,7 +704,7 @@ function updateMetric(op) {
   syncCheckDate()
 }
 function shipmentChecks(id) {
-  const rows = controlRows().filter((r) => r.manual && r.shipment === id)
+  const rows = controlRows().filter((r) => (r.manual || r.evidence) && r.shipment === id)
   return rows.length
     ? '<h3>Мониторинг партии</h3>' +
         rows

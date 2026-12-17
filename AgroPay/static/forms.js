@@ -80,10 +80,13 @@ function invoice(id) {
   const { i, x, accepted, returned, events, pending, documents } = item
   const { issue, last } = item
   const history = events.filter((e) => ['PAY', 'REFUND', 'REQUEST', 'SUBMIT', 'ACCEPT',
-    'DELIVERY_ACCEPTED', 'DELIVERY_CORRECTION'].includes(e.kind))
+    'DELIVERY_ACCEPTED', 'DELIVERY_CORRECTION', 'VERIFY_DELIVERY'].includes(e.kind))
   const receiving = pending.map((d) => row([
     esc(d.id), esc(d.batch), deliveryQuantity(d.qty, d.unit), money(d.amount),
-    farmer && free && s.status !== 'CLOSED' ? link('Принять', 'accept', d.id) : 'У фермера',
+    farmer && free && s.status !== 'CLOSED'
+      ? checkByKey('evidence:' + d.id)?.state === 'issue'
+        ? link('Расхождение', 'check', 'evidence:' + d.id) : link('Принять', 'accept', d.id)
+      : 'У фермера',
   ]))
   const records = documents.map((d) => {
     const upd = d.kind === 'DELIVERY_ACCEPTED'
@@ -240,6 +243,14 @@ function restorePayment(old) {
   paymentBalance()
   paymentCategoryHint()
 }
+function paymentRemainder(e, preview = false) {
+  const limit = s.history.find(h => h.version === e.version)?.limits[e.cat]
+  const spent = e.spent_before?.[e.cat]
+  if (e.kind !== 'PAY' || e.code !== 'OK' || limit == null || spent == null) return ''
+  const left = limit - spent
+  return `<div class="limit-line"><span>${preview ? 'Останется' : 'Осталось'} по статье «${esc(cats[e.cat])}»
+    <small>${money(left)} − ${money(e.amount)}</small></span><strong>${money(left - e.amount)}</strong></div>`
+}
 function preview(e, b, invoices) {
   const found = !b.invoice && e.invoice
   booking = found ? { ...b, invoice: e.invoice, revision: e.revision, address: e.address } : b
@@ -265,12 +276,13 @@ function preview(e, b, invoices) {
       ['Сумма', money(e.amount)],
       !b.fromInvoice && ['Версия сметы', b.version],
     ]) +
-      (e.document && e.code !== 'INVOICE_FUTURE' ? lines(e.document.lines) : '') +
+      (canRequest ? invoiceGap(s.invoices[b.invoice]) :
+        e.document && e.code !== 'INVOICE_FUTURE' ? lines(e.document.lines) : '') +
       (e.code === 'OK'
         ? '<ul class="payment-checks">' + ['Поставщик допущен, реквизиты совпадают', 'Все товары соответствуют статье',
           'Сумма и строки счёта совпадают', 'Лимитов и цифровых рублей достаточно'].map((t) =>
             '<li>' + icon('Check') + t + '</li>').join('') + '</ul>' +
-          note('Условия соблюдены. После оплаты в кошельке останется <b>' + money(e.after) + '</b>', 'ok')
+          paymentRemainder(e, true) + note('Условия соблюдены. После оплаты в кошельке останется <b>' + money(e.after) + '</b>', 'ok')
         : note(esc(e.text) + '<small>' + esc(e.code) + '</small>', 'bad')) +
       '<small>Деньги не списаны. При подтверждении условия проверяются повторно.</small><footer>' +
       btn('Изменить', 'editPay') +
@@ -295,7 +307,7 @@ function eventDetails(e) {
         cats[e.cat] && ['Статья', catLabel(e.cat)],
         !payment && e.amount > 0 && ['Сумма', money(e.amount)],
         e.after != null && ['Остаток в кошельке', money(e.after)],
-      ]) + (e.document ? lines(e.document.lines) : '') + refusalPath(e) +
+      ]) + paymentRemainder(e) + (e.document ? lines(e.document.lines) : '') + refusalPath(e) +
       (e.original ? actions(link('Исходное решение', 'event', e.original)) : '') +
       (purchaseId ? '<footer>' + btn('Открыть закупку', 'invoice', 'Invoice', 'primary', purchaseId) + '</footer>' : ''))
   }
@@ -378,13 +390,19 @@ function request(v) {
     'Изменение сметы',
     (canBudget() ? btn('Добавить категорию', 'expense', 'Plus', 'link') : '') +
       form('REQUEST', hidden('version', p.version) +
-        grid(select('Приложить счёт', 'invoice', inv, v) + comment()), 'Направить в банк'),
+        select('Приложить счёт', 'invoice', inv, v) + '<div id="request-gap"></div>' + comment(), 'Направить в банк'),
   )
+  updateRequestGap()
   if (v && inv[v]) {
     const input = $('#sheet [name=note]')
     input.value = 'Прошу пересмотреть лимит по статье «' + cats[s.invoices[v].cat] + '»'
     input.focus()
   }
+}
+function updateRequestGap() {
+  const i = s.invoices[$('#sheet [name=invoice]').value]
+  $('#request-gap').innerHTML = i && i.cat in p.limits && i.amount > p.limits[i.cat] - s.spent[i.cat]
+    ? invoiceGap(i) : ''
 }
 function newLine() {
   return `<div class="line"><div class="row"><b class="line-caption"></b><b class="line-cost"></b></div>${grid(field('Артикул', 'item', '', 'text', 'required list="items" placeholder="Из каталога или новый"') + field('Единица', 'unit', '', 'text', 'required list="unit-options" placeholder="Код единицы"') + field('Количество', 'qty', 1, 'number', 'required min="0.000001" step="0.000001"') + amount('Цена за единицу, ₽', 'price', ''))}</div>`
@@ -475,7 +493,8 @@ function resolve(v) {
   modal(
     'Рассмотрение обращения',
     note(esc(t.reason)) +
-      (s.invoices[t.invoice] ? lines(s.invoices[t.invoice].lines) : '') +
+      (t.type === 'change' ? changeAction(t) :
+        s.invoices[t.invoice] ? lines(s.invoices[t.invoice].lines) : '') +
       (t.expense
         ? orderSummary(t.expense) +
           (canBudget() ? btn('Распределить лимит', 'expense', 'Plus', 'outline', t.id) : '')
@@ -488,10 +507,7 @@ function resolve(v) {
             : '') +
           field(t.expense ? 'Причина отказа' : 'Решение и основание', 'note'),
         t.expense ? 'Отклонить заявку' : 'Зафиксировать решение',
-      ) +
-      (t.type === 'change'
-        ? changeAction(t)
-        : ''),
+      ),
   )
 }
 
@@ -517,14 +533,34 @@ function purchaseBlock(i) {
   return ''
 }
 
-function invoiceGap(i) {
+function spendingDetail(keys) {
+  const entries = Object.values(s.paid).filter((x) => keys.includes(x.cat))
+  if (!entries.length) return ''
+  return '<details class="limit-detail"><summary>Какие платежи учтены</summary>' +
+    keys.map((k) => {
+      const items = entries.filter((x) => x.cat === k)
+      if (!items.length) return ''
+      return '<b>' + esc(cats[k]) + '</b>' + items.map((x) =>
+        '<div><span>' + esc(x.invoice) + ' · ' + name(x.seller) + '</span><b>' + money(x.amount) + '</b></div>' +
+        x.refunds.map(r => '<div><span>Возврат ' + esc(r.id) + '</span><b>−' + money(r.amount) + '</b></div>').join('')
+      ).join('') + '<div><span>Итого потрачено</span><b>' + money(s.spent[k]) + '</b></div>'
+    }).join('') + '<b>Весь аванс</b>' +
+    '<div><span>Выдано</span><b>' + money(p.amount) + '</b></div>' +
+    Object.entries(s.spent).filter(([,v]) => v).map(([k, v]) =>
+      '<div><span>' + esc(cats[k]) + '</span><b>−' + money(v) + '</b></div>').join('') +
+    '<div><span>Сейчас в кошельке</span><b>' + money(s.balance) + '</b></div></details>'
+}
+
+function invoiceGap(i, showHistory = true) {
   const left = p.limits[i.cat] - s.spent[i.cat]
-  return facts([
-    ['Счёт ' + esc(i.id), money(i.amount)],
-    ['Остаток кошелька', money(s.balance)],
-    ['Доступно · ' + esc(cats[i.cat]), money(left)],
-    ['Не хватает', '<b class="bad">' + money(i.amount - left) + '</b>'],
-  ])
+  const goods = i.lines.map(l => '<small>' + esc(s.catalog[l.item]?.name || l.item) + ' · ' +
+    esc(l.qty) + ' ' + esc(units[l.unit] || l.unit) + ' × ' + money(l.price) + '</small>').join('')
+  return `<div class="limit-invoice">
+    <div class="limit-line"><span><b>Счёт ${esc(i.id)}</b> · ${name(i.seller)}${goods}</span><strong>${money(i.amount)}</strong></div>
+    <div class="limit-line"><span>Остаток по статье «${esc(cats[i.cat])}»<small>Лимит ${money(p.limits[i.cat])} − потрачено ${money(s.spent[i.cat])}</small></span><b>${money(left)}</b></div>
+    ${left < i.amount ? `<div class="limit-line bad"><span>Не хватает<small>${money(i.amount)} − ${money(left)}</small></span><strong>${money(i.amount - left)}</strong></div>` : ''}
+    ${showHistory ? '<small>В целевом кошельке ' + money(s.balance) + '</small>' + spendingDetail([i.cat]) : ''}
+  </div>`
 }
 
 function refusalPath(e) {
@@ -541,12 +577,6 @@ function refusalPath(e) {
 function changeAction(t) {
   const i = s.invoices[t.invoice]
   const reason = purchaseBlock(i)
-  if (reason) return note(esc(reason))
+  if (reason) return (i ? lines(i.lines) : '') + note(esc(reason))
   return invoiceGap(i) + btn('Изменить смету', 'configure', 'SlidersHorizontal', 'primary', t.id)
-}
-
-function linkedInvoice() {
-  const t = s.tasks[s.proposal_task]
-  return t?.type === 'change' ? note('Счёт ' + esc(t.invoice) + ' · ' + money(s.invoices[t.invoice].amount) +
-      '. После подписи подтвердите платёж отдельно.') : ''
 }
