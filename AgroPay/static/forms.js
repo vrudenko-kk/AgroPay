@@ -208,7 +208,7 @@ function manualPay(k = '', old = null) {
       'PAY',
       select('Счёт поставщика', 'invoice', { '': 'Подобрать по реквизитам', ...choices }, k) +
         (i ? '<div class="payment-lines">' + lines(i.lines) + '</div>' :
-          '<small>Введите сумму и проверьте ИНН, чтобы заполнить реквизиты и статью расходов.</small>') +
+          '<small>Введите сумму, статью и код поставщика. Проверьте ИНН. Перед оплатой покажем подходящий неоплаченный счёт.</small>') +
         amount('Сумма платежа, ₽', 'amount', i ? i.amount / 100 : '') +
         '<div id="payment-available" class="order-summary" aria-live="polite"></div>' +
         '<h3>Реквизиты получателя</h3>' +
@@ -216,7 +216,7 @@ function manualPay(k = '', old = null) {
           paymentCategory(i?.cat) +
             field('Код поставщика', 'seller', i?.seller, 'text', 'required list="pay-sellers"') +
             '<datalist id="pay-sellers">' + options(sellers()) + '</datalist>' +
-            innInput(i?.inn) +
+            field('ИНН', 'inn', i?.inn) +
             field('Адрес получателя', 'address', v?.address || ''),
         ) +
         btn('Проверить ИНН', 'checkPayee', 'Search') + supplierResultBox +

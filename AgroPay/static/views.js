@@ -87,200 +87,200 @@ function farmerHome() {
     DRAFT: Date.parse(s.time) >= Date.parse(p.end)
       ? 'Срок истёк. Подписать договор и выдать аванс нельзя.'
       : s.signed ? 'Банк готовит выдачу аванса.' : 'Для выдачи аванса примите условия.',
-    ISSUED: 'Закупки откроются ' + stamp(p.start) + ' МСК.',
-    CLOSED: 'Закупки закрыты. Возвращено банку ' + money(s.returned) + '.',
-    FROZEN: 'Банк приостановил оплату. Срок аванса продолжает идти.',
-  }[s.status]
-  const recent = items.filter(({ x }) => x)
-    .sort((a, b) => Date.parse(b.x.time) - Date.parse(a.x.time)).slice(0, 4)
-  return title('Цифровой кошелёк', btn('Мои закупки', 'go', 'Invoice', 'outline', 'invoices') + advanceAction()) +
-    (inactive ? note(message || (s.hold ? 'Оплата приостановлена.' : states[s.status])) :
-      Date.parse(p.end) - Date.parse(s.time) <= 7 * 86400000 ? note('До конца срока меньше недели. Остаток к возврату ' + money(s.balance)) : '') +
-    walletCard(side) +
-    panel(section('Остаток по статьям', nextLink('Вся смета', 'go', 'terms')) +
-      Object.entries(cats).map(([k,t]) => {
-        const limit = p.limits[k], left = limit - s.spent[k]
-        return btn(catLabel(k,t) + '<span class="bar"><i class="cat-' + esc(k) + '" style="width:' +
-          (limit ? 100 * left / limit : 0) + '%"></i></span><b>' + money(left) + '</b>' + chevron,
-          'category', '', 'wallet-limit', k)
-      }).join(''), 'wallet-limits') +
-    panel(section('Последние закупки', nextLink('Все закупки', 'go', 'invoices')) +
-      (recent.map((m) => {
-        const { x } = m
-        return btn('<span>' + name(m.i.seller) + '<small>' + esc(cats[m.i.cat]) + ' · ' + stamp(x.time) +
-          '</small></span>' + status(m.label, m.tone) + '<b>' + money(x.amount) + '</b>' + chevron,
-          'invoice', '', 'wallet-purchase', x.invoice)
-      }).join('') || empty('После оплаты здесь появятся поставки и документы.')), 'wallet-history')
+  ISSUED: 'Закупки откроются ' + stamp(p.start) + ' МСК.',
+  CLOSED: 'Закупки закрыты. Возвращено банку ' + money(s.returned) + '.',
+  FROZEN: 'Банк приостановил оплату. Срок аванса продолжает идти.',
+}[s.status]
+const recent = items.filter(({ x }) => x)
+  .sort((a, b) => Date.parse(b.x.time) - Date.parse(a.x.time)).slice(0, 4)
+return title('Цифровой кошелёк', btn('Мои закупки', 'go', 'Invoice', 'outline', 'invoices') + advanceAction()) +
+  (inactive ? note(message || (s.hold ? 'Оплата приостановлена.' : states[s.status])) :
+    Date.parse(p.end) - Date.parse(s.time) <= 7 * 86400000 ? note('До конца срока меньше недели. Остаток к возврату ' + money(s.balance)) : '') +
+  walletCard(side) +
+  panel(section('Остаток по статьям', nextLink('Вся смета', 'go', 'terms')) +
+    Object.entries(cats).map(([k,t]) => {
+      const limit = p.limits[k], left = limit - s.spent[k]
+      return btn(catLabel(k,t) + '<span class="bar"><i class="cat-' + esc(k) + '" style="width:' +
+        (limit ? 100 * left / limit : 0) + '%"></i></span><b>' + money(left) + '</b>' + chevron,
+        'category', '', 'wallet-limit', k)
+    }).join(''), 'wallet-limits') +
+  panel(section('Последние закупки', nextLink('Все закупки', 'go', 'invoices')) +
+    (recent.map((m) => {
+      const { x } = m
+      return btn('<span>' + name(m.i.seller) + '<small>' + esc(cats[m.i.cat]) + ' · ' + stamp(x.time) +
+        '</small></span>' + status(m.label, m.tone) + '<b>' + money(x.amount) + '</b>' + chevron,
+        'invoice', '', 'wallet-purchase', x.invoice)
+    }).join('') || empty('После оплаты здесь появятся поставки и документы.')), 'wallet-history')
 }
 function fundingMonitor() {
-  const payments = Object.values(s.paid)
-  const gross = sum(payments.map((x) => x.amount))
-  const received = sum(Object.values(s.docs).filter((d) => d.kind === 'DELIVERY_ACCEPTED').map((d) => d.amount))
-  const returned = sum(payments.flatMap((x) => x.refunds.map((r) => r.amount)))
-  return section('Движение цифровых рублей', nextLink('Поставки без полной приёмки', 'purchases', 'unreceived')) +
-    summary([['Перечислено поставщикам', money(gross)], ['Принято до возвратов', money(received)],
-      ['Ожидает приёмки', money(gross - received)], ['Возвращено за товар', money(returned)]])
+const payments = Object.values(s.paid)
+const gross = sum(payments.map((x) => x.amount))
+const received = sum(Object.values(s.docs).filter((d) => d.kind === 'DELIVERY_ACCEPTED').map((d) => d.amount))
+const returned = sum(payments.flatMap((x) => x.refunds.map((r) => r.amount)))
+return section('Движение цифровых рублей', nextLink('Поставки без полной приёмки', 'purchases', 'unreceived')) +
+  summary([['Перечислено поставщикам', money(gross)], ['Принято до возвратов', money(received)],
+    ['Ожидает приёмки', money(gross - received)], ['Возвращено за товар', money(returned)]])
 }
 function home() {
-  if (farmer) return farmerHome()
-  const cta = advanceAction()
-  const active = s.status === 'ACTIVE',
-    draft = s.status === 'DRAFT'
-  const latest = s.events
-    .filter((e) => ['PAY', 'REFUND', 'RETURN_TO_BANK', 'ISSUE'].includes(e.kind))
-    .reverse()
-    .slice(0, 4)
-  const action = bank ? nextLink('К смете', 'go', 'terms') : nextLink('К отчёту', 'go', 'report')
-  const due = Object.values(s.paid).filter(
-    (x) =>
-      Date.parse(s.time) - Date.parse(x.time) > 30 * 86400000 &&
-      docs(x.id)
-        .filter((d) => d.kind === 'DELIVERY_ACCEPTED')
-        .reduce((a, d) => a + d.amount, 0) < x.amount,
-  )
-  const pending = Object.values(s.tasks).filter((t) => !t.resolved)
-  const warnings = [
-    draft && Date.parse(s.time) >= Date.parse(p.end)
-      ? 'Срок истёк. Подписать договор и выдать аванс нельзя.'
-      : draft
-      ? s.signed
-        ? 'Условия приняты. Банк может выдать аванс.'
-        : 'До выдачи фермер должен принять условия.'
-      : null,
-    s.hold ? 'Денежные операции приостановлены. Срок продолжает идти.' : null,
-    s.status === 'ISSUED' ? 'Начало закупок ' + stamp(p.start) + ' МСК.' : null,
-    active && Date.parse(p.end) - Date.parse(s.time) <= 7 * 86400000
-      ? 'До конца срока меньше недели. Текущий остаток к возврату ' + money(s.balance) + '.'
-      : null,
-    due.length
-      ? 'Больше 30 дней без полной приёмки · ' + due.length + link('К закупкам', 'purchases', 'transit')
-      : null,
-    pending.length
-      ? 'Открытых обращений · ' + pending.length + link('Посмотреть', 'go', 'tasks')
-      : null,
-    Object.keys(s.pending).length
-      ? 'Ожидают приёмки · ' + Object.keys(s.pending).length + link('К приёмке', 'purchases', 'accept')
-      : null,
-    s.proposal
-      ? 'На согласовании смета версии ' +
-        s.proposal.version +
-        nextLink('Сравнить условия', 'go', 'terms')
-      : null,
-    s.status === 'CLOSED' ? 'Банку перечислено ' + money(s.returned) + '. Закупки закрыты.' : null,
-  ]
-  return (
-    `<div class="row title">${heading()}${cta}</div>` +
-    walletCard() +
-    fundingMonitor() +
-    warnings
-      .filter(Boolean)
-      .map((x) => note(x))
-      .join('') +
-    overviewCharts() +
-    panel(section('Лимиты по статьям', addExpenseButton('link') + action) + limits()) +
-    panel(
-      section('Последние операции', nextLink('Весь журнал', 'go', 'journal')) +
-      table(
-        'Дата|Поставщик|Документ|Статус|>Сумма заявки|*',
-        latest.map((e) =>
-          row(
-            [
-              date(e.time, { day: '2-digit', month: 'short', year: 'numeric' }),
-              e.seller ? name(e.seller) : 'Банк',
-              e.invoice ? 'Счёт ' + esc(e.invoice) : kinds[e.kind],
-              verdict(e),
-              money(e.amount),
-              chevron,
-            ],
-            'event',
-            e.n,
-          ),
+if (farmer) return farmerHome()
+const cta = advanceAction()
+const active = s.status === 'ACTIVE',
+  draft = s.status === 'DRAFT'
+const latest = s.events
+  .filter((e) => ['PAY', 'REFUND', 'RETURN_TO_BANK', 'ISSUE'].includes(e.kind))
+  .reverse()
+  .slice(0, 4)
+const action = bank ? nextLink('К смете', 'go', 'terms') : nextLink('К отчёту', 'go', 'report')
+const due = Object.values(s.paid).filter(
+  (x) =>
+    Date.parse(s.time) - Date.parse(x.time) > 30 * 86400000 &&
+    docs(x.id)
+      .filter((d) => d.kind === 'DELIVERY_ACCEPTED')
+      .reduce((a, d) => a + d.amount, 0) < x.amount,
+)
+const pending = Object.values(s.tasks).filter((t) => !t.resolved)
+const warnings = [
+  draft && Date.parse(s.time) >= Date.parse(p.end)
+    ? 'Срок истёк. Подписать договор и выдать аванс нельзя.'
+    : draft
+    ? s.signed
+      ? 'Условия приняты. Банк может выдать аванс.'
+      : 'До выдачи фермер должен принять условия.'
+    : null,
+  s.hold ? 'Денежные операции приостановлены. Срок продолжает идти.' : null,
+  s.status === 'ISSUED' ? 'Начало закупок ' + stamp(p.start) + ' МСК.' : null,
+  active && Date.parse(p.end) - Date.parse(s.time) <= 7 * 86400000
+    ? 'До конца срока меньше недели. Текущий остаток к возврату ' + money(s.balance) + '.'
+    : null,
+  due.length
+    ? 'Больше 30 дней без полной приёмки · ' + due.length + link('К закупкам', 'purchases', 'transit')
+    : null,
+  pending.length
+    ? 'Открытых обращений · ' + pending.length + link('Посмотреть', 'go', 'tasks')
+    : null,
+  Object.keys(s.pending).length
+    ? 'Ожидают приёмки · ' + Object.keys(s.pending).length + link('К приёмке', 'purchases', 'accept')
+    : null,
+  s.proposal
+    ? 'На согласовании смета версии ' +
+      s.proposal.version +
+      nextLink('Сравнить условия', 'go', 'terms')
+    : null,
+  s.status === 'CLOSED' ? 'Банку перечислено ' + money(s.returned) + '. Закупки закрыты.' : null,
+]
+return (
+  `<div class="row title">${heading()}${cta}</div>` +
+  walletCard() +
+  fundingMonitor() +
+  warnings
+    .filter(Boolean)
+    .map((x) => note(x))
+    .join('') +
+  overviewCharts() +
+  panel(section('Лимиты по статьям', addExpenseButton('link') + action) + limits()) +
+  panel(
+    section('Последние операции', nextLink('Весь журнал', 'go', 'journal')) +
+    table(
+      'Дата|Поставщик|Документ|Статус|>Сумма заявки|*',
+      latest.map((e) =>
+        row(
+          [
+            date(e.time, { day: '2-digit', month: 'short', year: 'numeric' }),
+            e.seller ? name(e.seller) : 'Банк',
+            e.invoice ? 'Счёт ' + esc(e.invoice) : kinds[e.kind],
+            verdict(e),
+            money(e.amount),
+            chevron,
+          ],
+          'event',
+          e.n,
         ),
-        'recent',
-        'Здесь появятся выдача аванса и платежи.',
       ),
-    )
+      'recent',
+      'Здесь появятся выдача аванса и платежи.',
+    ),
   )
+)
 }
 // Derive the purchase stage from the same invoice, payment and documents in every role.
 function purchase(i) {
-  const x = paid(i.id)
-  const events = (s.events || []).filter((e) => e.invoice === i.id)
-  const pending = x ? Object.values(s.pending).filter((d) => d.payment === x.id) : []
-  const documents = x ? docs(x.id) : []
-  const accepted = sum(documents.filter((d) => d.kind === 'DELIVERY_ACCEPTED').map((d) => d.amount))
-  const returned = x ? sum(x.refunds.map((r) => r.amount)) : 0
-  const issue = Object.values(s.tasks || {}).find(
-    (t) => t.type === 'delivery' && t.invoice === i.id && !t.resolved,
-  )
-  const last = events.filter((e) => e.kind === 'PAY' && e.result === 'REJECTED').at(-1)
-  const check = !x && s.invoice_checks?.[i.id]
-  const result = { i, x, check, events, pending, documents, accepted, returned, issue, last }
-  const stage = (group, label, tone, action, text, value) => ({
-    ...result, group, label, tone, action, text, value,
-  })
-  if (!x) {
-    if (supplier) return stage('pay', 'Ожидает оплаты', 'wait')
-    const task = Object.values(s.tasks).find((t) => t.invoice === i.id && !t.resolved)
-    if (s.status !== 'ACTIVE' || s.hold)
-      return stage('issue', states[s.status], 'wait')
-    if (s.payable?.includes(i.id))
-      return stage('pay', 'Счёт проверен', 'ok', farmer && free && 'pay', 'Оплатить', i.id)
-    if (task && s.proposal_task === task.id)
-      return stage('issue', 'На согласовании', 'wait', 'go', 'К смете', 'terms')
-    if (task) return stage('issue', 'В банке', 'wait', 'go', 'К обращениям', 'tasks')
-    if ((check?.code || last?.code) === 'CATEGORY_LIMIT' && !purchaseBlock(i))
-      return stage('issue', 'Превышен лимит', 'bad', farmer && free && 'request', 'Изменить смету', i.id)
-    return stage('issue', check?.code === 'MANUAL_REVIEW' ? 'Нужна проверка банка' : check ? 'Условия не выполнены' : last ? 'Отказ в оплате' : 'Нужна проверка', 'bad')
-  }
-  if (pending.length)
-    return stage('accept', 'К приёмке', 'wait', farmer && free && s.status !== 'CLOSED' && pending.length === 1 && 'accept',
-      'Принять', pending[0].id)
-  const correction = documents.find((d) => d.kind === 'DELIVERY_CORRECTION' && !d.used)
-  if (correction)
-    return stage('issue', 'Ожидается возврат', 'wait',
-      free && (s.status === 'CLOSED' ? bank : supplier) && 'refund', 'Вернуть деньги', correction.id)
-  if (issue) return stage('issue', 'Проблема с поставкой', 'bad', 'go', 'К обращениям', 'tasks')
-  if (accepted === x.amount)
-    return stage('done', returned === x.amount ? 'Возвращено' : returned ? 'Частичный возврат' : 'Получено', 'ok')
-  const overdue = Date.parse(s.time) - Date.parse(x.time) > 30 * 86400000
-  return stage('transit', accepted ? 'Принято частично' : overdue ? 'Более 30 дней' : 'Ожидается поставка',
-    overdue ? 'bad' : 'wait', free && supplier && s.status !== 'CLOSED' && 'submitDoc', 'Передать УПД', x.id)
+const x = paid(i.id)
+const events = (s.events || []).filter((e) => e.invoice === i.id)
+const pending = x ? Object.values(s.pending).filter((d) => d.payment === x.id) : []
+const documents = x ? docs(x.id) : []
+const accepted = sum(documents.filter((d) => d.kind === 'DELIVERY_ACCEPTED').map((d) => d.amount))
+const returned = x ? sum(x.refunds.map((r) => r.amount)) : 0
+const issue = Object.values(s.tasks || {}).find(
+  (t) => t.type === 'delivery' && t.invoice === i.id && !t.resolved,
+)
+const last = events.filter((e) => e.kind === 'PAY' && e.result === 'REJECTED').at(-1)
+const check = !x && s.invoice_checks?.[i.id]
+const result = { i, x, check, events, pending, documents, accepted, returned, issue, last }
+const stage = (group, label, tone, action, text, value) => ({
+  ...result, group, label, tone, action, text, value,
+})
+if (!x) {
+  if (supplier) return stage('pay', 'Ожидает оплаты', 'wait')
+  const task = Object.values(s.tasks).find((t) => t.invoice === i.id && !t.resolved)
+  if (s.status !== 'ACTIVE' || s.hold)
+    return stage('issue', states[s.status], 'wait')
+  if (s.payable?.includes(i.id))
+    return stage('pay', 'Счёт проверен', 'ok', farmer && free && 'pay', 'Оплатить', i.id)
+  if (task && s.proposal_task === task.id)
+    return stage('issue', 'На согласовании', 'wait', 'go', 'К смете', 'terms')
+  if (task) return stage('issue', 'В банке', 'wait', 'go', 'К обращениям', 'tasks')
+  if ((check?.code || last?.code) === 'CATEGORY_LIMIT' && !purchaseBlock(i))
+    return stage('issue', 'Превышен лимит', 'bad', farmer && free && 'request', 'Изменить смету', i.id)
+  return stage('issue', check?.code === 'MANUAL_REVIEW' ? 'Нужна проверка банка' : check ? 'Условия не выполнены' : last ? 'Отказ в оплате' : 'Нужна проверка', 'bad')
+}
+if (pending.length)
+  return stage('accept', 'К приёмке', 'wait', farmer && free && s.status !== 'CLOSED' && pending.length === 1 && 'accept',
+    'Принять', pending[0].id)
+const correction = documents.find((d) => d.kind === 'DELIVERY_CORRECTION' && !d.used)
+if (correction)
+  return stage('issue', 'Ожидается возврат', 'wait',
+    free && (s.status === 'CLOSED' ? bank : supplier) && 'refund', 'Вернуть деньги', correction.id)
+if (issue) return stage('issue', 'Проблема с поставкой', 'bad', 'go', 'К обращениям', 'tasks')
+if (accepted === x.amount)
+  return stage('done', returned === x.amount ? 'Возвращено' : returned ? 'Частичный возврат' : 'Получено', 'ok')
+const overdue = Date.parse(s.time) - Date.parse(x.time) > 30 * 86400000
+return stage('transit', accepted ? 'Принято частично' : overdue ? 'Более 30 дней' : 'Ожидается поставка',
+  overdue ? 'bad' : 'wait', free && supplier && s.status !== 'CLOSED' && 'submitDoc', 'Передать УПД', x.id)
 }
 
 function purchaseAction(item, detail = false) {
-  if (item.action)
-    return btn(item.text, item.action, '', detail ? 'primary' : 'link', item.value)
-  return detail ? '' : link('Подробнее', 'invoice', item.i.id)
+if (item.action)
+  return btn(item.text, item.action, '', detail ? 'primary' : 'link', item.value)
+return detail ? '' : link('Подробнее', 'invoice', item.i.id)
 }
 
 function invoices() {
-  const matching = Object.values(s.invoices).reverse()
-    .filter((i) => (!filters.seller || i.seller === filters.seller) && (!filters.cat || i.cat === filters.cat))
-    .map(purchase)
-    .filter(({ i, x, documents, pending }) =>
-      matchesQuery(i.id, name(i.seller), x?.id || '', ...i.lines.flatMap((l) => [l.item, s.catalog[l.item]?.name]),
-        ...[...documents, ...pending].flatMap((d) => [d.id, d.batch])))
-  const groups = [
-    ['', 'Все'], ['pay', supplier ? 'Ждут оплаты' : 'К оплате'], ['transit', supplier ? 'К отгрузке' : 'В пути'], ['accept', supplier ? 'У фермера' : 'К приёмке'],
-    ['done', 'Завершены'], ['issue', 'Требуют внимания'],
-  ]
-  if (supplier) groups.push(['refund', 'Возвраты'])
-  const stage = filters.stage || ''
-  if (bank) groups.push(['unreceived', 'Без полной приёмки'])
-  if (stage === 'limit') groups.push(['limit', 'Не хватает лимита'])
-  const inGroup = (m, key) => {
-    if (key === 'unreceived') return m.x && m.accepted < m.x.amount
-    if (key === 'refund') return m.returned > 0 || m.documents.some((d) => d.kind === 'DELIVERY_CORRECTION')
-    if (key === 'limit') return m.label === 'Превышен лимит'
-    return !key || m.group === key
-  }
-  const tabs = filterTabs('invoiceFilter', 'Этап закупки', stage, groups.map(([key, label]) =>
-    [key, label, matching.filter((m) => inGroup(m, key)).length]))
-  const priority = { accept: 0, pay: 1, issue: 2, transit: 3, done: 4 }
-  const list = matching.filter((m) => inGroup(m, stage))
-    .sort((a, b) => priority[a.group] - priority[b.group])
-  const canCreate = free && (supplier ? s.status !== 'CLOSED' : farmer && s.status === 'ACTIVE' && !s.hold)
+const matching = Object.values(s.invoices).reverse()
+  .filter((i) => (!filters.seller || i.seller === filters.seller) && (!filters.cat || i.cat === filters.cat))
+  .map(purchase)
+  .filter(({ i, x, documents, pending }) =>
+    matchesQuery(i.id, name(i.seller), x?.id || '', ...i.lines.flatMap((l) => [l.item, s.catalog[l.item]?.name]),
+      ...[...documents, ...pending].flatMap((d) => [d.id, d.batch])))
+const groups = [
+  ['', 'Все'], ['pay', supplier ? 'Ждут оплаты' : 'К оплате'], ['transit', supplier ? 'К отгрузке' : 'В пути'], ['accept', supplier ? 'У фермера' : 'К приёмке'],
+  ['done', 'Завершены'], ['issue', 'Требуют внимания'],
+]
+if (supplier) groups.push(['refund', 'Возвраты'])
+const stage = filters.stage || ''
+if (bank) groups.push(['unreceived', 'Без полной приёмки'])
+if (stage === 'limit') groups.push(['limit', 'Не хватает лимита'])
+const inGroup = (m, key) => {
+  if (key === 'unreceived') return m.x && m.accepted < m.x.amount
+  if (key === 'refund') return m.returned > 0 || m.documents.some((d) => d.kind === 'DELIVERY_CORRECTION')
+  if (key === 'limit') return m.label === 'Превышен лимит'
+  return !key || m.group === key
+}
+const tabs = filterTabs('invoiceFilter', 'Этап закупки', stage, groups.map(([key, label]) =>
+  [key, label, matching.filter((m) => inGroup(m, key)).length]))
+const priority = { accept: 0, pay: 1, issue: 2, transit: 3, done: 4 }
+const list = matching.filter((m) => inGroup(m, stage))
+  .sort((a, b) => priority[a.group] - priority[b.group])
+const canCreate = free && (supplier ? s.status !== 'CLOSED' : farmer && s.status === 'ACTIVE' && !s.hold)
   return title(supplier ? 'Заказы и отгрузки' : 'Закупки', (supplier ? '' : checkInnButton()) + (canCreate
     ? btn(supplier ? 'Выставить счёт' : 'Оплатить счёт', supplier ? 'invoiceNew' : 'pay', 'Plus', 'primary')
     : '')) + panel(
