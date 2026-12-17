@@ -508,10 +508,10 @@ main .budget-card .bar i { background: var(--cat); }
 }
 .scene > svg { position: absolute; inset: 0; width: 100%; height: 100%; stroke: none; }
 .scene .landmark { left: auto; right: 4%; width: 42%; height: 83%; }
-.scenario-card:nth-child(5) .scene::before { top: 33%; height: 50%; }
-.scenario-card:nth-child(7) .scene { --ink: #468394; }
-.scenario-card:nth-child(7) .scene::before { background: white; }
-.scenario-card:nth-child(9) .scene { --ink: #287660; }
+.scenario-card:nth-child(4) .scene::before { top: 33%; height: 50%; }
+.scenario-card:nth-child(6) .scene { --ink: #468394; }
+.scenario-card:nth-child(6) .scene::before { background: white; }
+.card-grid .scenario-card.current { border-color: var(--green); }
 .scene .badge-icon {
   position: absolute;
   left: 20px;
@@ -539,7 +539,8 @@ main .budget-card .bar i { background: var(--cat); }
   letter-spacing: -.025em;
 }
 .scenario-text > span, .scenario-text small { font-size: 12px; color: var(--muted); }
-.scenario-text > span { margin-top: auto; }
+.scenario-text > span { font-size: 14px; line-height: 1.45; }
+.scenario-text b svg { flex: none; }
 .scenario-progress {
   margin: 8px 0 0;
   display: block;
@@ -727,9 +728,11 @@ main .quote-panel { margin-top: 0; }
   .expense-map .cal-details .cal-head h2 { font-size: 16px; }
   .map-heading .map-balance { max-width: 39%; }
   .cal-donut { width: 185px; }
-  .scenarios { grid-template-columns: 1fr; }
-  .scene { height: 72px; }
-  .scene .badge-icon { top: 12px; }
+  .scenarios { grid-template-columns: 1fr; gap: 8px; }
+  .scenario-card .scene { display: none; }
+  .scenario-text { padding: 11px 14px; }
+  .scenario-text b { margin: 3px 0; }
+  .scenario-text > span { font-size: 13px; }
 }
 @media (max-width: 460px) {
   :root { --pad: 12px; --gap: 12px; }

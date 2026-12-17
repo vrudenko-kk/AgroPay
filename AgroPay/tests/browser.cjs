@@ -32,7 +32,14 @@ async function localDateTime(page, hours) {
   return value.replace(/(T\d{2}:\d{2}):00$/, '$1')
 }
 
-module.exports = { navigate, expectDecision, localDateTime }
+async function season(page, variant) {
+  await navigate(page, 'runs')
+  await page.locator('[data-act=seasonMenu]').click()
+  await page.locator(`dialog [data-act=season][data-value="${variant}"]`).click()
+  await page.locator('body:not(.busy) main[data-page=demo]').waitFor()
+}
+
+module.exports = { navigate, expectDecision, localDateTime, season }
 
 async function run() {
   const out = process.argv[2] || '../screenshots'
@@ -204,14 +211,20 @@ async function run() {
       3: ['CATEGORY_LIMIT'],
       4: ['OK_EXPIRE', 'EXPIRED', 'OK_RETURN', 'OK_CLOSE'],
       5: ['OK_REVOKE', 'SUPPLIER_REVOKED'],
-      6: ['OK_FREEZE', 'FROZEN', 'OK_UNFREEZE', 'OK'],
-      7: ['OK_SNAPSHOT', 'OK_REFUND', 'REFUND_EXCEEDS_ORIGINAL', 'OK_EXPIRE', 'OK_RETURN', 'OK_CLOSE'],
+      6: ['OK_FREEZE', 'FROZEN'],
+      refund: ['OK_SNAPSHOT', 'OK_REFUND', 'REFUND_EXCEEDS_ORIGINAL', 'OK_EXPIRE', 'OK_RETURN', 'OK_CLOSE'],
     })) {
-      await go('demo')
-      await act('scenario', num)
+      if (num === 'refund') await season(page, 'refund')
+      else {
+        await go('demo')
+        assert.equal(await page.title(), 'AgroPay · Сценарии')
+        assert.equal(await page.locator('.scenario-card').count(), 6)
+        await act('scenario', num)
+        assert.equal(await page.locator('.demo-result').count(), 0)
+        await has('0 из ' + codes.length, 'main .section')
+      }
       if (num === '5') {
-        await has('05 · P001 → INV-P002', '.scenario-card[data-value="5"]')
-        await has('Отзыв допуска · 0 из 2')
+        await has('Отзыв допуска после оплаты · 0 из 2')
         await has('P001', 'main .summary')
       }
       for (const code of codes) {
@@ -226,12 +239,17 @@ async function run() {
           await has('INV-P002', code === 'OK_REVOKE' ? '.demo-next' : '.demo-result dl')
         }
       }
+      assert.equal(await page.locator('[data-act=step], [data-act=finish]').count(), 0)
+      if (num === '6') {
+        await has('Кошелёк заморожен', '.demo-next')
+        await has('339 500', '.demo-result')
+      }
       console.log('scenario', num, codes)
-      if (num === '4' || num === '7') {
+      if (num === '4' || num === 'refund') {
         await download('comparison', num === '4' ? 'T020' : 'R002')
         await go('report')
         await has(num === '4' ? '141 500' : '158 100')
-        if (num === '7') {
+        if (num === 'refund') {
           await has('Корректировка · KUPD-R001')
           await has('−200 л · −16 600 ₽')
           await has('3 800 л')
@@ -239,8 +257,7 @@ async function run() {
         await shot(num === '4' ? '13-main' : '14-refund')
       }
     }
-    await go('demo')
-    await act('scenario', '0')
+    await season(page, 'main')
     await act('finish')
     await has('Прогон завершён')
     await go('runs')

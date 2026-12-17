@@ -23,6 +23,17 @@ ROLES = {
     for k in cmds.split()
 }
 
+# Inclusive stream positions. Preparation is replayed but is not part of the check.
+# Number 5 uses the separate REVOKE stream after the first accepted payment.
+SCENARIOS = {
+    1: (4, 4),
+    2: (5, 5),
+    3: (21, 21),
+    4: (33, 36),
+    5: (1, 2),
+    6: (26, 27),
+}
+
 
 def hide_invoice(event):
     # Preserve the decision and key while withholding invoice-derived details.
@@ -369,18 +380,23 @@ class Engine:
 
         return self.run(rid, view)
 
-    def create(self, mode="FREE", parent=None, active=False, *, clock=None):
+    def create(self, mode="FREE", parent=None, active=False, *, clock=None, scenario=None):
         start = dict(self.data.initial, signed=mode != "FREE" or active)
-        rid = self.store.create(start, parent, mode)
+        rid = self.store.create(start, parent, mode, scenario=scenario)
         if active:
             self.execute(rid, {"kind": "ISSUE"}, "bank", clock=clock)
             if not clock:
                 self.tick(rid, start["policy"]["start"])
         return rid
 
-    def scenario_stream(self, mode):
+    def scenario_stream(self, mode, number=None):
         if mode != "REVOKE":
-            return self.data.stream.get(mode, {})
+            stream = self.data.stream.get(mode, {})
+            if number is None:
+                return stream
+            # Keep the original sequence numbers used by the ledger and exports.
+            end = SCENARIOS[number][1]
+            return {n: cmd for n, cmd in stream.items() if n <= end}
         # Fork after P001. Bring the bank order forward, but keep the next
         # invoice and its original date. The reference MAIN stream is immutable.
         main = self.data.stream["MAIN"]
@@ -395,7 +411,7 @@ class Engine:
     def step(self, rid, until=None, through=None):
         def play(r):
             case = r.s["mode"]
-            stream = self.scenario_stream(case)
+            stream = self.scenario_stream(case, r.s.get("scenario"))
             require(stream and r.s["step"] < len(stream), "Прогон завершён")
 
             def send(cmd, n=0):
@@ -404,7 +420,9 @@ class Engine:
                 if c["kind"] not in ("ACTIVATE", "EXPIRE", "RETURN_TO_BANK", "CLOSE"):
                     r.advance(c["time"], False)
                 r.s["time"] = c["time"]
-                if c["kind"] in ("FREEZE", "UNFREEZE", "REVOKE_SUPPLIER"):
+                if c["kind"] == "FREEZE" and r.s.get("scenario") == 6:
+                    c["note"] = "Подозрение в мошенничестве"
+                elif c["kind"] in ("FREEZE", "UNFREEZE", "REVOKE_SUPPLIER"):
                     c["note"] = "Распоряжение банка · " + c["id"]
                 role = ROLES[c["kind"]]
                 actor = (
@@ -512,19 +530,22 @@ class Engine:
         return rid
 
     def scenario(self, number):
+        require(number in SCENARIOS or number in (0, 7, 8), "Неизвестный сценарий")
+        if number in SCENARIOS and number != 5:
+            rid = self.create("MAIN", scenario=number)
+            self.step(rid, SCENARIOS[number][0] - 1)
+            return rid
         rid = self.create("MAIN")
         if number == 5:
-            self.step(rid, 4)
-            return self.create("REVOKE", rid)
+            self.step(rid, SCENARIOS[1][1])
+            return self.create("REVOKE", rid, scenario=number)
         if number == 7:
             boundary = next(
                 n for n, c in self.data.stream["MAIN"].items() if c.kind == "EXPIRE"
             )
             self.step(rid, boundary - 1, self.data.stream["REFUND"][1].time)
             return self.create("REFUND", rid)
-        start = {0: 1, 1: 4, 2: 5, 3: 21, 4: 33, 6: 26, 8: 26}[number]
-        if start > 1:
-            self.step(rid, start - 1)
         if number == 8:
+            self.step(rid, 25)
             return self.create(parent=rid)
         return rid

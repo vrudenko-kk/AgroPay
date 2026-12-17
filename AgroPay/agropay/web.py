@@ -12,7 +12,7 @@ from .analytics import basket
 from .clock import system_time
 from .defense import browser_page
 from .domain import BANK, categories, cents, decimal, require, utc
-from .engine import ROLES, Engine, hide_invoice
+from .engine import ROLES, SCENARIOS, Engine, hide_invoice
 from .export_report import report_csv, report_xlsx
 from .import_csv import Fixture
 from .monitor import export_checks, monitor
@@ -326,7 +326,15 @@ class App:
             if action == "monitor_demo":
                 rid = e.control_demo()
             elif action == "scenario":
-                rid = e.scenario(int(b["number"]))
+                number = b.get("number")
+                require(
+                    type(number) is int and number in SCENARIOS,
+                    "Выберите сценарий от 1 до 6",
+                )
+                rid = e.scenario(number)
+            elif action == "season":
+                require(b["variant"] in ("main", "refund"))
+                rid = e.scenario(7 if b["variant"] == "refund" else 0)
             elif action == "new":
                 require(b["type"] in ("draft", "active", "copy"))
                 rid = e.create(
@@ -360,7 +368,7 @@ class App:
         if role != "supplier":
             runs = e.store.runs()
             if s["mode"] != "FREE":
-                cmd = e.scenario_stream(s["mode"]).get(s["step"] + 1)
+                cmd = e.scenario_stream(s["mode"], s.get("scenario")).get(s["step"] + 1)
                 nxt = cmd.payload() if cmd else None
         return encode(
             {
@@ -376,6 +384,7 @@ class App:
                 "role": role,
                 "actor": actor,
                 "runs": runs,
+                "scenarios": SCENARIOS if role != "supplier" else {},
                 "next": nxt,
                 "event": event,
             }

@@ -398,6 +398,13 @@ function act(a, v, trigger) {
       return api({ action: 'new', type: v }, v === 'copy' && page === 'invoices' ? 'invoices' : 'home')
     case 'open':
       return api({ action: 'open', value: v }, 'home')
+    case 'seasonMenu':
+      return modal('Контрольный прогон',
+        '<p>Выберите данные для сверки. Текущий запуск сохранится.</p>' +
+        actions(btn('Весь сезон', 'season', 'Wheat', 'outline', 'main') +
+          btn('С возвратом топлива', 'season', 'Fuel', 'outline', 'refund')))
+    case 'season':
+      return api({ action: 'season', variant: v }, 'demo')
     case 'scenario':
       return api({ action: 'scenario', number: +v }, 'demo')
     case 'step':

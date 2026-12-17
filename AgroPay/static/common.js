@@ -6,7 +6,7 @@ const catLabel = (k, t = cats[k]) =>
 const roles = { farmer: 'Фермер', bank: 'Банк', supplier: 'Поставщик', system: 'Система' }
 const modes = {
   FREE: 'Свободный режим',
-  MAIN: 'Основной сценарий',
+  MAIN: 'Весь сезон',
   REVOKE: 'Отзыв допуска',
   REFUND: 'Возврат товара',
 }
@@ -65,9 +65,10 @@ const pages = {
   journal: ['Journal', 'Журнал'],
   analytics: ['Insights', 'Аналитика'],
   report: ['Report', 'Отчёт'],
-  demo: ['Demo', 'Демонстрация'],
+  demo: ['Demo', 'Сценарии'],
   runs: ['Runs', 'Запуски'],
 }
+const entryView = new URLSearchParams(location.search).get('view')
 let state,
   s,
   p,
@@ -76,7 +77,7 @@ let state,
   bank,
   farmer,
   supplier,
-  page = ['invoices', 'analytics'].find((key) => key === new URLSearchParams(location.search).get('view')) || 'home',
+  page = entryView === 'scenarios' ? 'demo' : ['invoices', 'analytics'].includes(entryView) ? entryView : 'home',
   filters = {},
   last,
   booking
@@ -181,7 +182,7 @@ function navigationGroups() {
   if (farmer) return [
     ['Главная', ['home']], purchases, ['Смета', ['terms', 'tasks']],
     ['Мониторинг', ['monitor']],
-    ['Журнал', ['journal', 'analytics', 'report']], ['Демо', ['demo', 'runs']],
+    ['Журнал', ['journal', 'analytics', 'report']], [pages.demo[1], ['demo', 'runs']],
   ]
   return [
     ['Финансирование', ['home']],
@@ -189,7 +190,7 @@ function navigationGroups() {
     ['Согласования', ['tasks', 'terms']],
     ['Мониторинг', bank ? ['monitor', 'journal', 'registry'] : ['monitor', 'journal']],
     ['Аналитика', ['analytics', 'report']],
-    ['Демо', ['demo', 'runs']],
+    [pages.demo[1], ['demo', 'runs']],
   ]
 }
 const allowedPages = () => navigationGroups().flatMap(([, keys]) => keys)
@@ -219,7 +220,7 @@ function layout(content) {
   const farm = supplier
     ? `<span class="org inline">${company}</span>`
     : btn(company + icon('ChevronDown'), 'conditions', '', 'org')
-  const mode = icon('Play') + modes[s.mode]
+  const mode = icon('Play') + (s.scenario ? 'Сценарий ' + scenarioNo(s.scenario) : modes[s.mode])
   const logo = '<img class="app-icon" src="/static/favicon.svg" alt=""><span class="wordmark">Agro<span>Pay</span></span>'
   return `<aside id="sidebar" class="${bank ? 'bank-nav' : ''}">
    <div class="rail-head">
@@ -235,7 +236,7 @@ function layout(content) {
  ${btn('<span>' + esc(who) + '<small>Учебный симулятор</small></span>' + icon('ChevronDown'), 'role', '', 'mobile role')}
  ${supplier ? '' : monitorShortcut(alert)}
  ${supplier ? `<span class="mode inline">${mode}</span>` : btn(mode + icon('ChevronDown'), 'go', '', 'mode', 'runs')}</header>
- ${!free && !supplier && page !== 'demo' && page !== 'runs' ? note('Просмотр сценария · шаг ' + s.step + ' ' + link('К шагам', 'go', 'demo') + link('Свободная копия', 'new', 'copy')) : ''}
+ ${!free && !supplier && page !== 'demo' && page !== 'runs' ? note(runProgress(s).label + ' ' + link('К шагам', 'go', 'demo') + link('Свободная копия', 'new', 'copy')) : ''}
  ${s.audit?.errors.length ? note('Сверка остановлена. ' + esc(s.audit.errors.join(' · ')), 'bad') : ''}
  ${tabs}${content}</main>`
 }

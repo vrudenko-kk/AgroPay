@@ -1,7 +1,7 @@
 // Use a disposable database. These checks create isolated runs and a payment.
 const { chromium, webkit } = require('playwright')
 const assert = require('node:assert/strict')
-const { navigate } = require('./browser.cjs')
+const { navigate, season } = require('./browser.cjs')
 const fs = require('node:fs')
 const out = process.argv[2] || '../screenshots'
 const url = 'http://127.0.0.1:' + (process.argv[3] || 8025) + '/'
@@ -215,7 +215,7 @@ const engine = process.argv[4] === 'webkit' ? webkit : chromium
     await map()
     assert.equal(await page.locator('[data-act=pay]').count(), 0)
     await act('go', 'demo')
-    await act('scenario', '7')
+    await season(page, 'refund')
     await act('finish')
     await map()
     await has('.cal-donut', '1 558 500')

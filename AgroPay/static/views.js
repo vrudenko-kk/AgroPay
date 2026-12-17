@@ -618,27 +618,32 @@ function report() {
     note('Расчёт по авансу не подтверждает погашение кредита.')
   )
 }
-// Measure each example against the actual events in the current stream.
-const scenarios = [
-  ['С начала сезона', 'Wheat', 'MAIN'],
-  ['Оплата семян', 'CreditCard', 'P001', ['P001']],
-  ['Поставщик без допуска', 'Store', 'T002', ['T002']],
-  ['Превышение лимита статьи', 'Budget', 'T014', ['T014']],
-  ['Истечение срока и закрытие', 'Clock', 'T020', ['E-MAIN-EXP', 'T020', 'E-MAIN-BANK', 'E-MAIN-CLOSE']],
-  ['Отзыв допуска D01', 'Watch', 'P001 → INV-P002'],
-  ['Заморозка и повторная заявка', 'Snowflake', 'T017 · P007', ['E-FREEZE', 'T017', 'E-UNFREEZE', 'P007']],
-  ['Возврат части топлива', 'Fuel', 'REFUND · R001 · R002'],
-  ['Мониторинг и просрочки', 'Monitor', 'ГОСТ и документы · отдельная копия'],
-]
-const stepCount = (mode) => ({ MAIN: 36, REVOKE: 2, REFUND: 6 }[mode] || 0)
+// The server keeps absolute stream positions, while each check starts at zero in the UI.
+const scenarios = {
+  1: ['Оплата семян', 'CreditCard', 'Продавец допущен банком. Сумма в пределах лимита.'],
+  2: ['Поставщик без допуска', 'Store', 'Банк ещё не включил продавца в список допущенных.'],
+  3: ['Превышение лимита статьи', 'Budget', 'Сумма счёта больше остатка на удобрения.'],
+  4: ['Истечение срока аванса', 'Clock', 'AgroPay возвращает остаток банку и формирует отчёт.'],
+  5: ['Отзыв допуска после оплаты', 'Watch', 'Банк исключает продавца после первой покупки.'],
+  6: ['Заморозка кошелька', 'Snowflake', 'Банк блокирует операции по подозрению в мошенничестве.'],
+}
+const scenarioNo = (number) => String(number).padStart(2, '0')
+function runProgress(run) {
+  const number = run.scenario
+  const [first, last] = state.scenarios?.[number] || [1, { MAIN: 36, REVOKE: 2, REFUND: 6 }[run.mode] || 0]
+  const done = run.step - first + 1, total = last - first + 1
+  const name = number ? scenarioNo(number) + ' · ' + scenarios[number][0] : modes[run.mode]
+  return { done, total, name, label: name + ' · ' + done + ' из ' + total }
+}
 const stepBar = (step, total) =>
   `<progress class="scenario-progress" aria-label="Выполненные шаги" value="${step}" max="${total}"></progress>`
 function scenarioCards() {
-  const passed = new Set(s.events.filter((e) => e.sequence && e.case === s.mode).map((e) => e.id))
-  return `<div class="card-grid scenarios">${scenarios.map(([title, symbol, ids, steps], i) => {
-    const checks = i === 8, mode = i === 5 ? 'REVOKE' : i === 7 ? 'REFUND' : 'MAIN'
-    const total = steps?.length || stepCount(mode)
-    const done = s.mode !== mode ? 0 : steps ? steps.filter((id) => passed.has(id)).length : s.step
+  return `<div class="card-grid scenarios">${Object.entries(scenarios).map(([number, [title, symbol, description]]) => {
+    const current = s.scenario === Number(number)
+    const [first, last] = state.scenarios[number]
+    const total = last - first + 1
+    const count = current ? 'Пройдено ' + runProgress(s).done + ' из ' + total
+      : total === 1 ? '1 шаг' : total + ' шага'
     const art = `<span class="scene" aria-hidden="true">
       <svg viewBox="0 0 320 94" preserveAspectRatio="none">
         <path d="M0 67Q90 7 202 51T340 28V94H0Z" fill="currentColor" opacity=".16"/>
@@ -648,10 +653,10 @@ function scenarioCards() {
       </svg>
       <svg class="landmark"><use href="/static/scenes.svg#${symbol}"/></svg>${badgeIcon(symbol)}
     </span>`
-    return btn(art + `<span class="scenario-text"><small>0${i} · ${esc(ids)}</small><b>${title}${chevron}</b>
-      ${checks ? '<span>Открыть пример</span>' :
-        `<span>${s.mode === mode ? 'Пройдено ' + done + ' из ' + total : 'Шагов в сценарии · ' + total}</span>
-        ${stepBar(done, total)}`}</span>`, checks ? 'controlDemo' : 'scenario', '', 'scenario-card', checks ? '' : i)
+    return btn(art + `<span class="scenario-text">
+      <small>Сценарий ${scenarioNo(number)} · ${count}</small>
+      <b>${title}${chevron}</b><span>${description}</span></span>`,
+      'scenario', '', 'scenario-card' + (current ? ' current' : ''), number)
   }).join('')}</div>`
 }
 function demoResult(e, path) {
@@ -659,28 +664,40 @@ function demoResult(e, path) {
   const rejected = e.result === 'REJECTED'
   const heading = paid ? 'Оплачено ' + money(e.amount)
     : rejected && e.kind === 'PAY' ? 'Платёж отклонён' : kinds[e.kind] || 'Операция'
-  const info = paid
-    ? name(e.seller) + (cats[e.cat] ? ' · ' + esc(cats[e.cat]) : '') + ' · Осталось в кошельке ' + money(e.after)
-    : e.code === 'CATEGORY_LIMIT' && path && !purchaseBlock(s.invoices[e.invoice])
-      ? 'Превышен лимит статьи. Деньги не списаны.' : esc(e.text)
+  let info = esc(e.text)
+  if (paid) {
+    info = name(e.seller) + (cats[e.cat] ? ' · ' + esc(cats[e.cat]) : '') + ' · Осталось в кошельке ' + money(e.after)
+  } else if (s.scenario === 6 && s.hold && ['OK_FREEZE', 'FROZEN'].includes(e.code)) {
+    info = 'Банк остановил все денежные операции по подозрению в мошенничестве.'
+  } else if (e.code === 'CATEGORY_LIMIT' && path && !purchaseBlock(s.invoices[e.invoice])) {
+    info = 'Превышен лимит статьи. Деньги не списаны.'
+  }
   return `<div class="demo-result">
     <div class="row"><div role="status"><strong class="${rejected ? 'bad' : ''}">${heading}</strong>
       <div>${info}</div><small>${esc(e.code)}</small></div>
       ${actions(link(paid ? 'Квитанция' : 'Подробнее', 'event', e.n) + nextLink('Весь журнал', 'go', 'journal'))}
-    </div>${path}${s.mode === 'REVOKE' && e.invoice ? facts([
+    </div>${path}${e.kind === 'PAY' && !path && (s.scenario || s.mode === 'REVOKE') ? facts([
       ['Документ', name(e.seller) + ' · ' + esc(e.invoice)],
       ['Списано', money(Math.max(0, e.before - e.after))],
       ['Кошелёк', money(e.before) + ' → ' + money(e.after)],
+      e.code === 'FROZEN' && ['Доступно для оплаты', money(s.available[e.cat])],
+    ]) : ''}${e.code === 'OK_CLOSE' && s.reports.length ? facts([
+      ['Возвращено банку', money(s.audit.returned)],
+      ['Остаток кошелька', money(s.balance)],
+      ['Расхождение', money(s.audit.delta)],
     ]) : ''}</div>`
 }
 function demo() {
+  // An already running Python server can serve new JS before it reloads the step limits.
+  if (!state.scenarios) return title(pages.demo[1]) +
+    note('Сервер работает по старым правилам. Перезапустите AgroPay и откройте сценарии в новой вкладке.')
   const nxt = state.next,
-    e = s.step ? s.events.at(-1) : null,
-    total = stepCount(s.mode)
+    { done, total, label } = runProgress(s),
+    e = done ? s.events.at(-1) : null
   const path = e && !free ? refusalPath(e) : ''
   return (
     title(
-      'Демонстрация',
+      pages.demo[1],
       (state.defense
         ? `<a class="outline" target="_blank" rel="noopener" href="/export/defense.html">${icon('Play')}Показ для жюри</a><a class="outline" target="_blank" rel="noopener" href="/export/notebook.html">${icon('FileText')}Проверка расчётов</a>`
         : '') +
@@ -691,7 +708,7 @@ function demo() {
     ) +
     (!free
       ? section(
-          modes[s.mode] + ' · ' + s.step + ' из ' + total,
+          label,
           nxt
             ? btn('До конца', 'finish') + btn('Следующий шаг', 'step', 'Play', 'primary')
             : btn('Открыть отчёт', 'go', 'FileText', 'primary', 'report'),
@@ -704,16 +721,17 @@ function demo() {
               ['Остаток кошелька', money(s.balance)],
             ])
           : '') +
-        stepBar(s.step, total) +
-        note((e ? demoResult(e, path) : '') +
+        stepBar(done, total) +
+        panel((e ? demoResult(e, path) : '') +
         '<div class="demo-next">' + (nxt
           ? 'Следующий шаг · ' + (kinds[nxt.kind] || 'Операция') +
             (nxt.seller ? ' · ' + name(nxt.seller) : '') +
             (nxt.invoice ? ' · ' + esc(nxt.invoice) : '') +
             (nxt.amount ? ' · ' + money(nxt.amount) : '')
-          : 'Прогон завершён · ' + states[s.status]) + '</div>', 'demo-step')
+          : (s.scenario ? 'Сценарий завершён · ' : 'Прогон завершён · ') +
+            (s.hold ? 'Кошелёк заморожен' : 'Аванс ' + states[s.status].toLowerCase())) + '</div>', 'demo-step')
       : '') +
-    section('Выбрать сценарий') +
+    (!free ? section('Выбрать сценарий') : '') +
     scenarioCards()
   )
 }
@@ -721,22 +739,24 @@ function runs() {
   return (
     title(
       'Запуски',
-      btn('До выдачи', 'new', 'Settings', 'outline', 'draft') +
+      (state.scenarios ? btn('Контрольный прогон', 'seasonMenu', 'Play', 'quiet') : '') +
+        btn('До выдачи', 'new', 'Settings', 'outline', 'draft') +
         btn('Создать копию', 'new', 'Copy', 'outline', 'copy') +
         btn('Чистый запуск', 'new', 'Plus', 'primary', 'active'),
     ) +
     registerInfo([
       ['Всего', state.runs.length],
       ['Свободный режим', state.runs.filter((r) => r.mode === 'FREE').length],
-      ['Сценарии', state.runs.filter((r) => r.mode !== 'FREE').length],
+      ['Пошаговые запуски', state.runs.filter((r) => r.mode !== 'FREE').length],
     ]) +
     `<div class="card-grid runs">${state.runs.map((r) => {
       const active = r.id === s.id
+      const { name, done, total } = runProgress(r)
       const content = `<span class="card-heading">${badgeIcon(r.mode === 'FREE' ? 'Person' : 'Demo')}
-        <b>${modes[r.mode]}</b>${active ? status('Текущий') : chevron}</span>
+        <b>${name}</b>${active ? status('Текущий') : chevron}</span>
         <span class="run-date">${icon('Calendar')}${stamp(r.time)} МСК</span>
         <span class="run-balance">Баланс<strong>${money(r.balance)}</strong></span>
-        ${r.mode === 'FREE' ? '' : stepBar(r.step, stepCount(r.mode))}
+        ${r.mode === 'FREE' ? '' : stepBar(done, total)}
         <span class="run-footer">${phase(r.status)}<small>${esc(r.id)}${r.parent ? '<br>Из ' + esc(r.parent) : ''}</small></span>`
       return active ? `<article class="run-card current" aria-current="true">${content}</article>`
         : btn(content, 'open', '', 'run-card', r.id)

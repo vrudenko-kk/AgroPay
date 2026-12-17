@@ -213,7 +213,7 @@ module.exports = async ({
   await state('delivery:P006', 'Проверить')
   await go('report')
   await has('Сверка пройдена')
-  await go('demo')
+  await go('monitor')
   await act('controlDemo')
   await state('sulphur:UPD-P006', 'Вне нормы')
   await state('seed:UPD-P001', 'Просрочено')

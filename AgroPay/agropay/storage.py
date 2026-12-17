@@ -39,7 +39,7 @@ class Store:
         finally:
             db.close()
 
-    def create(self, initial=None, parent=None, mode="FREE"):
+    def create(self, initial=None, parent=None, mode="FREE", *, scenario=None):
         rid = uid()
         with self.transaction() as db:
             if parent:
@@ -47,7 +47,7 @@ class Store:
                 s.update(step=0, origin_step=s["step"])
             else:
                 s = deepcopy(initial)
-            s.update(id=rid, mode=mode, parent=parent)
+            s.update(id=rid, mode=mode, parent=parent, scenario=scenario)
             db.execute("INSERT INTO runs VALUES(?,?,?)", (rid, parent, encode(s)))
             if parent:
                 for table, fields in [
@@ -87,7 +87,7 @@ class Store:
         with self.transaction() as db:
             return [
                 {
-                    k: s[k]
+                    k: s.get(k)
                     for k in (
                         "id",
                         "mode",
@@ -96,6 +96,7 @@ class Store:
                         "status",
                         "balance",
                         "parent",
+                        "scenario",
                     )
                 }
                 for s in (

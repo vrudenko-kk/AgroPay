@@ -1149,8 +1149,12 @@ main > .advisor :is(dl, .notice) { margin: 0; }
 
 /* Demo step summary */
 main .section + .scenario-progress { display: block; margin: 0; }
-main .demo-step { background: transparent; margin: 0; padding: 0; }
-.demo-result { padding: 18px 0; border-bottom: 1px solid var(--line); }
+main .demo-step { margin-top: 14px; }
+.demo-result { padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+main[data-page='demo'] .demo-result > dl { margin-bottom: 0; max-width: none; }
+.demo-result > dl :is(dt, dd) { padding-block: 6px; }
+.demo-result > dl :nth-last-child(-n+2) { border: none; padding-bottom: 0; }
+.demo-result [role=status] small { color: var(--muted); }
 .demo-result > .row { flex-wrap: wrap; gap: 12px; }
 .demo-result [role=status] { min-width: 0; overflow-wrap: anywhere; }
 .demo-result .actions { gap: 18px; }
@@ -1161,7 +1165,7 @@ main .demo-step { background: transparent; margin: 0; padding: 0; }
 .demo-result strong { display: block; font-size: 19px; margin-bottom: 5px; }
 .demo-result strong:not(.bad) { color: var(--green); }
 .demo-next, .demo-result [role=status] div { font-size: 14px; color: var(--muted); }
-.demo-next { margin-top: 12px; }
+.demo-result + .demo-next { margin-top: 12px; }
 
 /* Farmer wallet */
 main :is(.wallet-task, .wallet-limit, .wallet-purchase) {

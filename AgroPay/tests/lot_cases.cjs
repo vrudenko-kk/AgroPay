@@ -77,7 +77,7 @@ async function run() {
   try {
     await page.goto(url)
     await idle(page)
-    await act('go', 'demo')
+    await act('go', 'monitor')
     await act('controlDemo')
     await expectText('.lot-queue', '446 000 ₽')
     await expectText('.lot-item', 'Опоздание 30 мин.')
